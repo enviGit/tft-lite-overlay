@@ -4,6 +4,7 @@ mod augments_tab;
 mod board_tab;
 mod start_tab;
 mod tempo_tab;
+mod theme;
 
 use std::sync::{
     Arc, Mutex,
@@ -11,9 +12,8 @@ use std::sync::{
 };
 
 use eframe::egui::{
-    self, Align, Button, Color32, CornerRadius, Frame, Layout, Margin, Panel, Pos2,
-    ResizeDirection, RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, ViewportCommand, pos2,
-    vec2,
+    self, Align, Button, CornerRadius, Frame, Layout, Margin, Panel, Pos2, ResizeDirection,
+    RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, ViewportCommand, pos2, vec2,
 };
 
 use crate::{
@@ -26,10 +26,9 @@ use crate::{
     suggest::Opener,
 };
 
-const ACCENT: Color32 = Color32::from_rgb(110, 190, 255);
-const MUTED: Color32 = Color32::from_rgb(160, 168, 184);
+use theme::{ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, tier_color};
+
 const PARKED: Pos2 = pos2(-20_000.0, -20_000.0);
-const WARN: Color32 = Color32::from_rgb(255, 190, 90);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -93,12 +92,7 @@ fn scan_config(settings: &UserSettings) -> ScanConfig {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, store: Store, tab: Tab) -> Self {
         let ctx = &cc.egui_ctx;
-        ctx.set_theme(egui::Theme::Dark);
-        ctx.all_styles_mut(|style| {
-            style.animation_time = 0.0; // no repaints for animations
-            style.visuals.override_text_color = Some(Color32::from_rgb(232, 236, 244));
-            style.interaction.selectable_labels = false;
-        });
+        theme::apply(ctx);
         let scan_config = Arc::new(Mutex::new(scan_config(&store.settings)));
         let (sender, events) = channel();
         hotkey::spawn(
@@ -269,6 +263,7 @@ impl App {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
         }
         ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
             for (tab, name) in [
                 (Tab::Start, "Start"),
                 (Tab::Augments, tr("Augmenty", "Augments")),
@@ -276,7 +271,9 @@ impl App {
                 (Tab::Tempo, "Tempo"),
                 (Tab::Settings, tr("Opcje", "Options")),
             ] {
-                ui.selectable_value(&mut self.tab, tab, name);
+                if theme::tab(ui, name, self.tab == tab).clicked() {
+                    self.tab = tab;
+                }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.add(Button::new("X").frame(false)).clicked() {
@@ -411,9 +408,9 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let alpha = (self.store.settings.opacity * 255.0) as u8;
         let background = Frame::new()
-            .fill(Color32::from_rgba_unmultiplied(16, 18, 26, alpha))
+            .fill(theme::background(alpha))
             .corner_radius(CornerRadius::same(8))
-            .stroke(Stroke::new(1.0, Color32::from_rgb(60, 68, 88)))
+            .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.45)))
             .inner_margin(Margin::same(8));
         egui::CentralPanel::default()
             .frame(background)
@@ -528,16 +525,6 @@ fn resize_grip(ui: &mut egui::Ui) {
     });
 }
 
-fn tier_color(tier: Tier) -> Color32 {
-    match tier {
-        Tier::S => Color32::from_rgb(255, 126, 126),
-        Tier::A => Color32::from_rgb(255, 188, 110),
-        Tier::B => Color32::from_rgb(248, 226, 120),
-        Tier::C => Color32::from_rgb(150, 220, 140),
-        Tier::D => Color32::from_rgb(150, 180, 220),
-    }
-}
-
 fn tier_text(tier: Option<Tier>) -> RichText {
     match tier {
         Some(tier) => RichText::new(tier.label())
@@ -585,7 +572,7 @@ fn comp_header(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bo
         return changed;
     };
     ui.horizontal(|ui| {
-        ui.label(tier_text(current.tier));
+        badge(ui, 20.0, current.tier);
         egui::ComboBox::from_id_salt("comp")
             .width((ui.available_width() - 8.0).min(340.0))
             .height(420.0)
@@ -593,7 +580,7 @@ fn comp_header(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bo
             .show_ui(ui, |ui| {
                 for index in store.comp_order() {
                     ui.horizontal(|ui| {
-                        ui.label(tier_text(store.comps[index].tier));
+                        badge(ui, 17.0, store.comps[index].tier);
                         ui.selectable_value(selected, index, comp_title(store, index))
                             .on_hover_text(store.comps[index].origin.label());
                     });
@@ -628,7 +615,7 @@ fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {
     if comp.notes.is_empty() {
         return;
     }
-    ui.separator();
+    heading(ui, tr("Porady", "Tips"));
     for note in &comp.notes {
         ui.label(format!("- {}", note.get()));
     }

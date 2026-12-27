@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Grid, RichText};
 
-use super::{ACCENT, MUTED, comp_header, comp_notes};
+use super::{ACCENT, MUTED, comp_header, comp_notes, heading};
 use crate::{lang::tr, store::Store};
 
 /// Returns true when settings changed and should be saved.
@@ -30,8 +30,7 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool 
         return changed;
     };
 
-    ui.separator();
-    ui.heading(plan.name.get());
+    heading(ui, plan.name.get());
     for line in &plan.lines {
         ui.label(RichText::new(line.name.get()).color(ACCENT));
         Grid::new(line.name.get())
@@ -54,8 +53,7 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool 
         (tr("Kiedy rollować", "When to roll"), &plan.roll),
         (tr("Zmiana planu", "Change of plan"), &plan.reset),
     ] {
-        ui.separator();
-        ui.label(RichText::new(title).color(ACCENT));
+        heading(ui, title);
         for entry in entries {
             ui.label(format!("- {}", entry.get()));
         }

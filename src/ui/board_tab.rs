@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke, pos2, vec2};
 
-use super::{ACCENT, MUTED, View, comp_header, comp_notes};
+use super::{ACCENT, MUTED, View, comp_header, comp_notes, cost_color, heading, theme::EMPTY};
 use crate::{
     icons::Icons,
     lang::tr,
@@ -11,8 +11,7 @@ use crate::{
     suggest::Opener,
 };
 
-const EMPTY: Color32 = Color32::from_rgb(52, 58, 76);
-const GOLD: Color32 = Color32::from_rgb(255, 214, 110);
+const STAR: Color32 = Color32::from_rgb(255, 214, 110);
 
 /// Returns true when settings changed and should be saved.
 pub fn show(
@@ -111,11 +110,6 @@ pub fn show(
     comp_notes(ui, comp);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
     changed
-}
-
-fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(4.0);
-    ui.label(RichText::new(text).color(ACCENT));
 }
 
 fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) {
@@ -264,7 +258,7 @@ fn draw_unit(
         for star in 0..stars {
             let offset = (star as f32 - (stars as f32 - 1.0) / 2.0) * 7.0;
             let at = middle + vec2(offset, -radius * 0.68);
-            painter.circle(at, 3.0, GOLD, Stroke::new(1.0, Color32::BLACK));
+            painter.circle(at, 3.0, STAR, Stroke::new(1.0, Color32::BLACK));
         }
     }
     let size = radius * 0.42;
@@ -272,15 +266,5 @@ fn draw_unit(
         let offset = (slot as f32 - (unit.items.len() as f32 - 1.0) / 2.0) * (size + 1.0);
         let at = middle + vec2(offset, radius * 0.55);
         view.paint(painter, item, Rect::from_center_size(at, vec2(size, size)));
-    }
-}
-
-fn cost_color(cost: u8) -> Color32 {
-    match cost {
-        1 => Color32::from_rgb(150, 158, 170),
-        2 => Color32::from_rgb(70, 180, 110),
-        3 => Color32::from_rgb(70, 145, 230),
-        4 => Color32::from_rgb(190, 90, 220),
-        _ => Color32::from_rgb(235, 180, 60),
     }
 }

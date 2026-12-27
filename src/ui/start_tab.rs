@@ -2,9 +2,12 @@
 
 use std::collections::BTreeSet;
 
-use eframe::egui::{self, Align2, Color32, FontId, RichText, Sense, Stroke, StrokeKind, vec2};
+use eframe::egui::{
+    self, Align, Align2, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind, UiBuilder,
+    vec2,
+};
 
-use super::{ACCENT, MUTED, View, comp_title, mode_switch, tier_text};
+use super::{ACCENT, MUTED, View, badge, card, cost_color, heading, mode_switch, theme::EMPTY};
 use crate::{
     lang::tr,
     store::Store,
@@ -12,6 +15,7 @@ use crate::{
 };
 
 const SHOWN: usize = 8;
+const CARD_HEIGHT: f32 = 38.0;
 
 #[derive(Default)]
 pub struct Output {
@@ -55,13 +59,14 @@ pub fn show(
             let held = opener.components.get(&item.name).copied().unwrap_or(0);
             let response = view.icon(ui, &item.name, 34.0, held > 0);
             if held > 0 {
-                let corner = response.rect.right_bottom() - vec2(2.0, 1.0);
+                let center = response.rect.right_bottom() - vec2(8.0, 8.0);
+                ui.painter().circle_filled(center, 7.5, ACCENT);
                 ui.painter().text(
-                    corner,
-                    Align2::RIGHT_BOTTOM,
+                    center,
+                    Align2::CENTER_CENTER,
                     held.to_string(),
-                    FontId::proportional(15.0),
-                    Color32::WHITE,
+                    FontId::proportional(12.0),
+                    Color32::BLACK,
                 );
             }
             if response.clicked() {
@@ -98,7 +103,7 @@ pub fn show(
                 .color(ACCENT),
         );
     }
-    ui.separator();
+    heading(ui, tr("Pasujące kompozycje", "Matching comps"));
 
     let suggestions = suggest(store, opener);
     if suggestions.is_empty() {
@@ -118,34 +123,43 @@ pub fn show(
         let Some(comp) = store.comps.get(suggestion.comp) else {
             continue;
         };
-        let row = ui
-            .horizontal(|ui| {
-                ui.set_min_height(30.0);
-                ui.label(tier_text(comp.tier));
-                if let Some(carry) = &comp.carry {
-                    view.icon(ui, carry, 28.0, false);
-                }
-                let name = ui.selectable_label(
-                    *selected == suggestion.comp,
-                    RichText::new(comp_title(store, suggestion.comp)).strong(),
-                );
-                for item in &suggestion.craft {
-                    view.icon(ui, item, 22.0, false);
-                }
+        let row = card(ui, CARD_HEIGHT, *selected == suggestion.comp);
+        let inner = row.rect.shrink2(vec2(8.0, 0.0));
+        let content = UiBuilder::new()
+            .max_rect(inner)
+            .layout(Layout::left_to_right(Align::Center));
+        // Icons lie on top of the card, so their clicks count too.
+        let mut clicked = row.clicked();
+        ui.scope_builder(content, |ui| {
+            badge(ui, 20.0, comp.tier);
+            if let Some(carry) = &comp.carry {
+                clicked |= view.icon(ui, carry, 30.0, false).clicked();
+            }
+            ui.label(RichText::new(&comp.name).strong());
+            if let Some(stat) = store.comp_stat(suggestion.comp) {
+                ui.label(
+                    RichText::new(format!("{:.2}", stat.average))
+                        .small()
+                        .color(MUTED),
+                )
+                .on_hover_text(tr("Średnie miejsce", "Average placement"));
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 3.0;
                 for unit in &suggestion.units {
-                    view.icon(ui, unit, 22.0, true);
+                    clicked |= view.icon(ui, unit, 24.0, true).clicked();
                 }
-                name
-            })
-            .inner;
+                for item in &suggestion.craft {
+                    clicked |= view.icon(ui, item, 24.0, false).clicked();
+                }
+            });
+        });
         // How well it fits, relative to the best one.
-        let line = row.rect.translate(vec2(0.0, 1.0));
-        let width = line.width() * (suggestion.score / best).clamp(0.0, 1.0);
-        ui.painter().line_segment(
-            [line.left_bottom(), line.left_bottom() + vec2(width, 0.0)],
-            Stroke::new(2.0, ACCENT),
-        );
-        if row.clicked() {
+        let width = inner.width() * (suggestion.score / best).clamp(0.0, 1.0);
+        let start = row.rect.left_bottom() + vec2(8.0, -2.0);
+        ui.painter()
+            .line_segment([start, start + vec2(width, 0.0)], Stroke::new(2.0, ACCENT));
+        if clicked {
             *selected = suggestion.comp;
             output.open = true;
         }
@@ -179,9 +193,17 @@ impl View<'_> {
         let (rect, response) = ui.allocate_exact_size(vec2(size, size), Sense::click());
         if ui.is_rect_visible(rect) {
             self.paint(ui.painter(), name, rect);
-            if highlight {
+            // Champions get a frame in their cost colour, like in the shop.
+            let frame = if highlight {
+                Some(Stroke::new(2.0, ACCENT))
+            } else {
+                self.store
+                    .champion_cost(name)
+                    .map(|cost| Stroke::new(1.5, cost_color(cost)))
+            };
+            if let Some(frame) = frame {
                 ui.painter()
-                    .rect_stroke(rect, 3.0, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+                    .rect_stroke(rect, 4.0, frame, StrokeKind::Inside);
             }
         }
         response.on_hover_ui(|ui| {
@@ -199,7 +221,7 @@ impl View<'_> {
             .zip(self.store.id_of(name))
             .is_some_and(|(icons, id)| icons.paint(painter, id, rect));
         if !painted {
-            painter.rect_filled(rect, 3.0, Color32::from_rgb(52, 58, 76));
+            painter.rect_filled(rect, 4.0, EMPTY);
             let short: String = self.store.local(name).chars().take(3).collect();
             painter.text(
                 rect.center(),

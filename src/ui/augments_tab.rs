@@ -1,10 +1,13 @@
 //! Augment ratings, search, and the result of an F9 scan.
 
 use eframe::egui::{
-    self, Align, Align2, FontId, Label, Layout, RichText, ScrollArea, Sense, TextEdit, pos2, vec2,
+    self, Align, Align2, FontId, Label, Layout, Rect, RichText, ScrollArea, TextEdit, UiBuilder,
+    pos2, vec2,
 };
 
-use super::{ACCENT, MUTED, mode_label, mode_switch, tier_color, tier_text};
+use super::{
+    ACCENT, MUTED, card, mode_label, mode_switch, theme::paint_badge, tier_color, tier_text,
+};
 use crate::{
     icons::Icons,
     lang::{is_english, tr},
@@ -12,7 +15,7 @@ use crate::{
     store::{Store, normalize},
 };
 
-const ROW: f32 = 28.0;
+const ROW: f32 = 32.0;
 
 #[derive(Default)]
 pub struct State {
@@ -158,46 +161,49 @@ fn row(ui: &mut egui::Ui, store: &mut Store, icons: Option<&Icons>, index: usize
         polish => (augment.name.clone(), polish.clone()),
     };
     let id = &augment.id;
-    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 16.0;
+    let own = if rating.is_some_and(|r| r.own) {
+        " *"
+    } else {
+        ""
+    };
 
-    let response = ui
-        .horizontal(|ui| {
-            ui.set_min_height(ROW);
-            ui.label(tier_text(rating.map(|r| r.tier)));
-            let (rect, _) = ui.allocate_exact_size(vec2(ROW - 2.0, ROW - 2.0), Sense::hover());
-            if let Some(icons) = icons {
-                icons.paint(ui.painter(), id, rect);
-            }
-            let own = if rating.is_some_and(|r| r.own) {
-                " *"
-            } else {
-                ""
-            };
-            let name_width = (right - ui.cursor().left() - 28.0).max(40.0);
-            ui.allocate_ui_with_layout(
-                vec2(name_width, ROW),
-                Layout::left_to_right(Align::Center),
-                |ui| {
-                    ui.add(
-                        Label::new(format!("{name}{own}"))
-                            .truncate()
-                            .sense(Sense::click()),
-                    )
-                },
-            )
-            .inner
-        })
-        .inner;
-    // Fixed columns, clear of the scroll bar.
+    let response = card(ui, ROW, false);
+    let rect = response.rect;
+    let middle = rect.center().y;
+    let painter = ui.painter();
+    paint_badge(
+        painter,
+        pos2(rect.left() + 16.0, middle),
+        20.0,
+        rating.map(|r| r.tier),
+    );
+    if let Some(icons) = icons {
+        let center = pos2(rect.left() + 46.0, middle);
+        icons.paint(
+            painter,
+            id,
+            Rect::from_center_size(center, vec2(26.0, 26.0)),
+        );
+    }
     for (column, tier) in sites.into_iter().enumerate() {
-        ui.painter().text(
-            pos2(right - 16.0 * (1 - column) as f32, response.rect.center().y),
+        painter.text(
+            pos2(rect.right() - 14.0 - 18.0 * (1 - column) as f32, middle),
             Align2::CENTER_CENTER,
             tier.map_or("-", Tier::label),
-            FontId::monospace(13.0),
+            FontId::proportional(13.0),
             tier.map_or(MUTED, tier_color),
         );
     }
+    let name_rect = Rect::from_min_max(
+        pos2(rect.left() + 66.0, rect.top()),
+        pos2(rect.right() - 46.0, rect.bottom()),
+    );
+    let content = UiBuilder::new()
+        .max_rect(name_rect)
+        .layout(Layout::left_to_right(Align::Center));
+    ui.scope_builder(content, |ui| {
+        ui.add(Label::new(format!("{name}{own}")).truncate());
+    });
     let response = match other {
         Some(other) => response.on_hover_text(other),
         None => response,

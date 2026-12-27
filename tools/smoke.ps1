@@ -57,7 +57,7 @@ function Assert-Transparent([string]$When) {
     $graphics.Dispose(); $image.Dispose()
     "Background $When`: $color, test form: $behind"
     if ($behind.R -gt 30) { throw "The test form is not painted" }
-    if ($color.R -gt 28) { throw "Window lost its transparency $When" }
+    if ($color.R -gt 24) { throw "Window lost its transparency $When" }
 }
 
 # Position relative to the overlay's top left corner.

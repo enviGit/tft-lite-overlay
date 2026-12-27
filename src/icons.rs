@@ -5,7 +5,7 @@ use std::{collections::HashMap, fs, path::Path};
 
 use eframe::egui::{
     Color32, ColorImage, Context, Mesh, Painter, Pos2, Rect, TextureHandle, TextureOptions, Vec2,
-    pos2, vec2,
+    epaint::RectShape, pos2, vec2,
 };
 use serde::{Deserialize, Serialize};
 use windows::{
@@ -183,7 +183,8 @@ impl Icons {
         let Some(uv) = self.uv(id) else {
             return false;
         };
-        painter.image(self.texture.id(), rect, uv, Color32::WHITE);
+        painter
+            .add(RectShape::filled(rect, 4.0, Color32::WHITE).with_texture(self.texture.id(), uv));
         true
     }
 
