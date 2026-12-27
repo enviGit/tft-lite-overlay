@@ -60,7 +60,7 @@ impl Ocr {
             for word in line.Words()? {
                 let rect = word.BoundingRect()?;
                 words.push(Word {
-                    text: word.Text()?.to_string(),
+                    text: word.Text()?.to_string_lossy(),
                     x: (rect.X + rect.Width / 2.0) / image.width as f32,
                 });
             }

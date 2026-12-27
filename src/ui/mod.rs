@@ -137,7 +137,7 @@ impl App {
 
     fn title_bar(&mut self, ui: &mut egui::Ui) {
         let bar = ui.max_rect();
-        let drag = ui.interact(bar, ui.id().with("drag"), Sense::click_and_drag());
+        let drag = ui.interact(bar, ui.scope_id().with("drag"), Sense::click_and_drag());
         if drag.drag_started() {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
         }
@@ -333,7 +333,7 @@ fn resize_grip(ui: &mut egui::Ui) {
     let corner = ui.ctx().content_rect().max;
     let rect = egui::Rect::from_min_max(corner - vec2(16.0, 16.0), corner);
     ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
-        let grip = ui.interact(rect, ui.id().with("resize"), Sense::drag());
+        let grip = ui.interact(rect, ui.scope_id().with("resize"), Sense::drag());
         if grip.drag_started() {
             ui.ctx()
                 .send_viewport_cmd(ViewportCommand::BeginResize(ResizeDirection::SouthEast));
