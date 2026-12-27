@@ -145,14 +145,15 @@ impl Icons {
         }
         let rows = count.div_ceil(COLUMNS);
         let width = COLUMNS * CELL;
-        let mut image = ColorImage::filled([width, rows * CELL], Color32::TRANSPARENT);
+        let mut image = vec![Color32::TRANSPARENT; width * rows * CELL];
         for (cell, pixels) in pack.pixels.as_chunks::<CELL_BYTES>().0.iter().enumerate() {
             let (left, top) = (cell % COLUMNS * CELL, cell / COLUMNS * CELL);
             for (at, [r, g, b, a]) in pixels.as_chunks::<4>().0.iter().enumerate() {
                 let (x, y) = (left + at % CELL, top + at / CELL);
-                image.pixels[y * width + x] = Color32::from_rgba_unmultiplied(*r, *g, *b, *a);
+                image[y * width + x] = Color32::from_rgba_unmultiplied(*r, *g, *b, *a);
             }
         }
+        let image = ColorImage::new([width, rows * CELL], image);
         Some(Self {
             texture: ctx.load_texture("icons", image, TextureOptions::LINEAR),
             cells: pack

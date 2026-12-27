@@ -15,15 +15,6 @@ use eframe::egui::{
     RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, ViewportCommand, pos2, vec2,
 };
 
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use windows::Win32::{
-    Foundation::HWND,
-    Graphics::{
-        Dwm::{DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DwmEnableBlurBehindWindow},
-        Gdi::{CreateRectRgn, DeleteObject},
-    },
-};
-
 use crate::{
     hotkey::{self, Event, ScanConfig},
     icons::{Icons, Jobs, Pack},
@@ -75,9 +66,6 @@ pub struct App {
     events: Receiver<Event>,
     sender: Sender<Event>,
     syncing: bool,
-    window: Option<HWND>,
-    /// Frames left in which to restore transparency, see [`make_transparent`].
-    restore_transparency: u8,
     scan_config: Arc<Mutex<ScanConfig>>,
     visible: bool,
     click_through: bool,
@@ -115,13 +103,6 @@ impl App {
             Arc::clone(&scan_config),
             sender.clone(),
         );
-        let window = cc
-            .window_handle()
-            .ok()
-            .and_then(|handle| match handle.as_raw() {
-                RawWindowHandle::Win32(handle) => Some(HWND(handle.hwnd.get() as *mut _)),
-                _ => None,
-            });
         let mut app = Self {
             status: (!store.warnings.is_empty()).then(|| store.warnings.join("\n")),
             store,
@@ -129,8 +110,6 @@ impl App {
             events,
             sender,
             syncing: false,
-            window,
-            restore_transparency: 0,
             scan_config,
             visible: true,
             click_through: false,
@@ -249,14 +228,12 @@ impl App {
     fn set_visible(&mut self, visible: bool, ctx: &egui::Context) {
         if self.visible != visible {
             self.visible = visible;
-            self.restore_transparency = 2;
             ctx.send_viewport_cmd(ViewportCommand::Visible(visible));
         }
     }
 
     fn set_click_through(&mut self, enabled: bool, ctx: &egui::Context) {
         self.click_through = enabled;
-        self.restore_transparency = 2;
         // winit sets WS_EX_TRANSPARENT | WS_EX_LAYERED for this.
         ctx.send_viewport_cmd(ViewportCommand::MousePassthrough(enabled));
     }
@@ -408,13 +385,6 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        if self.restore_transparency > 0 {
-            self.restore_transparency -= 1;
-            if let Some(window) = self.window {
-                make_transparent(window);
-            }
-            ui.ctx().request_repaint();
-        }
         let alpha = (self.store.settings.opacity * 255.0) as u8;
         let background = Frame::new()
             .fill(Color32::from_rgba_unmultiplied(16, 18, 26, alpha))
@@ -509,23 +479,6 @@ impl eframe::App for App {
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         [0.0; 4]
-    }
-}
-
-/// winit asks for a see-through window only once, at creation, and Windows
-/// forgets it after the window is hidden or its extended style changes.
-fn make_transparent(window: HWND) {
-    // SAFETY: the handle is our own live window; the region is freed after use.
-    unsafe {
-        let region = CreateRectRgn(0, 0, -1, -1); // empty: no blur, only alpha
-        let blur = DWM_BLURBEHIND {
-            dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
-            fEnable: true.into(),
-            hRgnBlur: region,
-            ..Default::default()
-        };
-        let _ = DwmEnableBlurBehindWindow(window, &blur);
-        let _ = DeleteObject(region.into());
     }
 }
 

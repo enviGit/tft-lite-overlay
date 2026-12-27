@@ -18,10 +18,19 @@ public static class Native {
 }
 "@
 
+# Keeps the test form responsive: Windows paints a hung window white.
+function Wait-Pumping([int]$Milliseconds) {
+    $until = [DateTime]::Now.AddMilliseconds($Milliseconds)
+    while ([DateTime]::Now -lt $until) {
+        [System.Windows.Forms.Application]::DoEvents()
+        Start-Sleep -Milliseconds 50
+    }
+}
+
 function Send-Key([byte]$Key) {
     [Native]::keybd_event($Key, 0, 0, [UIntPtr]::Zero)
     [Native]::keybd_event($Key, 0, 2, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 1500
+    Wait-Pumping 1500
 }
 
 function Save-Screen([string]$Name) {
@@ -36,12 +45,13 @@ function Save-Screen([string]$Name) {
 # The overlay must stay see-through: over a dark form its background is dark.
 function Assert-Transparent([string]$When) {
     [System.Windows.Forms.Application]::DoEvents()
-    $image = New-Object System.Drawing.Bitmap 1, 1
+    $image = New-Object System.Drawing.Bitmap 900, 1
     $graphics = [System.Drawing.Graphics]::FromImage($image)
-    $graphics.CopyFromScreen(4, 200, 0, 0, $image.Size)
-    $color = $image.GetPixel(0, 0)
+    $graphics.CopyFromScreen(0, 200, 0, 0, $image.Size)
+    $color = $image.GetPixel(4, 0); $behind = $image.GetPixel(899, 0)
     $graphics.Dispose(); $image.Dispose()
-    "Background $When`: $color"
+    "Background $When`: $color, test form: $behind"
+    if ($behind.R -gt 30) { throw "The test form is not painted" }
     if ($color.R -gt 28) { throw "Window lost its transparency $When" }
 }
 
@@ -139,7 +149,7 @@ try {
     [System.Windows.Forms.Application]::DoEvents()
     # Keep the overlay off the cards.
     [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 0, -100, 0, 0, 0x15)
-    Start-Sleep 1
+    Wait-Pumping 1000
     Assert-Transparent "after F8 on and off"
     Send-Key 0x77
     Assert-Transparent "in click-through mode"
@@ -150,7 +160,7 @@ try {
     if (-not [Native]::IsWindowVisible($window)) { throw "F7 did not bring the window back" }
     Assert-Transparent "after F7 off and on"
     Send-Key 0x78 # F9
-    Start-Sleep 2
+    Wait-Pumping 2000
     Save-Screen "f9"
     $form.Close()
 
