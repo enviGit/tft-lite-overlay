@@ -29,9 +29,7 @@ pub fn background(alpha: u8) -> Color32 {
 
 pub fn apply(ctx: &Context) {
     ctx.set_theme(egui::Theme::Dark);
-    if let Some(fonts) = system_fonts() {
-        ctx.set_fonts(fonts);
-    }
+    ctx.set_fonts(system_fonts());
     ctx.all_styles_mut(|style| {
         style.animation_time = 0.0; // no repaints for animations
         style.interaction.selectable_labels = false;
@@ -70,24 +68,44 @@ pub fn apply(ctx: &Context) {
             widget.bg_stroke = Stroke::new(1.0, line);
             widget.corner_radius = radius;
         }
+        // Slider rails and scroll bars need to stand out from the background.
+        widgets.inactive.bg_fill = LINE;
+        visuals.slider_trailing_fill = true;
     });
 }
 
 /// Segoe UI ships with Windows, so nothing is bundled. The built-in fonts stay
-/// as a fallback for missing glyphs.
-fn system_fonts() -> Option<FontDefinitions> {
-    let dir = PathBuf::from(std::env::var_os("WINDIR")?).join("Fonts");
-    let data = std::fs::read(dir.join("seguisb.ttf")).ok()?;
+/// as a fallback for missing glyphs or files.
+fn system_fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
-    fonts
-        .font_data
-        .insert("segoe".into(), Arc::new(FontData::from_owned(data)));
-    fonts
+    let dir = PathBuf::from(std::env::var_os("WINDIR").unwrap_or_default()).join("Fonts");
+    let fallback = fonts
         .families
-        .entry(FontFamily::Proportional)
-        .or_default()
-        .insert(0, "segoe".into());
-    Some(fonts)
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    for (family, file) in [
+        (FontFamily::Proportional, "segoeui.ttf"),
+        (bold_family(), "seguisb.ttf"),
+    ] {
+        let mut names = fallback.clone();
+        if let Ok(data) = std::fs::read(dir.join(file)) {
+            fonts
+                .font_data
+                .insert(file.into(), Arc::new(FontData::from_owned(data)));
+            names.insert(0, file.into());
+        }
+        fonts.families.insert(family, names);
+    }
+    fonts
+}
+
+fn bold_family() -> FontFamily {
+    FontFamily::Name("bold".into())
+}
+
+pub fn bold(size: f32) -> FontId {
+    FontId::new(size, bold_family())
 }
 
 pub fn tier_color(tier: Tier) -> Color32 {
@@ -122,7 +140,7 @@ pub fn paint_badge(painter: &Painter, center: Pos2, size: f32, tier: Option<Tier
         center,
         Align2::CENTER_CENTER,
         letter,
-        FontId::proportional(size * 0.72),
+        bold(size * 0.72),
         text,
     );
 }
@@ -137,7 +155,7 @@ pub fn tab(ui: &mut egui::Ui, text: &str, selected: bool) -> Response {
     let color = if selected { GOLD } else { MUTED };
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_owned(), FontId::proportional(14.0), color);
+        .layout_no_wrap(text.to_owned(), bold(14.0), color);
     let size = galley.size() + vec2(12.0, 10.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let text_color = if response.hovered() { TEXT } else { color };
@@ -158,7 +176,7 @@ pub fn tab(ui: &mut egui::Ui, text: &str, selected: bool) -> Response {
 /// Section title followed by a thin line.
 pub fn heading(ui: &mut egui::Ui, text: &str) {
     ui.add_space(6.0);
-    let label = ui.label(RichText::new(text).color(GOLD));
+    let label = ui.label(RichText::new(text).font(bold(13.5)).color(GOLD));
     let y = label.rect.center().y + 1.0;
     let right = ui.max_rect().right().min(ui.clip_rect().right()) - 12.0;
     if label.rect.right() + 8.0 < right {

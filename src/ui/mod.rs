@@ -276,6 +276,7 @@ impl App {
                 }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
                 if ui.add(Button::new("X").frame(false)).clicked() {
                     ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                 }
@@ -285,7 +286,7 @@ impl App {
                     tr("F8: klik przez", "F8: click-through")
                 };
                 if ui
-                    .add(Button::new(RichText::new(label).small()).frame(false))
+                    .add(Button::new(RichText::new(label).small().color(MUTED)).frame(false))
                     .clicked()
                 {
                     self.set_click_through(true, &ui.ctx().clone());
@@ -594,10 +595,7 @@ fn comp_header(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bo
             tr("średnie miejsce", "average placement"),
             stat.average,
             stat.games,
-            tr(
-                "gier, najbliższa plansza w MetaTFT",
-                "games, closest MetaTFT board"
-            ),
+            tr("gier, najbliższa plansza", "games, closest board"),
         ),
         None => format!(
             "{mode}: {}",

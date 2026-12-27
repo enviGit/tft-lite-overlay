@@ -7,7 +7,10 @@ use eframe::egui::{
     vec2,
 };
 
-use super::{ACCENT, MUTED, View, badge, card, cost_color, heading, mode_switch, theme::EMPTY};
+use super::{
+    ACCENT, MUTED, View, badge, card, cost_color, heading, mode_switch,
+    theme::{EMPTY, bold},
+};
 use crate::{
     lang::tr,
     store::Store,
@@ -135,7 +138,7 @@ pub fn show(
             if let Some(carry) = &comp.carry {
                 clicked |= view.icon(ui, carry, 30.0, false).clicked();
             }
-            ui.label(RichText::new(&comp.name).strong());
+            ui.label(RichText::new(&comp.name).font(bold(13.5)));
             if let Some(stat) = store.comp_stat(suggestion.comp) {
                 ui.label(
                     RichText::new(format!("{:.2}", stat.average))

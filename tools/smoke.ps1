@@ -106,6 +106,8 @@ if (Test-Path $icons) { "Icons: $((Get-Content $icons -Raw | ConvertFrom-Json).i
 else { Write-Warning "Icons were not downloaded" }
 
 # Two B.F. Swords and a unit on the start tab, drawn with real clicks.
+$settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
+Set-Content $settings '{"lang":"en","opacity":1.0}'
 $process = Start-Overlay "start"
 Send-Click 28 100; Send-Click 28 100
 Send-Click 66 100
@@ -113,7 +115,6 @@ Save-Screen "start"
 Stop-Process $process
 $process.WaitForExit()
 
-$settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 foreach ($shot in @(
         @{ Name = "board"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0}' },
         @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl","mode":"double_up"}' },
