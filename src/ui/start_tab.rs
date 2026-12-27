@@ -74,18 +74,29 @@ pub fn show(
         }
     });
 
-    ui.add_space(4.0);
+    let any = !opener.units.is_empty() || !opener.board.is_empty();
     for cost in 1..=3 {
+        ui.add_space(5.0);
+        ui.label(
+            RichText::new(format!("{} {cost}", tr("Koszt", "Cost")))
+                .font(bold(11.5))
+                .color(cost_color(cost)),
+        );
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
             for champion in store.data.champions.iter().filter(|c| c.cost == cost) {
                 let held = opener.has(&champion.name);
-                if view.icon(ui, &champion.name, 26.0, held).clicked() {
+                let response = view.pick(ui, &champion.name, 28.0, held, any);
+                if held {
+                    check_mark(ui.painter(), response.rect);
+                }
+                if response.clicked() {
                     opener.toggle(&champion.name);
                 }
             }
         });
     }
+    ui.add_space(4.0);
     if !opener.traits.is_empty() {
         let names: Vec<&str> = opener.traits.iter().map(|name| store.local(name)).collect();
         ui.label(
@@ -216,6 +227,7 @@ fn item_row(
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+        let any = !opener.items.is_empty();
         let (components, others): (Vec<&Item>, Vec<&Item>) = view
             .store
             .data
@@ -227,7 +239,7 @@ fn item_row(
             if !shown(item, held > 0) {
                 continue;
             }
-            let response = view.icon(ui, &item.name, size, held > 0);
+            let response = view.pick(ui, &item.name, size, held > 0, any);
             if held > 0 {
                 let center = response.rect.right_bottom() - vec2(8.0, 8.0);
                 ui.painter().circle_filled(center, 7.5, ACCENT);
@@ -252,6 +264,16 @@ fn item_row(
             }
         }
     });
+}
+
+/// A tick in the corner of a chosen champion.
+fn check_mark(painter: &egui::Painter, rect: egui::Rect) {
+    let center = rect.right_bottom() - vec2(6.0, 6.0);
+    painter.circle_filled(center, 6.0, ACCENT);
+    let stroke = Stroke::new(1.8, Color32::BLACK);
+    let corner = center + vec2(-0.8, 2.5);
+    painter.line_segment([center + vec2(-3.2, 0.2), corner], stroke);
+    painter.line_segment([corner, center + vec2(3.2, -2.4)], stroke);
 }
 
 /// Says in one line why a held item fits the comp.
@@ -313,6 +335,29 @@ impl View<'_> {
                 ui.label(format!("{} + {}", self.store.local(a), self.store.local(b)));
             }
         })
+    }
+
+    /// An icon to choose from. Chosen ones get a white frame, which no cost
+    /// colour comes close to, and the rest is dimmed once `any` is chosen.
+    fn pick(
+        &self,
+        ui: &mut egui::Ui,
+        name: &str,
+        size: f32,
+        held: bool,
+        any: bool,
+    ) -> egui::Response {
+        let response = self.icon(ui, name, size, false);
+        let rect = response.rect;
+        if held {
+            let frame = Stroke::new(2.5, Color32::WHITE);
+            ui.painter()
+                .rect_stroke(rect, 4.0, frame, StrokeKind::Inside);
+        } else if any && !response.hovered() {
+            ui.painter()
+                .rect_filled(rect, 4.0, Color32::from_black_alpha(130));
+        }
+        response
     }
 
     /// Falls back to a short name until the icons are downloaded.
