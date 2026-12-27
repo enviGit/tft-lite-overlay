@@ -261,6 +261,90 @@ pub struct UserRating {
     pub double_up: Option<Tier>,
 }
 
+/// Keys that can be global hotkeys on their own. F12 belongs to debuggers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Key {
+    F1,
+    F2,
+    F3,
+    F4,
+    F5,
+    F6,
+    F7,
+    F8,
+    F9,
+    F10,
+    F11,
+    Insert,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+    Pause,
+}
+
+impl Key {
+    /// With the Windows virtual-key code of each key.
+    pub const ALL: [(Self, u32, &'static str); 17] = [
+        (Self::F1, 0x70, "F1"),
+        (Self::F2, 0x71, "F2"),
+        (Self::F3, 0x72, "F3"),
+        (Self::F4, 0x73, "F4"),
+        (Self::F5, 0x74, "F5"),
+        (Self::F6, 0x75, "F6"),
+        (Self::F7, 0x76, "F7"),
+        (Self::F8, 0x77, "F8"),
+        (Self::F9, 0x78, "F9"),
+        (Self::F10, 0x79, "F10"),
+        (Self::F11, 0x7A, "F11"),
+        (Self::Insert, 0x2D, "Insert"),
+        (Self::Home, 0x24, "Home"),
+        (Self::End, 0x23, "End"),
+        (Self::PageUp, 0x21, "Page Up"),
+        (Self::PageDown, 0x22, "Page Down"),
+        (Self::Pause, 0x13, "Pause"),
+    ];
+
+    pub fn code(self) -> u32 {
+        Self::ALL[self as usize].1
+    }
+
+    pub fn label(self) -> &'static str {
+        Self::ALL[self as usize].2
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Keys {
+    pub show: Key,
+    pub augments: Key,
+    pub state: Key,
+}
+
+impl Default for Keys {
+    fn default() -> Self {
+        Self {
+            show: Key::F8,
+            augments: Key::F9,
+            state: Key::F10,
+        }
+    }
+}
+
+impl Keys {
+    /// Changes one key. An action that used the new key gets the old one.
+    pub fn rebind(&mut self, action: fn(&mut Self) -> &mut Key, key: Key) {
+        let old = std::mem::replace(action(self), key);
+        let changed: *const Key = action(self);
+        for other in [&mut self.show, &mut self.augments, &mut self.state] {
+            if !std::ptr::eq(changed, other) && *other == key {
+                *other = old;
+            }
+        }
+    }
+}
+
 /// `%APPDATA%\tft-lite-overlay\user.json`
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -273,7 +357,8 @@ pub struct UserSettings {
     pub roi_augments: Roi,
     pub roi_traits: Roi,
     pub roi_shop: Roi,
-    /// Read the item bench on F10.
+    pub keys: Keys,
+    /// Read the item bench together with traits and the shop.
     pub read_items: bool,
     pub roi_items: Roi,
     /// The user's own augment ratings, keyed by augment id.
@@ -290,6 +375,7 @@ impl Default for UserSettings {
             roi_augments: Roi::new(0.18, 0.25, 0.64, 0.50),
             roi_traits: Roi::new(0.0, 0.18, 0.16, 0.62),
             roi_shop: Roi::new(0.24, 0.90, 0.54, 0.10),
+            keys: Keys::default(),
             read_items: true,
             // Narrow on purpose: item tooltips open right next to the bench.
             roi_items: Roi::new(0.0, 0.15, 0.05, 0.65),
@@ -321,6 +407,24 @@ impl UserRating {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_match_their_table_and_never_repeat() {
+        for (index, (key, _, _)) in Key::ALL.into_iter().enumerate() {
+            assert_eq!(key as usize, index);
+        }
+        let mut keys = Keys::default();
+        keys.rebind(|keys| &mut keys.show, Key::F9);
+        assert_eq!(
+            (keys.show, keys.augments, keys.state),
+            (Key::F9, Key::F8, Key::F10)
+        );
+        keys.rebind(|keys| &mut keys.state, Key::Home);
+        assert_eq!(keys.state, Key::Home);
+        // Files from older versions have no keys.
+        let old: UserSettings = serde_json::from_str(r#"{"lang":"en"}"#).unwrap();
+        assert_eq!(old.keys, Keys::default());
+    }
 
     #[test]
     fn scores_round_trip_and_average() {

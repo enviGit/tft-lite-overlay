@@ -1,4 +1,4 @@
-//! Comp suggestions from the first drops: components, units and F10 traits.
+//! Comp suggestions from the first drops: components, units and scanned traits.
 
 use std::collections::BTreeSet;
 
@@ -97,7 +97,7 @@ pub fn show(
     if !opener.traits.is_empty() {
         let names: Vec<&str> = opener.traits.iter().map(|name| store.local(name)).collect();
         ui.label(
-            RichText::new(format!("F10: {}", names.join(", ")))
+            RichText::new(format!("{}: {}", tr("Traity", "Traits"), names.join(", ")))
                 .small()
                 .color(ACCENT),
         );

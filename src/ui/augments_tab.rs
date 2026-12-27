@@ -1,4 +1,4 @@
-//! Augment ratings, search, and the result of an F9 scan.
+//! Augment ratings, search, and the result of a screen scan.
 
 use eframe::egui::{
     self, Align, Align2, FontId, Label, Layout, Rect, RichText, ScrollArea, TextEdit, UiBuilder,
@@ -75,9 +75,9 @@ pub fn show(
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(if state.live {
-                        tr("Odczyt F9 na żywo", "F9 scan, live")
+                        tr("Odczyt na żywo", "Live scan")
                     } else {
-                        tr("Odczyt F9", "F9 scan")
+                        tr("Odczyt z ekranu", "Screen scan")
                     })
                     .color(ACCENT),
                 );

@@ -3,7 +3,11 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex, mpsc::Sender},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU32, Ordering},
+        mpsc::Sender,
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -11,32 +15,37 @@ use std::{
 use eframe::egui;
 use windows::Win32::{
     System::{
-        Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL},
+        Threading::{
+            GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        },
         WinRT::{RO_INIT_MULTITHREADED, RoInitialize},
     },
     UI::{
-        Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, VK_F7, VK_F8, VK_F9, VK_F10},
-        WindowsAndMessaging::{GetMessageW, KillTimer, MSG, SetTimer, WM_HOTKEY, WM_TIMER},
+        Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey},
+        WindowsAndMessaging::{
+            GetMessageW, KillTimer, MSG, PostThreadMessageW, SetTimer, WM_APP, WM_HOTKEY, WM_TIMER,
+        },
     },
 };
 
 use crate::{
     bench::{self, Component},
-    capture::capture,
+    capture::{capture, keep_on_top},
     icons::Pack,
     lang::tr,
-    model::{DataSet, Roi},
+    model::{DataSet, Keys, Roi},
     ocr::{Ocr, find_augments, find_names},
     sources::SyncResult,
     store::NameIndex,
 };
 
 const SHOW_HIDE: i32 = 1;
-const CLICK_THROUGH: i32 = 2;
-const AUGMENTS: i32 = 3;
-const STATE: i32 = 4;
+const AUGMENTS: i32 = 2;
+const STATE: i32 = 3;
+/// Sent to the worker after the keys were changed in Options.
+const RELOAD_KEYS: u32 = WM_APP;
 
-/// After F9 the choice is read again, so that rerolls show up on their own.
+/// After the augment key the choice is read again, so that rerolls show up on their own.
 const FOLLOW_EVERY_MS: u32 = 1200;
 const FOLLOW_AT_MOST: Duration = Duration::from_secs(90);
 /// Reads without any augment after which the choice counts as closed.
@@ -98,9 +107,8 @@ pub struct StateScan {
 
 pub enum Event {
     ToggleVisible,
-    ToggleClickThrough,
     Augments(Result<Cards, String>),
-    /// Cards that changed after F9; `live` is false once following ends.
+    /// Cards that changed after a scan; `live` is false once following ends.
     AugmentsUpdate {
         cards: Cards,
         live: bool,
@@ -114,6 +122,7 @@ pub enum Event {
 /// The part of the settings the worker needs.
 #[derive(Clone)]
 pub struct ScanConfig {
+    pub keys: Keys,
     pub augments: Roi,
     pub traits: Roi,
     pub shop: Roi,
@@ -133,12 +142,29 @@ struct Worker {
     follow: Option<Follow>,
 }
 
+/// Reaches the worker, which owns the hotkeys.
+pub struct Hotkeys(Arc<AtomicU32>);
+
+impl Hotkeys {
+    /// Call after putting new keys into the config.
+    pub fn reload(&self) {
+        let thread = self.0.load(Ordering::SeqCst);
+        // SAFETY: carries no pointers. If the worker is still starting, this
+        // fails and the worker reads the new keys anyway.
+        let _ = unsafe {
+            PostThreadMessageW(thread, RELOAD_KEYS, Default::default(), Default::default())
+        };
+    }
+}
+
 pub fn spawn(
     ctx: egui::Context,
     data: &DataSet,
     config: Arc<Mutex<ScanConfig>>,
     sender: Sender<Event>,
-) {
+) -> Hotkeys {
+    let thread_id = Arc::new(AtomicU32::new(0));
+    let worker_id = Arc::clone(&thread_id);
     let worker = Worker {
         config,
         ocr: None,
@@ -150,13 +176,18 @@ pub fn spawn(
     let thread_sender = sender.clone();
     let spawned = thread::Builder::new()
         .name("hotkeys".into())
-        .spawn(move || worker.run(&ctx, &thread_sender));
+        .spawn(move || {
+            // SAFETY: a plain query. Stored before the config is first read.
+            worker_id.store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
+            worker.run(&ctx, &thread_sender);
+        });
     if let Err(e) = spawned {
         let _ = sender.send(Event::Problem(format!(
             "{}: {e}",
             tr("skróty nie działają", "hotkeys do not work")
         )));
     }
+    Hotkeys(thread_id)
 }
 
 impl Worker {
@@ -167,32 +198,24 @@ impl Worker {
             // Let the game win any fight for CPU time during OCR.
             let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
         }
-        for (id, key, name) in [
-            (SHOW_HIDE, VK_F7, "F7"),
-            (CLICK_THROUGH, VK_F8, "F8"),
-            (AUGMENTS, VK_F9, "F9"),
-            (STATE, VK_F10, "F10"),
-        ] {
-            // SAFETY: no window handle; the hotkey posts to this thread's queue.
-            if unsafe { RegisterHotKey(None, id, MOD_NOREPEAT, key.0.into()) }.is_err() {
-                let _ = sender.send(Event::Problem(format!(
-                    "{name}: {}",
-                    tr("skrót zajął inny program", "taken by another program")
-                )));
-                ctx.request_repaint();
-            }
-        }
+        self.register_keys(ctx, sender);
 
         let mut message = MSG::default();
         // SAFETY: `message` is a valid, writable MSG. -1 means error, 0 WM_QUIT.
         while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
+            if message.message == RELOAD_KEYS {
+                self.register_keys(ctx, sender);
+                continue;
+            }
+            if message.message == WM_HOTKEY {
+                keep_on_top();
+            }
             let event = match (message.message, message.wParam.0 as i32) {
                 (WM_TIMER, _) => match self.follow_up() {
                     Some(event) => event,
                     None => continue,
                 },
                 (WM_HOTKEY, SHOW_HIDE) => Event::ToggleVisible,
-                (WM_HOTKEY, CLICK_THROUGH) => Event::ToggleClickThrough,
                 (WM_HOTKEY, AUGMENTS) => {
                     let cards = self.scan_augments();
                     self.stop_following();
@@ -210,6 +233,34 @@ impl Worker {
                 return;
             }
             ctx.request_repaint();
+        }
+    }
+
+    fn register_keys(&self, ctx: &egui::Context, sender: &Sender<Event>) {
+        let keys = self.config().keys;
+        let wanted = [
+            (SHOW_HIDE, keys.show),
+            (AUGMENTS, keys.augments),
+            (STATE, keys.state),
+        ];
+        // All of them first, because two actions may have swapped keys.
+        for (id, _) in wanted {
+            // SAFETY: fails harmlessly for a key that was not registered.
+            let _ = unsafe { UnregisterHotKey(None, id) };
+        }
+        for (id, key) in wanted {
+            // SAFETY: no window handle; the hotkey posts to this thread's queue.
+            if unsafe { RegisterHotKey(None, id, MOD_NOREPEAT, key.code()) }.is_err() {
+                let _ = sender.send(Event::Problem(format!(
+                    "{}: {}",
+                    key.label(),
+                    tr(
+                        "klawisz zajął inny program, wybierz inny w Opcjach",
+                        "taken by another program, pick another key in Options"
+                    )
+                )));
+                ctx.request_repaint();
+            }
         }
     }
 

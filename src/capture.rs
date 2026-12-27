@@ -11,7 +11,10 @@ use windows::Win32::Graphics::Gdi::{
 use windows::{
     Win32::{
         Foundation::RECT,
-        UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, GetWindowRect},
+        UI::WindowsAndMessaging::{
+            FindWindowW, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, SWP_NOACTIVATE,
+            SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+        },
     },
     core::{HSTRING, PCWSTR},
 };
@@ -134,6 +137,18 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
         );
     }
     Ok(image)
+}
+
+/// Puts the overlay back above the game, in case another window covered it.
+pub fn keep_on_top() {
+    let title = HSTRING::from(WINDOW_TITLE);
+    // SAFETY: `title` outlives the call; the handle is used right away.
+    unsafe {
+        if let Ok(window) = FindWindowW(PCWSTR::null(), &title) {
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            let _ = SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
+        }
+    }
 }
 
 fn own_window() -> Option<RECT> {

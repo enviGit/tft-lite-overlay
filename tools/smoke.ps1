@@ -115,6 +115,25 @@ $process = Start-Overlay "start"
 Send-Click 28 100; Send-Click 28 100
 Send-Click 66 100
 Save-Screen "start"
+# Drag by the very top edge, above the tabs.
+$before = Get-Left $process.MainWindowHandle
+$rect = New-Object Native+Rect
+[void][Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+$point = New-Object System.Drawing.Point ($rect.Left + 200), ($rect.Top + 3)
+[System.Windows.Forms.Cursor]::Position = $point
+Start-Sleep -Milliseconds 200
+[Native]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+for ($i = 0; $i -lt 8; $i++) {
+    Start-Sleep -Milliseconds 60
+    $point.X += 10
+    [System.Windows.Forms.Cursor]::Position = $point
+    [Native]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero)
+}
+[Native]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Milliseconds 300
+$moved = (Get-Left $process.MainWindowHandle) - $before
+"Dragged by the top edge: $moved px"
+if ($moved -lt 20) { throw "The top edge does not drag the window" }
 Stop-Process $process
 $process.WaitForExit()
 
@@ -139,12 +158,6 @@ try {
 
     $style = [int64][Native]::GetWindowLongPtr($window, -20)
     if (-not ($style -band 0x8)) { throw "Window is not topmost: style $style" }
-    if ($style -band 0x20) { throw "Click-through is on at start" }
-    Send-Key 0x77 # F8
-    $style = [int64][Native]::GetWindowLongPtr($window, -20)
-    if (($style -band 0x80020) -ne 0x80020) { throw "F8 did not set WS_EX_LAYERED | WS_EX_TRANSPARENT" }
-    Send-Key 0x77
-    if ([int64][Native]::GetWindowLongPtr($window, -20) -band 0x20) { throw "F8 did not switch click-through off" }
 
     # Three cards with augment names, drawn where the game shows them.
     $form = New-Object System.Windows.Forms.Form
@@ -167,15 +180,12 @@ try {
     # Keep the overlay off the cards.
     [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 0, -100, 0, 0, 0x15)
     Wait-Pumping 1000
-    Assert-Transparent "after F8 on and off"
+    Assert-Transparent "at start"
+    Send-Key 0x77 # F8
+    if ((Get-Left $window) -gt -10000) { throw "F8 did not hide the window" }
     Send-Key 0x77
-    Assert-Transparent "in click-through mode"
-    Send-Key 0x77
-    Send-Key 0x76 # F7
-    if ((Get-Left $window) -gt -10000) { throw "F7 did not hide the window" }
-    Send-Key 0x76
-    if ((Get-Left $window) -ne 0) { throw "F7 did not bring the window back" }
-    Assert-Transparent "after F7 off and on"
+    if ((Get-Left $window) -ne 0) { throw "F8 did not bring the window back" }
+    Assert-Transparent "after F8 off and on"
     Send-Key 0x78 # F9
     Wait-Pumping 2000
     Save-Screen "f9"

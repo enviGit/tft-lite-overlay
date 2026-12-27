@@ -18,10 +18,10 @@ use eframe::egui::{
 
 use crate::{
     bench::Component,
-    hotkey::{self, Event, ScanConfig},
+    hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
-    model::{Comp, Mode, Tier, UserSettings},
+    model::{Comp, Key, Keys, Mode, Tier, UserSettings},
     sources::{self, Lookup},
     store::Store,
     suggest::Opener,
@@ -69,10 +69,10 @@ pub struct App {
     sender: Sender<Event>,
     syncing: bool,
     scan_config: Arc<Mutex<ScanConfig>>,
+    hotkeys: Hotkeys,
     visible: bool,
-    /// Where to put the window back after F7.
+    /// Where to put the window back after hiding.
     position: Pos2,
-    click_through: bool,
     status: Option<String>,
     settings_dirty: bool,
     augments: augments_tab::State,
@@ -92,6 +92,7 @@ fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
 
 fn scan_config(settings: &UserSettings, components: Arc<[Component]>) -> ScanConfig {
     ScanConfig {
+        keys: settings.keys,
         augments: settings.roi_augments,
         traits: settings.roi_traits,
         shop: settings.roi_shop,
@@ -106,7 +107,7 @@ impl App {
         theme::apply(ctx);
         let scan_config = Arc::new(Mutex::new(scan_config(&store.settings, Arc::default())));
         let (sender, events) = channel();
-        hotkey::spawn(
+        let hotkeys = hotkey::spawn(
             ctx.clone(),
             &store.data,
             Arc::clone(&scan_config),
@@ -120,9 +121,9 @@ impl App {
             sender,
             syncing: false,
             scan_config,
+            hotkeys,
             visible: true,
             position: Pos2::ZERO,
-            click_through: false,
             settings_dirty: false,
             augments: augments_tab::State::default(),
             comp: 0,
@@ -187,12 +188,11 @@ impl App {
     fn handle(&mut self, event: Event, ctx: &egui::Context) {
         match event {
             Event::ToggleVisible => self.set_visible(!self.visible, ctx),
-            Event::ToggleClickThrough => self.set_click_through(!self.click_through, ctx),
             Event::Augments(Ok(found)) => {
                 self.status = found.iter().all(Option::is_none).then(|| {
                     tr(
-                        "F9: nie rozpoznano augmentów. Sprawdź obszar w Opcjach.",
-                        "F9: no augments found. Check the region in Options.",
+                        "Nie rozpoznano augmentów. Sprawdź obszar w Opcjach.",
+                        "No augments found. Check the region in Options.",
                     )
                     .into()
                 });
@@ -214,8 +214,8 @@ impl App {
                     && scan.components.is_empty();
                 self.status = nothing.then(|| {
                     tr(
-                        "F10: nic nie rozpoznano. Sprawdź obszary w Opcjach.",
-                        "F10: nothing found. Check the regions in Options.",
+                        "Nic nie rozpoznano. Sprawdź obszary w Opcjach.",
+                        "Nothing found. Check the regions in Options.",
                     )
                     .into()
                 });
@@ -237,8 +237,8 @@ impl App {
                 self.tab = Tab::Start;
                 self.set_visible(true, ctx);
             }
-            Event::Augments(Err(e)) => self.status = Some(format!("F9: {e}")),
-            Event::State(Err(e)) => self.status = Some(format!("F10: {e}")),
+            Event::Augments(Err(e)) => self.status = Some(e),
+            Event::State(Err(e)) => self.status = Some(e),
             Event::Synced(result) => {
                 self.syncing = false;
                 let selected = self.store.comps.get(self.comp).map(|c| c.source.clone());
@@ -278,14 +278,17 @@ impl App {
         ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
     }
 
-    fn set_click_through(&mut self, enabled: bool, ctx: &egui::Context) {
-        self.click_through = enabled;
-        // winit sets WS_EX_TRANSPARENT | WS_EX_LAYERED for this.
-        ctx.send_viewport_cmd(ViewportCommand::MousePassthrough(enabled));
-    }
-
     fn title_bar(&mut self, ui: &mut egui::Ui) {
-        let bar = ui.max_rect();
+        // The whole top edge drags the window, margins included.
+        let window = ui.ctx().content_rect();
+        let bar = egui::Rect::from_min_max(
+            window.min,
+            pos2(
+                window.max.x,
+                ui.max_rect().bottom().min(window.min.y + 48.0),
+            ),
+        );
+        ui.set_clip_rect(window);
         let drag = ui.interact(bar, ui.scope_id().with("drag"), Sense::click_and_drag());
         if drag.drag_started() {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
@@ -311,17 +314,14 @@ impl App {
                 if ui.add(Button::new("X").frame(false)).clicked() {
                     ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                 }
-                let label = if self.click_through {
-                    tr("F8: klik wraca", "F8: clicks on")
-                } else {
-                    tr("F8: klik przez", "F8: click-through")
-                };
-                if ui
-                    .add(Button::new(RichText::new(label).small().color(MUTED)).frame(false))
-                    .clicked()
-                {
-                    self.set_click_through(true, &ui.ctx().clone());
-                }
+                let hint = format!(
+                    "{} {}",
+                    self.store.settings.keys.show.label(),
+                    tr("ukryj", "hide")
+                );
+                ui.add(
+                    egui::Label::new(RichText::new(hint).small().color(MUTED)).selectable(false),
+                );
             });
         });
     }
@@ -368,12 +368,16 @@ impl App {
                 .add(Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false))
                 .changed();
         });
+        ui.separator();
+        ui.horizontal(|ui| {
+            self.settings_dirty |= key_picker(ui, &mut settings.keys);
+        });
         self.settings_dirty |= ui
             .checkbox(
                 &mut settings.read_items,
                 tr(
-                    "F10 rozpoznaje też komponenty na ławce itemów",
-                    "F10 also recognises components on the item bench",
+                    "Rozpoznawaj też komponenty na ławce itemów",
+                    "Also recognise components on the item bench",
                 ),
             )
             .changed();
@@ -383,10 +387,10 @@ impl App {
             "Scan regions (% of screen: left, top, width, height)",
         ));
         for (name, roi) in [
-            (tr("F9 augmenty", "F9 augments"), &mut settings.roi_augments),
-            (tr("F10 traity", "F10 traits"), &mut settings.roi_traits),
-            (tr("F10 sklep", "F10 shop"), &mut settings.roi_shop),
-            (tr("F10 itemy", "F10 items"), &mut settings.roi_items),
+            (tr("Augmenty", "Augments"), &mut settings.roi_augments),
+            (tr("Traity", "Traits"), &mut settings.roi_traits),
+            (tr("Sklep", "Shop"), &mut settings.roi_shop),
+            (tr("Itemy", "Items"), &mut settings.roi_items),
         ] {
             ui.horizontal(|ui| {
                 ui.add_sized(vec2(90.0, 18.0), egui::Label::new(name));
@@ -419,11 +423,6 @@ impl App {
             self.settings_dirty = true;
         }
         ui.separator();
-        ui.label(tr(
-            "F7 pokaż / ukryj    F8 klik przez okno    F9 augmenty    F10 traity, sklep, itemy",
-            "F7 show / hide    F8 click-through    F9 augments    F10 traits, shop, items",
-        ));
-        ui.separator();
         let data = &self.store.data;
         ui.label(format!(
             "Set {} | patch {} | Data Dragon {} | {}",
@@ -441,7 +440,7 @@ impl App {
 }
 
 impl eframe::App for App {
-    /// Also runs while hidden, which is what lets F7 bring the window back.
+    /// Also runs while hidden, which is what lets the hotkey bring the window back.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         while let Ok(event) = self.events.try_recv() {
             self.handle(event, ctx);
@@ -530,9 +529,14 @@ impl eframe::App for App {
         // Wait for the mouse button, so dragging a slider is one write.
         if self.settings_dirty && !ui.ctx().input(|i| i.pointer.any_down()) {
             self.settings_dirty = false;
-            {
+            let rebound = {
                 let mut config = self.scan_config.lock().unwrap_or_else(|e| e.into_inner());
+                let rebound = config.keys != self.store.settings.keys;
                 *config = scan_config(&self.store.settings, Arc::clone(&config.components));
+                rebound
+            };
+            if rebound {
+                self.hotkeys.reload();
             }
             if let Err(e) = self.store.save_settings() {
                 self.status = Some(format!(
@@ -546,6 +550,31 @@ impl eframe::App for App {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         [0.0; 4]
     }
+}
+
+fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
+    let actions: [(&str, fn(&mut Keys) -> &mut Key); 3] = [
+        (tr("Pokaż / ukryj", "Show / hide"), |keys| &mut keys.show),
+        (tr("Augmenty", "Augments"), |keys| &mut keys.augments),
+        (tr("Traity i sklep", "Traits, shop"), |keys| &mut keys.state),
+    ];
+    let mut changed = false;
+    for (name, action) in actions {
+        ui.label(name);
+        let current = *action(keys);
+        egui::ComboBox::from_id_salt(name)
+            .width(56.0)
+            .selected_text(current.label())
+            .show_ui(ui, |ui| {
+                for (key, _, label) in Key::ALL {
+                    if ui.selectable_label(key == current, label).clicked() && key != current {
+                        keys.rebind(action, key);
+                        changed = true;
+                    }
+                }
+            });
+    }
+    changed
 }
 
 /// The window has no native border, so it needs its own handle.
