@@ -18,6 +18,7 @@ use eframe::egui::{
 
 use crate::{
     bench::Component,
+    capture::keep_on_top,
     hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
@@ -71,6 +72,7 @@ pub struct App {
     scan_config: Arc<Mutex<ScanConfig>>,
     hotkeys: Hotkeys,
     visible: bool,
+    focused: Option<bool>,
     /// Where to put the window back after hiding.
     position: Pos2,
     status: Option<String>,
@@ -123,6 +125,7 @@ impl App {
             scan_config,
             hotkeys,
             visible: true,
+            focused: None,
             position: Pos2::ZERO,
             settings_dirty: false,
             augments: augments_tab::State::default(),
@@ -442,6 +445,12 @@ impl App {
 impl eframe::App for App {
     /// Also runs while hidden, which is what lets the hotkey bring the window back.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // At the start, and whenever the game or the overlay is clicked.
+        let focused = Some(ctx.input(|i| i.viewport().focused.unwrap_or(false)));
+        if self.focused != focused {
+            self.focused = focused;
+            keep_on_top();
+        }
         while let Ok(event) = self.events.try_recv() {
             self.handle(event, ctx);
         }

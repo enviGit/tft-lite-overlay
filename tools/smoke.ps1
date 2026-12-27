@@ -203,7 +203,9 @@ try {
     $side = [int]($area.Height * 0.044); $row = 0
     foreach ($id in "BFSword", "GiantsBelt", "BFSword", "TearOfTheGoddess") {
         $file = Join-Path $env:TEMP "$id.png"
-        Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_Component_$id.png" -OutFile $file
+        if (-not (Test-Path $file)) {
+            Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_Component_$id.png" -OutFile $file
+        }
         $box = New-Object System.Windows.Forms.PictureBox
         $box.SizeMode = "StretchImage"; $box.Image = [System.Drawing.Image]::FromFile($file)
         $box.SetBounds($area.Width * 0.007, $area.Height * 0.24 + $row * $area.Height * 0.05, $side, $side)
