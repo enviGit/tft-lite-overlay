@@ -27,7 +27,8 @@ fn main() -> eframe::Result {
         viewport: ViewportBuilder::default()
             .with_title(capture::WINDOW_TITLE)
             .with_icon(icon)
-            .with_inner_size(vec2(460.0, 620.0))
+            // Wide enough for all 16 champions of cost 3 in one row.
+            .with_inner_size(vec2(530.0, 620.0))
             .with_min_inner_size(vec2(380.0, 300.0))
             .with_decorations(false)
             .with_transparent(true)
