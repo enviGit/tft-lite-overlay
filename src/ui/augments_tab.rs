@@ -64,6 +64,7 @@ pub fn show(
 
     if let Some(scanned) = state.scanned {
         ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(tr(
