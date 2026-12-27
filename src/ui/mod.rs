@@ -213,9 +213,8 @@ impl App {
                 }
             }
             Event::State(Ok(scan)) => {
-                let nothing = scan.traits.is_empty()
-                    && scan.champions.is_empty()
-                    && scan.components.is_empty();
+                let nothing =
+                    scan.traits.is_empty() && scan.champions.is_empty() && scan.items.is_empty();
                 self.status = nothing.then(|| {
                     tr(
                         "Nic nie rozpoznano. Sprawdź obszary w Opcjach.",
@@ -236,10 +235,7 @@ impl App {
                     .iter()
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
                     .collect();
-                // An empty read keeps what was clicked by hand.
-                if !scan.components.is_empty() {
-                    self.opener.components = scan.components;
-                }
+                self.opener.update_items(&self.store, scan.items);
                 self.tab = Tab::Start;
                 self.set_visible(true, ctx);
             }
@@ -382,8 +378,8 @@ impl App {
             .checkbox(
                 &mut settings.read_items,
                 tr(
-                    "Rozpoznawaj też komponenty na ławce itemów",
-                    "Also recognise components on the item bench",
+                    "Rozpoznawaj też itemy, artefakty i emblematy na ławce",
+                    "Also recognise items, artifacts and emblems on the bench",
                 ),
             )
             .changed();

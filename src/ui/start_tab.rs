@@ -1,4 +1,4 @@
-//! Comp suggestions from the first drops: components, units and scanned traits.
+//! Comp suggestions from the first drops: items, units and scanned traits.
 
 use eframe::egui::{
     self, Align, Align2, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind, UiBuilder,
@@ -11,12 +11,16 @@ use super::{
 };
 use crate::{
     lang::tr,
+    model::{Item, ItemKind},
     store::Store,
-    suggest::{Opener, suggest},
+    suggest::{Opener, Reason, Why, suggest},
 };
 
 const SHOWN: usize = 8;
 const CARD_HEIGHT: f32 = 38.0;
+/// Lines that explain a suggestion, and the height of one.
+const REASONS: usize = 2;
+const REASON_HEIGHT: f32 = 22.0;
 
 #[derive(Default)]
 pub struct Output {
@@ -49,34 +53,24 @@ pub fn show(
         .small()
         .color(MUTED),
     );
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-        let components = store.data.items.iter().filter(|item| item.is_component());
-        for item in components {
-            let held = opener.components.get(&item.name).copied().unwrap_or(0);
-            let response = view.icon(ui, &item.name, 34.0, held > 0);
-            if held > 0 {
-                let center = response.rect.right_bottom() - vec2(8.0, 8.0);
-                ui.painter().circle_filled(center, 7.5, ACCENT);
-                ui.painter().text(
-                    center,
-                    Align2::CENTER_CENTER,
-                    held.to_string(),
-                    FontId::proportional(12.0),
-                    Color32::BLACK,
-                );
-            }
-            if response.clicked() {
-                opener
-                    .components
-                    .insert(item.name.clone(), held.saturating_add(1));
-            } else if response.secondary_clicked() {
-                if held > 1 {
-                    opener.components.insert(item.name.clone(), held - 1);
-                } else {
-                    opener.components.remove(&item.name);
-                }
-            }
+    // Components are always there to click, anything else once it is held.
+    item_row(ui, &view, opener, 34.0, |item, held| {
+        item.is_component() || (held && item.kind().is_some())
+    });
+    egui::CollapsingHeader::new(tr(
+        "Artefakty, radianty, emblematy, duplikatory",
+        "Artifacts, radiants, emblems, duplicators",
+    ))
+    .id_salt("special items")
+    .show(ui, |ui| {
+        for kind in [
+            ItemKind::Duplicator,
+            ItemKind::Artifact,
+            ItemKind::Radiant,
+            ItemKind::Emblem,
+        ] {
+            item_row(ui, &view, opener, 26.0, |item, _| item.kind() == Some(kind));
+            ui.add_space(2.0);
         }
     });
 
@@ -132,10 +126,14 @@ pub fn show(
         let Some(comp) = store.comps.get(suggestion.comp) else {
             continue;
         };
-        let row = card(ui, CARD_HEIGHT, *selected == suggestion.comp);
+        let reasons = &suggestion.reasons[..suggestion.reasons.len().min(REASONS)];
+        let extra = reasons.len() as f32 * REASON_HEIGHT;
+        let row = card(ui, CARD_HEIGHT + extra, *selected == suggestion.comp);
         let inner = row.rect.shrink2(vec2(8.0, 0.0));
+        let mut line = inner;
+        line.set_height(CARD_HEIGHT);
         let content = UiBuilder::new()
-            .max_rect(inner)
+            .max_rect(line)
             .layout(Layout::left_to_right(Align::Center));
         // Icons lie on top of the card, so their clicks count too.
         let mut clicked = row.clicked();
@@ -170,6 +168,21 @@ pub fn show(
                 }
             });
         });
+        for (index, reason) in reasons.iter().enumerate() {
+            let top = line.bottom() - 4.0 + index as f32 * REASON_HEIGHT;
+            let icon = egui::Rect::from_min_size(
+                egui::pos2(inner.left(), top),
+                vec2(REASON_HEIGHT - 2.0, REASON_HEIGHT - 2.0),
+            );
+            view.paint(ui.painter(), &reason.item, icon);
+            ui.painter().with_clip_rect(inner).text(
+                icon.right_center() + vec2(6.0, 0.0),
+                Align2::LEFT_CENTER,
+                explain(store, reason),
+                FontId::proportional(12.0),
+                GOLD,
+            );
+        }
         // How well it fits, relative to the best one.
         let width = inner.width() * (suggestion.score / best).clamp(0.0, 1.0);
         let start = row.rect.left_bottom() + vec2(8.0, -2.0);
@@ -182,13 +195,83 @@ pub fn show(
     }
     ui.label(
         RichText::new(tr(
-            "Ikony: itemy do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",
-            "Icons: items to craft, gold frame - buy from the shop now, blue - you have it.",
+            "Ikony: itemy gotowe lub do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",
+            "Icons: items ready or to craft, gold frame - buy from the shop now, blue - you have it.",
         ))
         .small()
         .color(MUTED),
     );
     output
+}
+
+/// Icons of the chosen items: left click adds one, right click takes one away.
+fn item_row(
+    ui: &mut egui::Ui,
+    view: &View,
+    opener: &mut Opener,
+    size: f32,
+    shown: impl Fn(&Item, bool) -> bool,
+) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+        for item in &view.store.data.items {
+            let held = opener.items.get(&item.name).copied().unwrap_or(0);
+            if !shown(item, held > 0) {
+                continue;
+            }
+            let response = view.icon(ui, &item.name, size, held > 0);
+            if held > 0 {
+                let center = response.rect.right_bottom() - vec2(8.0, 8.0);
+                ui.painter().circle_filled(center, 7.5, ACCENT);
+                ui.painter().text(
+                    center,
+                    Align2::CENTER_CENTER,
+                    held.to_string(),
+                    FontId::proportional(12.0),
+                    Color32::BLACK,
+                );
+            }
+            if response.clicked() {
+                opener
+                    .items
+                    .insert(item.name.clone(), held.saturating_add(1));
+            } else if response.secondary_clicked() {
+                if held > 1 {
+                    opener.items.insert(item.name.clone(), held - 1);
+                } else {
+                    opener.items.remove(&item.name);
+                }
+            }
+        }
+    });
+}
+
+/// Says in one line why a held item fits the comp.
+fn explain(store: &Store, reason: &Reason) -> String {
+    let item = store.local(&reason.item);
+    match &reason.why {
+        Why::Guide { unit } => format!(
+            "{item} - {} {}",
+            tr("polecany na:", "recommended on"),
+            store.local(unit)
+        ),
+        Why::Stats { unit, average } => format!(
+            "{item} - {} {} ({} {average:.2})",
+            tr("dobry na:", "good on"),
+            store.local(unit),
+            tr("śr. miejsce", "avg. place")
+        ),
+        Why::Trait { name } => format!(
+            "{item} - {} {}",
+            tr("kompozycja gra", "the comp plays"),
+            store.local(name)
+        ),
+        Why::Reroll { unit } => format!(
+            "{item} - {} {}",
+            tr("kopia pod 3*:", "a copy towards 3*:"),
+            store.local(unit)
+        ),
+    }
 }
 
 impl View<'_> {

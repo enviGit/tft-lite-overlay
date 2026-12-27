@@ -1,4 +1,4 @@
-//! Finds item components on the item bench by comparing the captured strip
+//! Finds items on the item bench by comparing the captured strip
 //! with the icons from the cache. Runs only when F10 is pressed.
 
 use std::collections::BTreeMap;
@@ -14,6 +14,11 @@ const CROP: f32 = 0.12;
 const SMALLEST: f32 = 0.043;
 const SIZES: i32 = 13;
 const STEP: f32 = 1.08;
+/// The size the game uses by default is tried before all others.
+const USUAL: [i32; 3] = [4, 3, 5];
+/// Icons more alike than this are versions of one item, such as a radiant one.
+/// The better match wins there without a clear lead.
+const SAME_ART: f32 = 0.6;
 const COARSE_SCORE: f32 = 0.55;
 /// In recorded games real matches scored 0.82 and up, wrong ones up to 0.79.
 const MIN_SCORE: f32 = 0.80;
@@ -64,20 +69,28 @@ struct Hit {
     y: f32,
 }
 
-/// Counts the components in a strip of the screen. Every icon on the bench has
-/// the same size, so the size that explains the strip best wins.
+/// Counts the items in a strip of the screen. Every icon on the bench has the
+/// same size, so the size that explains the strip best wins.
 pub fn count(strip: &Image, components: &[Component]) -> BTreeMap<String, u8> {
-    let mut best: (f32, Vec<Hit>) = (0.0, Vec::new());
-    for step in 0..SIZES {
-        let size = strip.height as f32 * SMALLEST * STEP.powi(step);
-        let hits = scan(strip, components, size * (1.0 - 2.0 * CROP));
-        let total = hits.iter().map(|hit| hit.score - 0.7).sum();
-        if total > best.0 {
-            best = (total, hits);
+    let best_of = |steps: &[i32]| {
+        let mut best: (f32, Vec<Hit>) = (0.0, Vec::new());
+        for step in steps {
+            let size = strip.height as f32 * SMALLEST * STEP.powi(*step);
+            let hits = scan(strip, components, size * (1.0 - 2.0 * CROP));
+            let total = hits.iter().map(|hit| hit.score - 0.7).sum();
+            if total > best.0 {
+                best = (total, hits);
+            }
         }
+        best.1
+    };
+    let mut hits = best_of(&USUAL);
+    if hits.is_empty() {
+        let rest: Vec<i32> = (0..SIZES).filter(|step| !USUAL.contains(step)).collect();
+        hits = best_of(&rest);
     }
     let mut counts = BTreeMap::new();
-    for hit in best.1 {
+    for hit in hits {
         *counts
             .entry(components[hit.component].name.clone())
             .or_insert(0) += 1;
@@ -145,7 +158,7 @@ fn scan(strip: &Image, components: &[Component], inner: f32) -> Vec<Hit> {
 /// Checks a candidate in detail, trying small shifts and sizes around it.
 fn refine(strip: &Image, components: &[Component], at: [f32; 2], inner: f32) -> Option<Hit> {
     let shift = inner / COARSE as f32 * 0.7;
-    let mut best: Option<(Hit, f32)> = None;
+    let mut best: Option<(Hit, Vec<f32>)> = None;
     for zoom in [0.94, 1.0, 1.06] {
         let side = inner * zoom;
         let centre = (inner - side) / 2.0;
@@ -160,29 +173,30 @@ fn refine(strip: &Image, components: &[Component], at: [f32; 2], inner: f32) -> 
             if normalize(&mut grid) < MIN_CONTRAST * FINE as f32 {
                 continue;
             }
-            let (mut first, mut second) = ((0, 0.0_f32), 0.0_f32);
-            for (index, component) in components.iter().enumerate() {
-                let score = dot(&grid, &component.fine);
-                if score > first.1 {
-                    second = first.1;
-                    first = (index, score);
-                } else {
-                    second = second.max(score);
-                }
-            }
-            if best.as_ref().is_none_or(|(hit, _)| first.1 > hit.score) {
+            let (component, score) = components
+                .iter()
+                .map(|component| dot(&grid, &component.fine))
+                .enumerate()
+                .max_by(|a, b| a.1.total_cmp(&b.1))?;
+            if best.as_ref().is_none_or(|(hit, _)| score > hit.score) {
                 let hit = Hit {
-                    component: first.0,
-                    score: first.1,
+                    component,
+                    score,
                     x,
                     y,
                 };
-                best = Some((hit, second));
+                best = Some((hit, grid));
             }
         }
     }
-    best.filter(|(hit, second)| hit.score >= MIN_SCORE && hit.score - second >= MIN_LEAD)
-        .map(|(hit, _)| hit)
+    let (hit, grid) = best.filter(|(hit, _)| hit.score >= MIN_SCORE)?;
+    let art = &components[hit.component].fine;
+    let runner_up = components
+        .iter()
+        .filter(|other| dot(art, &other.fine) < SAME_ART)
+        .map(|other| dot(&grid, &other.fine))
+        .fold(0.0, f32::max);
+    (hit.score - runner_up >= MIN_LEAD).then_some(hit)
 }
 
 /// Averages `area` (x, y, width, height) of a BGRA image into cells of three
@@ -337,7 +351,7 @@ mod tests {
     #[test]
     fn counts_components_at_different_sizes() {
         let components = components();
-        for (height, size) in [(468, 24), (702, 38), (702, 52), (750, 41)] {
+        for (height, size) in [(468, 24), (702, 38), (702, 56), (750, 41)] {
             // 50 and 51 are finished items, which are not components.
             let found = count(&strip(height, size, &[3, 50, 7, 3, 51, 0]), &components);
             let expected = [("item 0", 1), ("item 3", 2), ("item 7", 1)];
@@ -346,6 +360,36 @@ mod tests {
                 .map(|(name, held)| (name.to_owned(), held))
                 .collect();
             assert_eq!(found, expected, "height {height}, icon {size}");
+        }
+    }
+
+    /// A radiant item is the plain one with a gold frame and corner.
+    #[test]
+    fn versions_of_one_item_are_told_apart() {
+        let mut gilded = icon(4);
+        for (at, pixel) in gilded.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (x, y) = (at % SIDE, at / SIDE);
+            if x + y > 60 || x < 7 || y < 7 {
+                *pixel = [240, 190, 60, 255];
+            }
+        }
+        let mut components = components();
+        components.push(Component::new("gilded".into(), SIDE, &gilded));
+        for (art, expected) in [(icon(4), "item 4"), (gilded, "gilded")] {
+            let mut image = strip(702, 40, &[1]);
+            for (at, pixel) in art.as_chunks::<4>().0.iter().enumerate() {
+                let to = ((200 + at / SIDE) * image.width as usize + 6 + at % SIDE) * 4;
+                image.pixels[to..to + 3].copy_from_slice(&[pixel[2], pixel[1], pixel[0]]);
+            }
+            let found = count(&image, &components);
+            assert_eq!(
+                found.keys().collect::<Vec<_>>(),
+                if expected == "gilded" {
+                    ["gilded", "item 1"]
+                } else {
+                    ["item 1", "item 4"]
+                }
+            );
         }
     }
 

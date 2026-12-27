@@ -215,14 +215,14 @@ try {
     $process.Refresh()
     "Following rerolls: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
     Save-Screen "f9-reroll"
-    # Item components on the bench: the real icons at the size the game uses.
+    # Items on the bench: the real icons at the size the game uses.
     $version = (Get-Content $icons -Raw | ConvertFrom-Json).version
     $form.Controls.Clear()
     $side = [int]($area.Height * 0.044); $row = 0
-    foreach ($id in "BFSword", "GiantsBelt", "BFSword", "TearOfTheGoddess") {
+    foreach ($id in "Component_BFSword", "Component_GiantsBelt", "Artifact_Dawncore", "BlueBuffRadiant", "KDA19_Emblem", "Consumable_LesserChampionDuplicator") {
         $file = Join-Path $env:TEMP "$id.png"
         if (-not (Test-Path $file)) {
-            Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_Component_$id.png" -OutFile $file
+            Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_$id.png" -OutFile $file
         }
         $box = New-Object System.Windows.Forms.PictureBox
         $box.SizeMode = "StretchImage"; $box.Image = [System.Drawing.Image]::FromFile($file)

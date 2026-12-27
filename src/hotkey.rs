@@ -103,8 +103,8 @@ pub struct StateScan {
     pub traits: Vec<SeenTrait>,
     /// Champions on sale in the shop.
     pub champions: BTreeSet<usize>,
-    /// Component name to the number on the item bench.
-    pub components: BTreeMap<String, u8>,
+    /// Item name to the number on the item bench.
+    pub items: BTreeMap<String, u8>,
 }
 
 pub enum Event {
@@ -322,15 +322,19 @@ impl Worker {
         let panel = capture(config.traits, 2, ocr.max_side)?;
         let trait_lines = ocr.read(&panel)?;
         let shop = ocr.read(&capture(config.shop, 2, ocr.max_side)?)?;
-        let components = match config.items {
+        let items = match config.items {
             Some(roi) if !config.components.is_empty() => {
                 bench::count(&capture(roi, 1, ITEMS_MAX_SIDE)?, &config.components)
             }
             _ => BTreeMap::new(),
         };
         Ok(StateScan {
-            components,
-            traits: read_panel(&find_placed(&trait_lines, &self.traits), config.traits, (panel.width, panel.height)),
+            items,
+            traits: read_panel(
+                &find_placed(&trait_lines, &self.traits),
+                config.traits,
+                (panel.width, panel.height),
+            ),
             champions: find_names(&shop, &self.champions),
         })
     }

@@ -11,7 +11,8 @@ use serde::Serialize;
 use crate::{
     lang::{is_english, tr},
     model::{
-        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Mode, RatingSource, Tier, UserSettings,
+        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Item, Mode, RatingSource, Tier,
+        UserSettings,
     },
     sources::{SyncResult, Synced, now},
 };
@@ -211,6 +212,10 @@ impl Store {
             "MetaTFT (Double Up)",
             result.double_up.map(|stats| synced.double_up = stats),
         );
+        keep(
+            tr("MetaTFT (itemy)", "MetaTFT (items)"),
+            result.item_fits.map(|fits| synced.item_fits = fits),
+        );
         if updated {
             self.synced.set = self.data.set;
             self.synced.fetched = now();
@@ -299,6 +304,10 @@ impl Store {
     /// Data Dragon id of a champion or item, which is also its icon key.
     pub fn id_of(&self, name: &str) -> Option<&str> {
         self.names.ids.get(name).map(String::as_str)
+    }
+
+    pub fn item(&self, name: &str) -> Option<&Item> {
+        self.data.items.iter().find(|item| item.name == name)
     }
 
     pub fn recipe(&self, item: &str) -> Option<&[String; 2]> {
@@ -705,6 +714,7 @@ mod tests {
                 comps: Ok(vec![store.data.comps[0].clone()]),
                 ranked: Ok(Vec::new()),
                 double_up: Ok(vec![stat]),
+                item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
             })
             .unwrap();
         assert_eq!(tier(&store), Some((Tier::A, false)));
@@ -719,6 +729,7 @@ mod tests {
             comps: Err("offline".into()),
             ranked: Err("offline".into()),
             double_up: Err("offline".into()),
+            item_fits: Err("offline".into()),
         });
         assert!(failed.is_err());
         assert_eq!(tier(&store), Some((Tier::B, false)));

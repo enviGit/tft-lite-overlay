@@ -56,7 +56,7 @@ impl Pack {
     pub fn components(&self, data: &DataSet) -> Vec<Component> {
         data.items
             .iter()
-            .filter(|item| item.is_component())
+            .filter(|item| item.kind().is_some())
             .filter_map(|item| {
                 let cell = self.index.ids.iter().position(|id| *id == item.id)?;
                 let pixels = self.pixels.as_chunks::<CELL_BYTES>().0.get(cell)?;

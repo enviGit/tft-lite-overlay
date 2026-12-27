@@ -22,7 +22,8 @@ use windows::{
 use crate::{
     lang::{Text, tr},
     model::{
-        BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin, CompStat, DataSet, Tier, UnitItems,
+        BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin, CompStat, DataSet, ItemFit, ItemKind,
+        Tier, UnitItems,
     },
 };
 
@@ -31,10 +32,18 @@ const ACADEMY_COMPS: &str = "https://tftacademy.com/api/tierlist/comps";
 const METATFT_AUGMENTS: &str = "https://api-hc.metatft.com/tft-stat-api/augments_tiers";
 /// Queue 1100 is Ranked, 1160 is Double Up.
 const METATFT_COMPS: &str = "https://api-hc.metatft.com/tft-comps-api/comps_data?queue=";
+const METATFT_ITEMS: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items";
+/// Fewer games with an item say nothing.
+const ITEM_MIN_GAMES: u32 = 50;
+/// Champions kept per item.
+const ITEM_UNITS: usize = 12;
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
 pub type Scores = BTreeMap<String, f32>;
+
+/// Item name to the champions that do best with it, best first.
+pub type ItemFits = BTreeMap<String, Vec<ItemFit>>;
 
 /// Local copy, stored as `sources.json` next to the user settings.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -48,11 +57,14 @@ pub struct Synced {
     pub comps: Vec<Comp>,
     pub ranked: Vec<CompStat>,
     pub double_up: Vec<CompStat>,
+    pub item_fits: ItemFits,
 }
 
 impl Synced {
     pub fn is_stale(&self, set: u32) -> bool {
-        self.set != set || now().saturating_sub(self.fetched) > MAX_AGE_SECS
+        self.set != set
+            || self.item_fits.is_empty()
+            || now().saturating_sub(self.fetched) > MAX_AGE_SECS
     }
 }
 
@@ -68,6 +80,7 @@ pub struct SyncResult {
     pub comps: Result<Vec<Comp>, String>,
     pub ranked: Result<Vec<CompStat>, String>,
     pub double_up: Result<Vec<CompStat>, String>,
+    pub item_fits: Result<ItemFits, String>,
 }
 
 /// Translates the ids used by the sites into the names used here.
@@ -76,6 +89,8 @@ pub struct Lookup {
     augments: HashMap<String, String>,
     champions: HashMap<String, (String, Vec<String>)>,
     items: HashMap<String, String>,
+    /// Ids of artifacts, radiant items and emblems.
+    special: BTreeSet<String>,
 }
 
 impl Lookup {
@@ -98,6 +113,12 @@ impl Lookup {
                 .items
                 .iter()
                 .map(|i| (i.id.clone(), i.name.clone()))
+                .collect(),
+            special: data
+                .items
+                .iter()
+                .filter(|i| i.kind().is_some_and(ItemKind::is_special))
+                .map(|i| i.id.clone())
                 .collect(),
         }
     }
@@ -132,6 +153,7 @@ pub fn download(lookup: &Lookup) -> SyncResult {
         comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, lookup)),
         ranked: stats(1100),
         double_up: stats(1160),
+        item_fits: get(METATFT_ITEMS).and_then(|raw| metatft_items(&raw, lookup)),
     }
 }
 
@@ -315,6 +337,72 @@ fn metatft_comps(raw: &[u8], queue: u32, lookup: &Lookup) -> Result<Vec<CompStat
         .collect())
 }
 
+fn metatft_items(raw: &[u8], lookup: &Lookup) -> Result<ItemFits, String> {
+    #[derive(Deserialize)]
+    struct Response {
+        results: Vec<Row>,
+        tft_set: String,
+    }
+    /// Without an item this is the champion overall, and the other way round.
+    #[derive(Deserialize)]
+    struct Row {
+        unit: Option<String>,
+        #[serde(rename = "itemName")]
+        item: Option<String>,
+        count: u32,
+        /// Sum of placements.
+        place: u64,
+    }
+    let response: Response = decode(raw)?;
+    if response.tft_set != format!("TFTSet{}", lookup.set) {
+        return Err(tr("dane z innego setu", "data for another set").into());
+    }
+    let average = |row: &Row| row.place as f32 / row.count.max(1) as f32;
+    let usual: HashMap<&str, f32> = response
+        .results
+        .iter()
+        .filter(|row| row.item.is_none())
+        .filter_map(|row| Some((row.unit.as_deref()?, average(row))))
+        .collect();
+    let mut fits = ItemFits::new();
+    for row in &response.results {
+        let (Some(unit), Some(item)) = (&row.unit, &row.item) else {
+            continue;
+        };
+        if row.count < ITEM_MIN_GAMES || !lookup.special.contains(item) {
+            continue;
+        }
+        let (Some((name, _)), Some(item), Some(usual)) = (
+            lookup.champions.get(unit),
+            lookup.items.get(item),
+            usual.get(unit.as_str()),
+        ) else {
+            continue;
+        };
+        let games = row.count as f32;
+        let gain = (usual - average(row)) * games / (games + 150.0);
+        if gain > 0.05 {
+            fits.entry(item.clone()).or_default().push(ItemFit {
+                unit: name.clone(),
+                games: row.count,
+                average: average(row),
+                gain,
+            });
+        }
+    }
+    for units in fits.values_mut() {
+        units.sort_by(|a, b| b.gain.total_cmp(&a.gain));
+        // Two forms of one champion share a name.
+        let mut seen = BTreeSet::new();
+        units.retain(|fit| seen.insert(fit.unit.clone()));
+        units.truncate(ITEM_UNITS);
+    }
+    if fits.is_empty() {
+        return Err(tr("brak danych o itemach", "no item data").into());
+    }
+    Ok(fits)
+}
+
 fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
     #[derive(Deserialize)]
     struct Response {
@@ -483,6 +571,28 @@ mod tests {
             scores,
             expected.map(|(id, score)| (id.to_owned(), score)).into()
         );
+    }
+
+    #[test]
+    fn item_fits_compare_with_the_usual_placement() {
+        let raw = br#"{"tft_set":"TFTSet19","results":[
+            {"count":9,"place":40},
+            {"itemName":"DA_Artifact_Dawncore","count":4000,"place":15200},
+            {"unit":"DA_Lulu19","count":10000,"place":45000},
+            {"unit":"DA_Jax19","count":10000,"place":45000},
+            {"unit":"DA_Mel19","count":10000,"place":40000},
+            {"unit":"DA_Lulu19","itemName":"DA_Artifact_Dawncore","count":850,"place":3400},
+            {"unit":"DA_Jax19","itemName":"DA_Artifact_Dawncore","count":10,"place":10},
+            {"unit":"DA_Mel19","itemName":"DA_Artifact_Dawncore","count":850,"place":4250},
+            {"unit":"DA_Lulu19","itemName":"DA_BlueBuff","count":850,"place":3400}]}"#;
+        let lookup = Lookup::new(&embedded());
+        let fits = metatft_items(raw, &lookup).unwrap();
+        // Too few games, a worse result and a plain item are left out.
+        assert_eq!(fits.len(), 1);
+        let fit = &fits["Dawncore"][..];
+        assert_eq!(fit.len(), 1);
+        assert_eq!(fit[0].unit, "Lulu");
+        assert!((fit[0].average - 4.0).abs() < 0.01 && (fit[0].gain - 0.425).abs() < 0.01);
     }
 
     #[test]

@@ -127,8 +127,57 @@ pub struct Item {
 
 impl Item {
     pub fn is_component(&self) -> bool {
-        self.id.starts_with("DA_Component_")
+        self.kind() == Some(ItemKind::Component)
     }
+
+    /// None for things that do not matter to a comp, such as removers.
+    pub fn kind(&self) -> Option<ItemKind> {
+        let has = |part: &str| self.id.contains(part);
+        if self.id.starts_with("DA_Component_") {
+            Some(ItemKind::Component)
+        } else if has("Chest") {
+            None
+        } else if has("Artifact") {
+            Some(ItemKind::Artifact)
+        } else if has("Radiant") {
+            Some(ItemKind::Radiant)
+        } else if has("Emblem") {
+            Some(ItemKind::Emblem)
+        } else if has("ChampionDuplicator") {
+            Some(ItemKind::Duplicator)
+        } else {
+            self.recipe.is_some().then_some(ItemKind::Finished)
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemKind {
+    Component,
+    Finished,
+    Artifact,
+    Radiant,
+    Emblem,
+    Duplicator,
+}
+
+impl ItemKind {
+    /// Worth planning a game around, and never used up.
+    pub fn is_special(self) -> bool {
+        matches!(self, Self::Artifact | Self::Radiant | Self::Emblem)
+    }
+}
+
+/// How a champion does with one item.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ItemFit {
+    pub unit: String,
+    pub games: u32,
+    /// Average placement with the item, lower is better.
+    pub average: f32,
+    /// How much better that is than the champion's usual placement. Small
+    /// samples are pulled towards zero.
+    pub gain: f32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
