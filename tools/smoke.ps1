@@ -108,6 +108,24 @@ else {
 if (Test-Path $icons) { "Icons: $((Get-Content $icons -Raw | ConvertFrom-Json).ids.Count)" }
 else { Write-Warning "Icons were not downloaded" }
 
+# Pick the first key on the list for show / hide; it has to work right away.
+$settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
+Set-Content $settings '{"lang":"en","opacity":1.0}'
+$process = Start-Overlay "settings"
+Send-Click 115 148
+Start-Sleep -Milliseconds 500
+Save-Screen "keys"
+Send-Click 110 176
+Start-Sleep 1
+$keys = (Get-Content $settings -Raw | ConvertFrom-Json).keys
+"Keys after the change: $($keys | ConvertTo-Json -Compress)"
+Send-Key 0x70 # F1
+if ((Get-Left $process.MainWindowHandle) -gt -10000) { throw "The new key does not hide the window" }
+Send-Key 0x70
+if ((Get-Left $process.MainWindowHandle) -lt -10000) { throw "The new key does not show the window" }
+Stop-Process $process
+$process.WaitForExit()
+
 # Two B.F. Swords and a unit on the start tab, drawn with real clicks.
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 Set-Content $settings '{"lang":"en","opacity":1.0}'

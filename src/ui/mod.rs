@@ -22,7 +22,7 @@ use crate::{
     hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
-    model::{Comp, Key, Keys, Mode, Tier, UserSettings},
+    model::{Comp, Key, KeyOf, Keys, Mode, Tier, UserSettings},
     sources::{self, Lookup},
     store::Store,
     suggest::Opener,
@@ -562,7 +562,7 @@ impl eframe::App for App {
 }
 
 fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
-    let actions: [(&str, fn(&mut Keys) -> &mut Key); 3] = [
+    let actions: [(&str, KeyOf); 3] = [
         (tr("Pokaż / ukryj", "Show / hide"), |keys| &mut keys.show),
         (tr("Augmenty", "Augments"), |keys| &mut keys.augments),
         (tr("Traity i sklep", "Traits, shop"), |keys| &mut keys.state),

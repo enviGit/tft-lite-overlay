@@ -332,9 +332,12 @@ impl Default for Keys {
     }
 }
 
+/// Picks the key of one action.
+pub type KeyOf = fn(&mut Keys) -> &mut Key;
+
 impl Keys {
     /// Changes one key. An action that used the new key gets the old one.
-    pub fn rebind(&mut self, action: fn(&mut Self) -> &mut Key, key: Key) {
+    pub fn rebind(&mut self, action: KeyOf, key: Key) {
         let old = std::mem::replace(action(self), key);
         let changed: *const Key = action(self);
         for other in [&mut self.show, &mut self.augments, &mut self.state] {
