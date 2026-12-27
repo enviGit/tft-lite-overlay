@@ -269,7 +269,11 @@ mod tests {
             let _ = DeleteDC(dc);
             ReleaseDC(None, screen);
         }
-        pixels.chunks_exact_mut(4).for_each(|p| p[3] = 255);
+        pixels
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .for_each(|p| p[3] = 255);
         let image = Image {
             width: width as u32,
             height: height as u32,

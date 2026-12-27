@@ -7,13 +7,24 @@ use crate::store::Store;
 
 pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
     comp_picker(ui, store, selected);
-    let Some(plan) = store
-        .data
-        .comps
-        .get(*selected)
-        .and_then(|comp| store.data.tempo.iter().find(|plan| plan.id == comp.tempo))
+    let Some(comp) = store.comps.get(*selected) else {
+        return;
+    };
+    if !comp.style.is_empty() {
+        ui.label(RichText::new(&comp.style).strong());
+    }
+    if !comp.notes.is_empty() {
+        for note in &comp.notes {
+            ui.label(format!("- {note}"));
+        }
+        ui.separator();
+    }
+    let Some(plan) = comp
+        .tempo
+        .as_ref()
+        .and_then(|id| store.data.tempo.iter().find(|plan| plan.id == *id))
     else {
-        ui.label("Brak planu tempa.");
+        ui.label(RichText::new("Brak ogólnej tabeli leveli dla tego stylu.").color(MUTED));
         return;
     };
 

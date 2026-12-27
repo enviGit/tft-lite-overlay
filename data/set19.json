@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
@@ -8,25 +8,29 @@
   {
    "name": "Riot Data Dragon",
    "url": "https://developer.riotgames.com/docs/tft",
-   "used_for": "nazwy augmentów, jednostek i traitów"
+   "used_for": "nazwy"
   },
   {
-   "name": "PivotTFT",
-   "url": "https://www.pivottft.com/augments/",
-   "used_for": "próbka ocen Ranked (pełna lista na stronie)"
+   "name": "TFTAcademy",
+   "url": "https://tftacademy.com/tierlist/augments",
+   "used_for": "augmenty i kompozycje (pobierane)"
+  },
+  {
+   "name": "MetaTFT",
+   "url": "https://www.metatft.com/augments",
+   "used_for": "augmenty (pobierane)"
   },
   {
    "name": "BunnyMuffins",
    "url": "https://bunnymuffins.lol/meta/",
-   "used_for": "kompozycje, pozycje, tempo"
+   "used_for": "kompozycje i tempo"
   }
  ],
  "augments": [
   {
    "id": "DA_19_HundredPercentChanceOfSlay",
    "name": "100% Chance of Slay",
-   "name_pl": "100% szans na pogrom",
-   "ranked": "B"
+   "name_pl": "100% szans na pogrom"
   },
   {
    "id": "DA_ThreeFourTime",
@@ -51,8 +55,7 @@
   {
    "id": "DA_19_AimHigh",
    "name": "Aim High",
-   "name_pl": "Mierz Wysoko",
-   "ranked": "C"
+   "name_pl": "Mierz Wysoko"
   },
   {
    "id": "DA_AllThatShimmers",
@@ -72,14 +75,12 @@
   {
    "id": "DA_19_ArcanistCirclet",
    "name": "Arcanist Circlet",
-   "name_pl": "Diadem Adepta Arkanów",
-   "ranked": "C"
+   "name_pl": "Diadem Adepta Arkanów"
   },
   {
    "id": "DA_19_ArcanistCrown",
    "name": "Arcanist Crown",
-   "name_pl": "Korona Adepta Arkanów",
-   "ranked": "B"
+   "name_pl": "Korona Adepta Arkanów"
   },
   {
    "id": "DA_ArmedAndGenerous",
@@ -109,8 +110,7 @@
   {
    "id": "DA_BacklineBlueprint",
    "name": "Backline Blueprint",
-   "name_pl": "Schemat Tylnej Formacji",
-   "ranked": "A"
+   "name_pl": "Schemat Tylnej Formacji"
   },
   {
    "id": "DA_BackupBows",
@@ -120,14 +120,12 @@
   {
    "id": "DA_BandOfThieves",
    "name": "Band of Thieves",
-   "name_pl": "Banda Złodziejaszków",
-   "ranked": "A"
+   "name_pl": "Banda Złodziejaszków"
   },
   {
    "id": "DA_BandOfThievesII",
    "name": "Band of Thieves II",
-   "name_pl": "Banda Złodziejaszków II",
-   "ranked": "A"
+   "name_pl": "Banda Złodziejaszków II"
   },
   {
    "id": "DA_BandOfThievesIIPlus",
@@ -142,8 +140,7 @@
   {
    "id": "DA_BaronsLair",
    "name": "Baron's Lair",
-   "name_pl": "Leże Barona",
-   "ranked": "S"
+   "name_pl": "Leże Barona"
   },
   {
    "id": "DA_BattleOfTheBands",
@@ -202,27 +199,42 @@
   {
    "id": "DA_VIPAccess",
    "name": "Blind Box",
-   "name_pl": "Pudełko-zagadka"
+   "name_pl": "Pudełko-zagadka",
+   "aliases": [
+    "DA_BlindBox"
+   ]
   },
   {
    "id": "DA_VIPAccessPlus",
    "name": "Blind Box",
-   "name_pl": "Pudełko-zagadka"
+   "name_pl": "Pudełko-zagadka",
+   "aliases": [
+    "DA_BlindBoxPlus"
+   ]
   },
   {
    "id": "DA_VIPAccessPlusPlus",
    "name": "Blind Box",
-   "name_pl": "Pudełko-Zagadka"
+   "name_pl": "Pudełko-Zagadka",
+   "aliases": [
+    "DA_BlindBoxPlusPlus"
+   ]
   },
   {
    "id": "DA_VIPAccessII",
    "name": "Blind Box II",
-   "name_pl": "Pudełko-Zagadka II"
+   "name_pl": "Pudełko-Zagadka II",
+   "aliases": [
+    "DA_BlindBoxII"
+   ]
   },
   {
    "id": "DA_VIPAccessIIPlus",
    "name": "Blind Box II",
-   "name_pl": "Pudełko-Zagadka II"
+   "name_pl": "Pudełko-Zagadka II",
+   "aliases": [
+    "DA_BlindBoxIIPlus"
+   ]
   },
   {
    "id": "DA_BodyguardTraining",
@@ -252,14 +264,12 @@
   {
    "id": "DA_BoosterPackPlus",
    "name": "Booster Pack+",
-   "name_pl": "Boostery+",
-   "ranked": "S"
+   "name_pl": "Boostery+"
   },
   {
    "id": "DA_BoosterPackPlusPlus",
    "name": "Booster Pack++",
-   "name_pl": "Boostery++",
-   "ranked": "S"
+   "name_pl": "Boostery++"
   },
   {
    "id": "DA_BoxingLessons",
@@ -269,14 +279,20 @@
   {
    "id": "DA_BranchingOut",
    "name": "Branching Out",
-   "name_pl": "Rozgałęzienie",
-   "ranked": "S"
+   "name_pl": "Rozgałęzienie"
   },
   {
    "id": "DA_BranchingOutPlus",
    "name": "Branching Out+",
-   "name_pl": "Rozgałęzienie+",
-   "ranked": "S"
+   "name_pl": "Rozgałęzienie+"
+  },
+  {
+   "id": "DA_BronzeForLifeI",
+   "name": "Bronze For Life"
+  },
+  {
+   "id": "DA_BronzeForLifeII",
+   "name": "Bronze For Life II"
   },
   {
    "id": "DA_BuildABud",
@@ -284,9 +300,16 @@
    "name_pl": "Stwórz Sobie Kumpla"
   },
   {
+   "id": "DA_BundleOShroomsSilver",
+   "name": "Bundle o' Shrooms"
+  },
+  {
    "id": "DA_BundleOShrooms",
    "name": "Bundle o' Shrooms II",
-   "name_pl": "Paczka Grzybków II"
+   "name_pl": "Paczka Grzybków II",
+   "aliases": [
+    "DA_BundleOShroomsGold"
+   ]
   },
   {
    "id": "DA_BuriedTreasuresIII",
@@ -359,6 +382,10 @@
    "name_pl": "Puchar Potęgi"
   },
   {
+   "id": "DA_ChallengersGrace",
+   "name": "Challenger's Grace"
+  },
+  {
    "id": "DA_ChampDelivery",
    "name": "Champ Delivery",
    "name_pl": "Dostawa Bohaterów"
@@ -396,14 +423,12 @@
   {
    "id": "DA_19_ChoreographerCirclet",
    "name": "Choreographer Circlet",
-   "name_pl": "Diadem Choreografa",
-   "ranked": "C"
+   "name_pl": "Diadem Choreografa"
   },
   {
    "id": "DA_19_ChoreographerCrown",
    "name": "Choreographer Crown",
-   "name_pl": "Korona Choreografa",
-   "ranked": "B"
+   "name_pl": "Korona Choreografa"
   },
   {
    "id": "DA_19_VirtuososCirclet",
@@ -421,6 +446,10 @@
    "name_pl": "Czysty Umysł"
   },
   {
+   "id": "DA_ClockworkAccelerator",
+   "name": "Clockwork Accelerator"
+  },
+  {
    "id": "DA_Cloning",
    "name": "Cloning",
    "name_pl": "Klonowanie"
@@ -436,6 +465,14 @@
    "name_pl": "Poznawcze Przeciążenie"
   },
   {
+   "id": "DA_CognitiveTax",
+   "name": "Cognitive Tax"
+  },
+  {
+   "id": "DA_CognitiveTaxPlus",
+   "name": "Cognitive Tax+"
+  },
+  {
    "id": "DA_ComebackStory",
    "name": "Comeback Story",
    "name_pl": "Historia Powrotu do Chwały"
@@ -444,6 +481,10 @@
    "id": "DA_CommerceCore",
    "name": "Commerce Core",
    "name_pl": "Rdzeń Handlu"
+  },
+  {
+   "id": "DA_ComponentBuffet",
+   "name": "Component Buffet"
   },
   {
    "id": "DA_ComponentQuest",
@@ -466,6 +507,10 @@
    "name_pl": "Korozja"
   },
   {
+   "id": "DA_CountingStars",
+   "name": "Counting Stars"
+  },
+  {
    "id": "DA_CraftedCrafting",
    "name": "Crafted Crafting",
    "name_pl": "Twórcze Tworzenie"
@@ -473,7 +518,10 @@
   {
    "id": "DA_CritQuintessence",
    "name": "Crit Rune+",
-   "name_pl": "Runa+ bazująca na trafieniach krytycznych"
+   "name_pl": "Runa+ bazująca na trafieniach krytycznych",
+   "aliases": [
+    "DA_CritQuintessencePlus"
+   ]
   },
   {
    "id": "DA_CryMeARiver",
@@ -568,8 +616,7 @@
   {
    "id": "DA_EpicRolldown",
    "name": "Epic Rolldown",
-   "name_pl": "Epickie Przelosowanie",
-   "ranked": "S"
+   "name_pl": "Epickie Przelosowanie"
   },
   {
    "id": "DA_Epoch",
@@ -601,6 +648,14 @@
    "name_pl": "Ekspedycja"
   },
   {
+   "id": "DA_ExplosiveGrowth",
+   "name": "Explosive Growth"
+  },
+  {
+   "id": "DA_ExplosiveGrowthPlus",
+   "name": "Explosive Growth+"
+  },
+  {
    "id": "DA_ExtraBuckles",
    "name": "Extra Buckles",
    "name_pl": "Dodatkowe Sprzączki"
@@ -608,13 +663,15 @@
   {
    "id": "DA_18_FOURcing",
    "name": "FOURcing",
-   "name_pl": "CZWÓRsowanie",
-   "ranked": "B"
+   "name_pl": "CZWÓRsowanie"
   },
   {
    "id": "DA_FeelingLucky",
    "name": "Feeling Lucky+",
-   "name_pl": "Łut Szczęścia+"
+   "name_pl": "Łut Szczęścia+",
+   "aliases": [
+    "DA_FeelingLuckyPlus"
+   ]
   },
   {
    "id": "DA_FighterApprentice",
@@ -669,13 +726,16 @@
   {
    "id": "DA_FrontlineFoundation",
    "name": "Frontline Foundation",
-   "name_pl": "Zapora Przedniej Formacji",
-   "ranked": "S"
+   "name_pl": "Zapora Przedniej Formacji"
   },
   {
    "id": "DA_FutureFocused",
    "name": "Future Focused",
    "name_pl": "Skupienie na Przyszłości"
+  },
+  {
+   "id": "DA_GainGoldPlus",
+   "name": "Gain 28 Gold"
   },
   {
    "id": "DA_Pentakill19_GatheringStorm",
@@ -701,6 +761,10 @@
    "id": "DA_GlassCannon_Gold",
    "name": "Glass Cannon II",
    "name_pl": "Porcelanowe Działo II"
+  },
+  {
+   "id": "DA_GoingLong",
+   "name": "Going Long"
   },
   {
    "id": "DA_GoldDestiny",
@@ -753,6 +817,10 @@
    "name_pl": "Twarde Negocjacje"
   },
   {
+   "id": "DA_HardCommit",
+   "name": "Hard Commit"
+  },
+  {
    "id": "DA_Kennen19_HeroAugment",
    "name": "He's Electric",
    "name_pl": "Jest Elektryzujący"
@@ -775,26 +843,22 @@
   {
    "id": "DA_19_HeartsteelCirclet",
    "name": "Heartsteel Circlet",
-   "name_pl": "Diadem Heartsteel",
-   "ranked": "C"
+   "name_pl": "Diadem Heartsteel"
   },
   {
    "id": "DA_19_HeartsteelCrown",
    "name": "Heartsteel Crown",
-   "name_pl": "Korona Heartsteel",
-   "ranked": "B"
+   "name_pl": "Korona Heartsteel"
   },
   {
    "id": "DA_19_HeartsteelPrismaticTour",
    "name": "Heartsteel Prismatic Tour",
-   "name_pl": "Heartsteel: Pryzmatyczne Tournee",
-   "ranked": "A"
+   "name_pl": "Heartsteel: Pryzmatyczne Tournee"
   },
   {
    "id": "DA_19_HeartsteelPrismaticTourPlus",
    "name": "Heartsteel Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee HEARTSTEEL+",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee HEARTSTEEL+"
   },
   {
    "id": "DA_HedgeFund",
@@ -824,14 +888,12 @@
   {
    "id": "DA_19_HitmakerCirclet",
    "name": "Hitmaker Circlet",
-   "name_pl": "Diadem Hitmakera",
-   "ranked": "C"
+   "name_pl": "Diadem Hitmakera"
   },
   {
    "id": "DA_19_HitmakerCrown",
    "name": "Hitmaker Crown",
-   "name_pl": "Korona Hitmakera",
-   "ranked": "A"
+   "name_pl": "Korona Hitmakera"
   },
   {
    "id": "DA_HoldTheLine",
@@ -846,14 +908,12 @@
   {
    "id": "DA_19_IllBeatsCirclet",
    "name": "Illbeats Circlet",
-   "name_pl": "Diadem Illbeats",
-   "ranked": "C"
+   "name_pl": "Diadem Illbeats"
   },
   {
    "id": "DA_19_IllBeatsCrown",
    "name": "Illbeats Crown",
-   "name_pl": "Korona Illbeats",
-   "ranked": "B"
+   "name_pl": "Korona Illbeats"
   },
   {
    "id": "DA_Classical19_CombatAugment",
@@ -888,8 +948,7 @@
   {
    "id": "DA_19_IonicSparkCirclet",
    "name": "Ionic Spark Circlet",
-   "name_pl": "Diadem Ionic Spark",
-   "ranked": "C"
+   "name_pl": "Diadem Ionic Spark"
   },
   {
    "id": "DA_19_IonicSparkCrown",
@@ -899,14 +958,12 @@
   {
    "id": "DA_19_IonicSparkPrismaticTour",
    "name": "Ionic Spark Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee Ionic Spark",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee Ionic Spark"
   },
   {
    "id": "DA_19_IonicSparkPrismaticTourPlus",
    "name": "Ionic Spark Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee Ionic Spark+",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee Ionic Spark+"
   },
   {
    "id": "DA_IronAssets",
@@ -956,19 +1013,20 @@
   {
    "id": "DA_19_KDAPrismaticTour",
    "name": "K/DA Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee K/DA",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee K/DA"
   },
   {
    "id": "DA_19_KDAPrismaticTourPlus",
    "name": "K/DA Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee K/DA+",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee K/DA+"
   },
   {
    "id": "DA_Steamroll",
    "name": "Keeping Tempo",
-   "name_pl": "Utrzymanie Tempa"
+   "name_pl": "Utrzymanie Tempa",
+   "aliases": [
+    "DA_KeepingTempo"
+   ]
   },
   {
    "id": "DA_KickStart",
@@ -981,14 +1039,24 @@
    "name_pl": "Królobójca"
   },
   {
+   "id": "DA_KnowYourEnemy",
+   "name": "Know Your Enemy"
+  },
+  {
    "id": "DA_KnowledgeDownload",
    "name": "Knowledge Download",
-   "name_pl": "Pobranie Wiedzy"
+   "name_pl": "Pobranie Wiedzy",
+   "aliases": [
+    "DA_KnowledgeDownloadI"
+   ]
   },
   {
    "id": "DA_GainGold",
    "name": "Knowledge Download II",
-   "name_pl": "Pobranie Wiedzy II"
+   "name_pl": "Pobranie Wiedzy II",
+   "aliases": [
+    "DA_KnowledgeDownloadII"
+   ]
   },
   {
    "id": "DA_LateGameScaling",
@@ -1003,8 +1071,7 @@
   {
    "id": "DA_LatentForge",
    "name": "Latent Forge",
-   "name_pl": "Opóźniona Kuźnia",
-   "ranked": "S"
+   "name_pl": "Opóźniona Kuźnia"
   },
   {
    "id": "DA_LegionOfThrees",
@@ -1014,8 +1081,7 @@
   {
    "id": "DA_LevelUp",
    "name": "Level Up!",
-   "name_pl": "Awansujesz!",
-   "ranked": "S"
+   "name_pl": "Awansujesz!"
   },
   {
    "id": "DA_Renekton19_HeroAugment",
@@ -1031,6 +1097,10 @@
    "id": "DA_LivingForge",
    "name": "Living Forge",
    "name_pl": "Żywa Kuźnia"
+  },
+  {
+   "id": "DA_LoadedDice",
+   "name": "Loaded Dice"
   },
   {
    "id": "DA_LuckyGloves",
@@ -1055,8 +1125,7 @@
   {
    "id": "DA_MagicRoll",
    "name": "Magic Roll",
-   "name_pl": "Magiczny Rzut",
-   "ranked": "S"
+   "name_pl": "Magiczny Rzut"
   },
   {
    "id": "DA_MakeshiftArmorI",
@@ -1069,6 +1138,10 @@
    "name_pl": "Improwizowana Zbroja II"
   },
   {
+   "id": "DA_MaliciousMonetization",
+   "name": "Malicious Monetization"
+  },
+  {
    "id": "DA_Augment19_Manager_ManagementTrack",
    "name": "Management Track",
    "name_pl": "Ścieżka Zarządzania"
@@ -1077,6 +1150,10 @@
    "id": "DA_Augment19_Manager_ManagementTrackPlus",
    "name": "Management Track+",
    "name_pl": "Ścieżka Zarządzania+"
+  },
+  {
+   "id": "DA_19_ManagerCirclet",
+   "name": "Manager Circlet"
   },
   {
    "id": "DA_MarksmanApprentice",
@@ -1211,14 +1288,12 @@
   {
    "id": "DA_19_PentakillPrismaticTour",
    "name": "Pentakill Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee Pentakill",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee Pentakill"
   },
   {
    "id": "DA_19_PentakillPrismaticTourPlus",
    "name": "Pentakill Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee Pentakill+",
-   "ranked": "A"
+   "name_pl": "Pryzmatyczne Tournee Pentakill+"
   },
   {
    "id": "DA_Pilfer",
@@ -1238,8 +1313,7 @@
   {
    "id": "DA_PortableForge",
    "name": "Portable Forge",
-   "name_pl": "Przenośna Kuźnia",
-   "ranked": "S"
+   "name_pl": "Przenośna Kuźnia"
   },
   {
    "id": "DA_PrismaticDestiny",
@@ -1317,6 +1391,10 @@
    "name_pl": "Replikacja"
   },
   {
+   "id": "DA_Retribution",
+   "name": "Retribution"
+  },
+  {
    "id": "DA_ReunionShowI",
    "name": "Reunion Show",
    "name_pl": "Pokaz Zjednoczenia"
@@ -1334,20 +1412,17 @@
   {
    "id": "DA_19_DemonVisionCirclet",
    "name": "Rock Circlet",
-   "name_pl": "Kamienny Diadem",
-   "ranked": "C"
+   "name_pl": "Kamienny Diadem"
   },
   {
    "id": "DA_19_DemonVisionCrown",
    "name": "Rock Crown",
-   "name_pl": "Korona Rocka",
-   "ranked": "B"
+   "name_pl": "Korona Rocka"
   },
   {
    "id": "DA_RollingForDays",
    "name": "Rolling For Days",
-   "name_pl": "Odświeżanie na Zapas",
-   "ranked": "S"
+   "name_pl": "Odświeżanie na Zapas"
   },
   {
    "id": "DA_Royalties",
@@ -1477,14 +1552,12 @@
   {
    "id": "DA_SpreadingRoots",
    "name": "Spreading Roots",
-   "name_pl": "Zapuszczanie Korzeni",
-   "ranked": "S"
+   "name_pl": "Zapuszczanie Korzeni"
   },
   {
    "id": "DA_SpreadingRootsPlus",
    "name": "Spreading Roots+",
-   "name_pl": "Zapuszczanie Korzeni+",
-   "ranked": "S"
+   "name_pl": "Zapuszczanie Korzeni+"
   },
   {
    "id": "DA_StaffSmith1",
@@ -1505,6 +1578,10 @@
    "id": "DA_Augment19_Manager_StakeholderMeetingLate",
    "name": "Stakeholder Management+",
    "name_pl": "Zarządzanie Interesariuszami+"
+  },
+  {
+   "id": "DA_StandUnited",
+   "name": "Stand United"
   },
   {
    "id": "DA_KDA19_StarPower",
@@ -1529,17 +1606,26 @@
   {
    "id": "DA_DangerousDuet",
    "name": "Strange Duet",
-   "name_pl": "Dziwny Duet"
+   "name_pl": "Dziwny Duet",
+   "aliases": [
+    "DA_StrangeDuet"
+   ]
   },
   {
    "id": "DA_DangerousDuetII",
    "name": "Strange Duet II",
-   "name_pl": "Dziwny Duet II"
+   "name_pl": "Dziwny Duet II",
+   "aliases": [
+    "DA_StrangeDuetII"
+   ]
   },
   {
    "id": "DA_DangerousDuetIII",
    "name": "Strange Duet III",
-   "name_pl": "Dziwny Duet III"
+   "name_pl": "Dziwny Duet III",
+   "aliases": [
+    "DA_StrangeDuetIII"
+   ]
   },
   {
    "id": "DA_SubmitToThePit",
@@ -1589,8 +1675,7 @@
   {
    "id": "DA_TacticiansKitchen",
    "name": "Tactician's Kitchen",
-   "name_pl": "Kuchnia Taktyka",
-   "ranked": "S"
+   "name_pl": "Kuchnia Taktyka"
   },
   {
    "id": "DA_TankApprentice",
@@ -1635,14 +1720,12 @@
   {
    "id": "DA_TheTraitTree",
    "name": "The Trait Tree",
-   "name_pl": "Drzewo Cech",
-   "ranked": "S"
+   "name_pl": "Drzewo Cech"
   },
   {
    "id": "DA_TheTraitTreePlus",
    "name": "The Trait Tree+",
-   "name_pl": "Drzewo Cech+",
-   "ranked": "S"
+   "name_pl": "Drzewo Cech+"
   },
   {
    "id": "DA_ThreeStepsAhead",
@@ -1752,8 +1835,7 @@
   {
    "id": "DA_18_WeightTheWorth",
    "name": "Weight The Worth",
-   "name_pl": "Zważ Wagę",
-   "ranked": "B"
+   "name_pl": "Zważ Wagę"
   },
   {
    "id": "DA_WorldTour",
@@ -1800,476 +1882,856 @@
   {
    "id": "DA_19_Ahri",
    "name": "Ahri",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Choreographer",
+    "K/DA"
+   ]
   },
   {
    "id": "DA_AkaliKDA19",
    "name": "Akali",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "K/DA"
+   ]
   },
   {
    "id": "DA_Akali_TrueDamage19",
    "name": "Akali",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Freestyle",
+    "True Damage"
+   ]
   },
   {
    "id": "DA_Alistar19",
    "name": "Alistar",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Country"
+   ]
   },
   {
    "id": "DA_Alune19",
    "name": "Alune",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Heartsteel",
+    "Manager",
+    "Prodigy"
+   ]
   },
   {
    "id": "DA_Amumu19",
    "name": "Amumu",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Emo"
+   ]
   },
   {
    "id": "DA_Annie19",
    "name": "Annie",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Arcanist",
+    "Ionic Spark",
+    "Juggernaut"
+   ]
   },
   {
    "id": "DA_Aphelios19",
    "name": "Aphelios",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Heartsteel"
+   ]
   },
   {
    "id": "DA_Ashe19",
    "name": "Ashe",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Beach Pop",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Aurora19",
    "name": "Aurora",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Ionic Spark",
+    "Renegade"
+   ]
   },
   {
    "id": "DA_Bard19",
    "name": "Bard",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Jazz",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_BaronNashor19",
    "name": "Baron Nashor",
-   "cost": 7
+   "cost": 7,
+   "traits": [
+    "One Monster Band"
+   ]
   },
   {
    "id": "DA_Braum19",
    "name": "Braum",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Illbeats",
+    "Juggernaut"
+   ]
   },
   {
    "id": "DA_Briar19",
    "name": "Briar",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Ionic Spark",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_Camille19",
    "name": "Camille",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Rock",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_DrMundo19",
    "name": "Dr. Mundo",
    "name_pl": "Dr Mundo",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Manager",
+    "Record Mogul"
+   ]
   },
   {
    "id": "DA_Draven19",
    "name": "Draven",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Illbeats",
+    "Trickshot"
+   ]
   },
   {
    "id": "DA_Ekko19",
    "name": "Ekko",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Juggernaut",
+    "Prodigy",
+    "True Damage"
+   ]
   },
   {
    "id": "DA_Elise19",
    "name": "Elise",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Frontman",
+    "Ionic Spark"
+   ]
   },
   {
    "id": "DA_Evelynn19",
    "name": "Evelynn",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "K/DA",
+    "Renegade"
+   ]
   },
   {
    "id": "DA_Ezreal19",
    "name": "Ezreal",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Encore",
+    "Heartsteel"
+   ]
   },
   {
    "id": "DA_Galio19",
    "name": "Galio",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Frontman",
+    "Jazz"
+   ]
   },
   {
    "id": "DA_Garen19",
    "name": "Garen",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Choreographer",
+    "Synthwave"
+   ]
   },
   {
    "id": "DA_Gnar19",
    "name": "Gnar",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Pentakill",
+    "Trickshot"
+   ]
   },
   {
    "id": "DA_Gragas19",
    "name": "Gragas",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Juggernaut",
+    "K/DA"
+   ]
   },
   {
    "id": "DA_Graves19",
    "name": "Graves",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Beach Pop",
+    "Renegade"
+   ]
   },
   {
    "id": "DA_Gwen19",
    "name": "Gwen",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Ionic Spark",
+    "Melodic Heart"
+   ]
   },
   {
    "id": "DA_Illaoi19",
    "name": "Illaoi",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Frontman",
+    "Illbeats"
+   ]
   },
   {
    "id": "DA_Janna19",
    "name": "Janna",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Gu Feng",
+    "Prodigy",
+    "Windblessed"
+   ]
   },
   {
    "id": "DA_Jax19",
    "name": "Jax",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Bodyguard",
+    "EDM",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Jhin19",
    "name": "Jhin",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Classical",
+    "Encore"
+   ]
   },
   {
    "id": "DA_Jinx19",
    "name": "Jinx",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Hitmaker",
+    "Ionic Spark"
+   ]
   },
   {
    "id": "DA_KSante19",
    "name": "K'Sante",
    "name_pl": "K’Sante",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Bodyguard",
+    "Heartsteel"
+   ]
   },
   {
    "id": "DA_Kaisa19",
    "name": "Kai'Sa",
    "name_pl": "Kai’Sa",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "K/DA",
+    "Trickshot"
+   ]
   },
   {
    "id": "DA_Karthus19",
    "name": "Karthus",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Arcanist",
+    "Pentakill"
+   ]
   },
   {
    "id": "DA_Katarina19",
    "name": "Katarina",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Classical",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_Kayle19",
    "name": "Kayle",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Pentakill",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Kayn19",
    "name": "Kayn",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Heartsteel",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_Kennen19",
    "name": "Kennen",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Bodyguard",
+    "True Damage"
+   ]
   },
   {
    "id": "DA_Kobuko19",
    "name": "Kobuko",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Frontman",
+    "Hyperpop"
+   ]
   },
   {
    "id": "DA_LeeSin19",
    "name": "Lee Sin",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Gu Feng"
+   ]
   },
   {
    "id": "DA_Leona19",
    "name": "Leona",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Bodyguard",
+    "K/DA",
+    "Manager"
+   ]
   },
   {
    "id": "DA_Lillia19",
    "name": "Lillia",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Bodyguard",
+    "K/DA"
+   ]
   },
   {
    "id": "DA_Locke19",
    "name": "Locke",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Rock",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Lucian19",
    "name": "Lucian",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Encore",
+    "Hitmaker",
+    "Jazz"
+   ]
   },
   {
    "id": "DA_Lulu19",
    "name": "Lulu",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Choreographer",
+    "Hyperpop"
+   ]
   },
   {
    "id": "DA_Lux19",
    "name": "Lux",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Ionic Spark",
+    "Prodigy"
+   ]
   },
   {
    "id": "DA_Malzahar19",
    "name": "Malzahar",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Composer",
+    "Prodigy"
+   ]
   },
   {
    "id": "DA_Mel19",
    "name": "Mel",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Arcanist",
+    "R&B"
+   ]
   },
   {
    "id": "DA_MissFortune19",
    "name": "Miss Fortune",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "8-Bit",
+    "Hitmaker"
+   ]
   },
   {
    "id": "DA_Mordekaiser19",
    "name": "Mordekaiser",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Pentakill"
+   ]
   },
   {
    "id": "DA_Nasus19",
    "name": "Nasus",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Bodyguard",
+    "Classical"
+   ]
   },
   {
    "id": "DA_Neeko19",
    "name": "Neeko",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Encore",
+    "K/DA",
+    "Prodigy"
+   ]
   },
   {
    "id": "DA_Nidalee19",
    "name": "Nidalee",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Choreographer",
+    "Mariachi"
+   ]
   },
   {
    "id": "DA_Nunu19",
    "name": "Nunu & Willump",
    "name_pl": "Nunu i Willump",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Disco",
+    "Frontman"
+   ]
   },
   {
    "id": "DA_Olaf19",
    "name": "Olaf",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Juggernaut",
+    "Pentakill",
+    "Rock"
+   ]
   },
   {
    "id": "DA_Pyke19",
    "name": "Pyke",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Renegade",
+    "Rock"
+   ]
   },
   {
    "id": "DA_Qiyana19",
    "name": "Qiyana",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Renegade",
+    "True Damage"
+   ]
   },
   {
    "id": "DA_Rakan19",
    "name": "Rakan",
-   "cost": 7
+   "cost": 7,
+   "traits": [
+    "Boy Band",
+    "Choreographer"
+   ]
   },
   {
    "id": "DA_Rell19",
    "name": "Rell",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Beat Master",
+    "R&B"
+   ]
   },
   {
    "id": "DA_RenataGlasc19",
    "name": "Renata Glasc",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Choreographer",
+    "Classical"
+   ]
   },
   {
    "id": "DA_Renekton19",
    "name": "Renekton",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Beach Pop",
+    "Frontman"
+   ]
   },
   {
    "id": "DA_Samira19",
    "name": "Samira",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Classical",
+    "Renegade",
+    "Trickshot"
+   ]
   },
   {
    "id": "DA_Senna19",
    "name": "Senna",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Hitmaker",
+    "True Damage"
+   ]
   },
   {
    "id": "DA_Seraphine19_Indie",
    "name": "Seraphine",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Indie"
+   ]
   },
   {
    "id": "DA_Sett19",
    "name": "Sett",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Frontman",
+    "Heartsteel"
+   ]
   },
   {
    "id": "DA_Shyvana19",
    "name": "Shyvana",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Frontman",
+    "Ionic Spark"
+   ]
   },
   {
    "id": "DA_Smeech19",
    "name": "Smeech",
-   "cost": 7
+   "cost": 7,
+   "traits": [
+    "Jazz",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_Sona19",
    "name": "Sona",
-   "cost": 7
+   "cost": 7,
+   "traits": [
+    "Collab",
+    "Producer"
+   ]
   },
   {
    "id": "DA_Swain19",
    "name": "Swain",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Arcanist",
+    "Frontman",
+    "Rock"
+   ]
   },
   {
    "id": "DA_Syndra19",
    "name": "Syndra",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Beach Pop",
+    "Choreographer"
+   ]
   },
   {
    "id": "DA_Taliyah19",
    "name": "Taliyah",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Beach Pop",
+    "Encore"
+   ]
   },
   {
    "id": "DA_Taric19",
    "name": "Taric",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Beach Pop",
+    "Juggernaut"
+   ]
   },
   {
    "id": "DA_Teemo19",
    "name": "Teemo",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Hype Man",
+    "Hyperpop"
+   ]
   },
   {
    "id": "DA_Thresh19",
    "name": "Thresh",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Classical",
+    "Frontman"
+   ]
   },
   {
    "id": "DA_Tibbers19",
    "name": "Tibbers",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Bodyguard",
+    "Ionic Spark"
+   ]
   },
   {
    "id": "DA_Tristana19",
    "name": "Tristana",
-   "cost": 2
+   "cost": 2,
+   "traits": [
+    "Hitmaker",
+    "Hyperpop"
+   ]
   },
   {
    "id": "DA_TwistedFate19",
    "name": "Twisted Fate",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Tango",
+    "Trickshot"
+   ]
   },
   {
    "id": "DA_Varus19",
    "name": "Varus",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Encore",
+    "Rock"
+   ]
   },
   {
    "id": "DA_Vayne19",
    "name": "Vayne",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Rock",
+    "Trickshot"
+   ]
   },
   {
    "id": "DA_Vi19",
    "name": "Vi",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "EDM",
+    "Juggernaut"
+   ]
   },
   {
    "id": "DA_Viego19",
    "name": "Viego",
-   "cost": 3
+   "cost": 3,
+   "traits": [
+    "Choreographer",
+    "Pentakill",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_Vladimir19",
    "name": "Vladimir",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Arcanist",
+    "Classical"
+   ]
   },
   {
    "id": "DA_Wukong19",
    "name": "Wukong",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Gu Feng"
+   ]
   },
   {
    "id": "DA_Xayah19",
    "name": "Xayah",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Gu Feng",
+    "Hitmaker"
+   ]
   },
   {
    "id": "DA_Yasuo19",
    "name": "Yasuo",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Slayer",
+    "True Damage"
+   ]
   },
   {
    "id": "DA_Yone19",
    "name": "Yone",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Heartsteel",
+    "Slayer"
+   ]
   },
   {
    "id": "DA_Yorick19",
    "name": "Yorick",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Juggernaut",
+    "Pentakill"
+   ]
   },
   {
    "id": "DA_Yunara19",
    "name": "Yunara",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Ionic Spark",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Yuumi19",
    "name": "Yuumi",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Encore",
+    "Illbeats"
+   ]
   },
   {
    "id": "DA_Zac19",
    "name": "Zac",
-   "cost": 4
+   "cost": 4,
+   "traits": [
+    "Beach Pop",
+    "Juggernaut"
+   ]
   },
   {
    "id": "DA_Zeri19",
    "name": "Zeri",
-   "cost": 5
+   "cost": 5,
+   "traits": [
+    "Goth",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Ziggs19",
    "name": "Ziggs",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Arcanist",
+    "Hyperpop",
+    "Swiftstriker"
+   ]
   },
   {
    "id": "DA_Zoe19",
    "name": "Zoe",
-   "cost": 1
+   "cost": 1,
+   "traits": [
+    "Arcanist",
+    "Beach Pop"
+   ]
   }
  ],
  "traits": [
@@ -3144,6 +3606,688 @@
     "Słabe tempo na 3 etapie: 7 poziom wcześniej, żeby odblokować carry."
    ],
    "source": "https://bunnymuffins.lol/meta/"
+  }
+ ],
+ "items": [
+  {
+   "id": "DA_AdaptiveHelm",
+   "name": "Adaptive Helm"
+  },
+  {
+   "id": "DA_Artifact_AegisOfDawn",
+   "name": "Aegis of Dawn"
+  },
+  {
+   "id": "DA_Artifact_AegisOfDusk",
+   "name": "Aegis of Dusk"
+  },
+  {
+   "id": "DA_Arcanist19_Emblem",
+   "name": "Arcanist Emblem"
+  },
+  {
+   "id": "DA_ArchangelsStaff",
+   "name": "Archangel's Staff"
+  },
+  {
+   "id": "DA_Component_BFSword",
+   "name": "B.F. Sword"
+  },
+  {
+   "id": "DA_Bard19_UniqueItem",
+   "name": "Bard's Horn of the Traveler"
+  },
+  {
+   "id": "DA_Oceansong19_Emblem",
+   "name": "Beach Pop Emblem"
+  },
+  {
+   "id": "DA_Artifact_BlightingJewel",
+   "name": "Blighting Jewel"
+  },
+  {
+   "id": "DA_Bloodthirster",
+   "name": "Bloodthirster"
+  },
+  {
+   "id": "DA_BlueBuff",
+   "name": "Blue Buff"
+  },
+  {
+   "id": "DA_Bodyguard19_Emblem",
+   "name": "Bodyguard Emblem"
+  },
+  {
+   "id": "DA_BrambleVest",
+   "name": "Bramble Vest"
+  },
+  {
+   "id": "DA_Artifact_CappaJuice",
+   "name": "Cappa Juice"
+  },
+  {
+   "id": "DA_Component_ChainVest",
+   "name": "Chain Vest"
+  },
+  {
+   "id": "DA_ChaliceOfPower",
+   "name": "Chalice of Power"
+  },
+  {
+   "id": "DA_Consumable_ChampionDuplicator",
+   "name": "Champion Duplicator"
+  },
+  {
+   "id": "DA_Choreographer19_Emblem",
+   "name": "Choreographer Emblem"
+  },
+  {
+   "id": "DA_Virtuosos19_Emblem",
+   "name": "Classical Emblem"
+  },
+  {
+   "id": "DA_Crownguard",
+   "name": "Crownguard"
+  },
+  {
+   "id": "DA_Artifact_Dawncore",
+   "name": "Dawncore"
+  },
+  {
+   "id": "DA_Artifact_DeathsDefiance",
+   "name": "Death's Defiance"
+  },
+  {
+   "id": "DA_Deathblade",
+   "name": "Deathblade"
+  },
+  {
+   "id": "DA_DragonsClaw",
+   "name": "Dragon's Claw"
+  },
+  {
+   "id": "DA_EdgeOfNight",
+   "name": "Edge of Night"
+  },
+  {
+   "id": "DA_IonicSpark19_GreaterEncore",
+   "name": "Encore"
+  },
+  {
+   "id": "DA_IonicSpark19_SmallASConsumable",
+   "name": "Energetic Charm"
+  },
+  {
+   "id": "DA_Artifact_EternalPact",
+   "name": "Eternal Pact"
+  },
+  {
+   "id": "DA_Evenshroud",
+   "name": "Evenshroud"
+  },
+  {
+   "id": "DA_IonicSpark19_SmallADConsumable",
+   "name": "Fearless Charm"
+  },
+  {
+   "id": "DA_Artifact_Fishbones",
+   "name": "Fishbones"
+  },
+  {
+   "id": "DA_Artifact_NavoriFlickerblade",
+   "name": "Flickerblades"
+  },
+  {
+   "id": "DA_Artifact_ForbiddenIdol",
+   "name": "Forbidden Idol"
+  },
+  {
+   "id": "DA_Frontman19_Emblem",
+   "name": "Frontman Emblem"
+  },
+  {
+   "id": "DA_Component_FryingPan",
+   "name": "Frying Pan"
+  },
+  {
+   "id": "DA_Artifact_GamblersBlade",
+   "name": "Gambler's Blade"
+  },
+  {
+   "id": "DA_GargoyleStoneplate",
+   "name": "Gargoyle Stoneplate"
+  },
+  {
+   "id": "DA_GiantSlayer",
+   "name": "Giant Slayer"
+  },
+  {
+   "id": "DA_Component_GiantsBelt",
+   "name": "Giant's Belt"
+  },
+  {
+   "id": "DA_Artifact_GoldCollector",
+   "name": "Gold Collector"
+  },
+  {
+   "id": "DA_Consumable_GoldenItemRemover",
+   "name": "Golden Item Remover"
+  },
+  {
+   "id": "DA_GuinsoosRageblade",
+   "name": "Guinsoo's Rageblade"
+  },
+  {
+   "id": "DA_HandOfJustice",
+   "name": "Hand Of Justice"
+  },
+  {
+   "id": "DA_Heartsteel19_Emblem",
+   "name": "Heartsteel Emblem"
+  },
+  {
+   "id": "DA_Heartsteel19_PrismaticQuestItem",
+   "name": "Heartsteel Prismatic Quest"
+  },
+  {
+   "id": "DA_Artifact_HellfireHatchet",
+   "name": "Hellfire Hatchet"
+  },
+  {
+   "id": "DA_HextechGunblade",
+   "name": "Hextech Gunblade"
+  },
+  {
+   "id": "DA_Hitmaker19_Emblem",
+   "name": "Hitmaker Emblem"
+  },
+  {
+   "id": "DA_Artifact_HorizonFocus",
+   "name": "Horizon Focus"
+  },
+  {
+   "id": "DA_Artifact_Hullcrusher",
+   "name": "Hullcrusher"
+  },
+  {
+   "id": "DA_IllBeats19_Emblem",
+   "name": "IllBeats Emblem"
+  },
+  {
+   "id": "DA_InfinityEdge",
+   "name": "Infinity Edge"
+  },
+  {
+   "id": "DA_Artifact_InfinityForce",
+   "name": "Infinity Force"
+  },
+  {
+   "id": "DA_IonicSpark",
+   "name": "Ionic Spark"
+  },
+  {
+   "id": "DA_IonicSpark19_Emblem",
+   "name": "Ionic Spark Emblem"
+  },
+  {
+   "id": "DA_IonicSpark19_PrismaticQuestItem",
+   "name": "Ionic Spark Prismatic Quest"
+  },
+  {
+   "id": "DA_Consumable_ItemRemover",
+   "name": "Item Remover"
+  },
+  {
+   "id": "DA_Jazz19_Emblem",
+   "name": "Jazz Emblem"
+  },
+  {
+   "id": "DA_JeweledGauntlet",
+   "name": "Jeweled Gauntlet"
+  },
+  {
+   "id": "DA_IonicSpark19_SmallHPConsumable",
+   "name": "Joyous Charm"
+  },
+  {
+   "id": "DA_Juggernaut19_Emblem",
+   "name": "Juggernaut Emblem"
+  },
+  {
+   "id": "DA_KDA19_Emblem",
+   "name": "K/DA Emblem"
+  },
+  {
+   "id": "DA_KDA19_PrismaticQuestItem",
+   "name": "KDA Prismatic Quest"
+  },
+  {
+   "id": "DA_KrakensFury",
+   "name": "Kraken's Fury"
+  },
+  {
+   "id": "DA_IonicSpark19_LargeAPConsumable",
+   "name": "Large Hex Mix"
+  },
+  {
+   "id": "DA_IonicSpark19_LargeCritConsumable",
+   "name": "Large Purritos Bag"
+  },
+  {
+   "id": "DA_IonicSpark19_LargeHPConsumable",
+   "name": "Large SHREDDED Celery"
+  },
+  {
+   "id": "DA_IonicSpark19_LargeASConsumable",
+   "name": "Large Shark Chips"
+  },
+  {
+   "id": "DA_LastWhisper",
+   "name": "Last Whisper"
+  },
+  {
+   "id": "DA_Consumable_LesserChampionDuplicator",
+   "name": "Lesser Champion Duplicator"
+  },
+  {
+   "id": "DA_Artifact_LichBane",
+   "name": "Lich Bane"
+  },
+  {
+   "id": "DA_Artifact_LightshieldCrest",
+   "name": "Lightshield Crest"
+  },
+  {
+   "id": "DA_IonicSpark19_SmallCritConsumable",
+   "name": "Lucky Charm"
+  },
+  {
+   "id": "DA_LuckyItemChest",
+   "name": "Lucky Item Chest"
+  },
+  {
+   "id": "DA_Artifact_LudensTempest",
+   "name": "Luden's Tempest"
+  },
+  {
+   "id": "DA_Artifact_Manazane",
+   "name": "Manazane"
+  },
+  {
+   "id": "DA_MasterworkUpgrade",
+   "name": "Masterwork Upgrade"
+  },
+  {
+   "id": "DA_Artifact_Mittens",
+   "name": "Mittens"
+  },
+  {
+   "id": "DA_Artifact_MogulsMail",
+   "name": "Mogul's Mail"
+  },
+  {
+   "id": "DA_Morellonomicon",
+   "name": "Morellonomicon"
+  },
+  {
+   "id": "DA_NashorsTooth",
+   "name": "Nashor's Tooth"
+  },
+  {
+   "id": "DA_Component_NeedlesslyLargeRod",
+   "name": "Needlessly Large Rod"
+  },
+  {
+   "id": "DA_Component_NegatronCloak",
+   "name": "Negatron Cloak"
+  },
+  {
+   "id": "DA_IonicSpark19_SmallAPConsumable",
+   "name": "Passion Charm"
+  },
+  {
+   "id": "DA_Pentakill19_Emblem",
+   "name": "Pentakill Emblem"
+  },
+  {
+   "id": "DA_Pentakill19_PrismaticQuestItem",
+   "name": "Pentakill Prismatic Quest"
+  },
+  {
+   "id": "TFT_Emblem_CHANGEME",
+   "name": "Prodigy Emblem"
+  },
+  {
+   "id": "DA_ProtectorsVow",
+   "name": "Protector's Vow"
+  },
+  {
+   "id": "DA_Quicksilver",
+   "name": "Quicksilver"
+  },
+  {
+   "id": "DA_RabadonsDeathcap",
+   "name": "Rabadon's Deathcap"
+  },
+  {
+   "id": "DA_AdaptiveHelm_Radiant",
+   "name": "Radiant Adaptive Helm"
+  },
+  {
+   "id": "DA_ArchangelsStaffRadiant",
+   "name": "Radiant Archangel's Staff"
+  },
+  {
+   "id": "DA_BloodthirsterRadiant",
+   "name": "Radiant Bloodthirster"
+  },
+  {
+   "id": "DA_BlueBuffRadiant",
+   "name": "Radiant Blue Buff"
+  },
+  {
+   "id": "DA_BrambleVestRadiant",
+   "name": "Radiant Bramble Vest"
+  },
+  {
+   "id": "DA_CrownguardRadiant",
+   "name": "Radiant Crownguard"
+  },
+  {
+   "id": "DA_DeathbladeRadiant",
+   "name": "Radiant Deathblade"
+  },
+  {
+   "id": "DA_DragonsClawRadiant",
+   "name": "Radiant Dragon's Claw"
+  },
+  {
+   "id": "DA_EdgeOfNightRadiant",
+   "name": "Radiant Edge of Night"
+  },
+  {
+   "id": "DA_EvenshroudRadiant",
+   "name": "Radiant Evenshroud"
+  },
+  {
+   "id": "DA_GargoyleStoneplate_Radiant",
+   "name": "Radiant Gargoyle Stoneplate"
+  },
+  {
+   "id": "DA_GiantSlayer_Radiant",
+   "name": "Radiant Giant Slayer"
+  },
+  {
+   "id": "DA_GuinsoosRagebladeRadiant",
+   "name": "Radiant Guinsoo's Rageblade"
+  },
+  {
+   "id": "DA_HandOfJusticeRadiant",
+   "name": "Radiant Hand of Justice"
+  },
+  {
+   "id": "DA_HextechGunbladeRadiant",
+   "name": "Radiant Hextech Gunblade"
+  },
+  {
+   "id": "DA_InfinityEdgeRadiant",
+   "name": "Radiant Infinity Edge"
+  },
+  {
+   "id": "DA_IonicSparkRadiant",
+   "name": "Radiant Ionic Spark"
+  },
+  {
+   "id": "DA_JeweledGauntletRadiant",
+   "name": "Radiant Jeweled Gauntlet"
+  },
+  {
+   "id": "DA_KrakensFury_Radiant",
+   "name": "Radiant Kraken's Fury"
+  },
+  {
+   "id": "DA_LastWhisperRadiant",
+   "name": "Radiant Last Whisper"
+  },
+  {
+   "id": "DA_RadiantLuckyItemChest",
+   "name": "Radiant Lucky Item Chest"
+  },
+  {
+   "id": "DA_MorellonomiconRadiant",
+   "name": "Radiant Morellonomicon"
+  },
+  {
+   "id": "DA_NashorsToothRadiant",
+   "name": "Radiant Nashor's Tooth"
+  },
+  {
+   "id": "DA_ProtectorsVowRadiant",
+   "name": "Radiant Protector's Vow"
+  },
+  {
+   "id": "DA_QuicksilverRadiant",
+   "name": "Radiant Quicksilver"
+  },
+  {
+   "id": "DA_RabadonsDeathcap_Radiant",
+   "name": "Radiant Rabadon's Deathcap"
+  },
+  {
+   "id": "DA_RedBuffRadiant",
+   "name": "Radiant Red Buff"
+  },
+  {
+   "id": "DA_SpearOfShojinRadiant",
+   "name": "Radiant Spear of Shojin"
+  },
+  {
+   "id": "DA_SpiritVisage_Radiant",
+   "name": "Radiant Spirit Visage"
+  },
+  {
+   "id": "DA_SteadfastHeartRadiant",
+   "name": "Radiant Steadfast Heart"
+  },
+  {
+   "id": "DA_SteraksGageRadiant",
+   "name": "Radiant Sterak's Gage"
+  },
+  {
+   "id": "DA_StrikersFlailRadiant",
+   "name": "Radiant Striker's Flail"
+  },
+  {
+   "id": "DA_SunfireCape_Radiant",
+   "name": "Radiant Sunfire Cape"
+  },
+  {
+   "id": "DA_ThiefsGlovesRadiant",
+   "name": "Radiant Thief's Gloves"
+  },
+  {
+   "id": "DA_TitansResolve_Radiant",
+   "name": "Radiant Titan's Resolve"
+  },
+  {
+   "id": "DA_VoidStaffRadiant",
+   "name": "Radiant Void Staff"
+  },
+  {
+   "id": "DA_WarmogsArmorRadiant",
+   "name": "Radiant Warmog's Armor"
+  },
+  {
+   "id": "DA_RanduinsOmen",
+   "name": "Randuin's Omen"
+  },
+  {
+   "id": "DA_Artifact_RapidFireCannon",
+   "name": "Rapid Firecannon"
+  },
+  {
+   "id": "DA_Component_RecurveBow",
+   "name": "Recurve Bow"
+  },
+  {
+   "id": "DA_RedBuff",
+   "name": "Red Buff"
+  },
+  {
+   "id": "DA_Reforger",
+   "name": "Reforger"
+  },
+  {
+   "id": "DA_Renegade19_Emblem",
+   "name": "Renegade Emblem"
+  },
+  {
+   "id": "DA_DemonVision19_Emblem",
+   "name": "Rock Emblem"
+  },
+  {
+   "id": "DA_ScissorSalvager",
+   "name": "Salvager"
+  },
+  {
+   "id": "DA_Heavenscale19_HeavenlyPrayer",
+   "name": "Scroll of Heavenly Prayer"
+  },
+  {
+   "id": "DA_Heavenscale19_DangerousItem",
+   "name": "Scroll of The Beast"
+  },
+  {
+   "id": "DA_Artifact_SeekersArmguard",
+   "name": "Seeker's Armguard"
+  },
+  {
+   "id": "DA_Artifact_SilvermereDawn",
+   "name": "Silvermere Dawn"
+  },
+  {
+   "id": "DA_Mosher19_Emblem",
+   "name": "Slayer Emblem"
+  },
+  {
+   "id": "DA_IonicSpark19_LesserEncore",
+   "name": "Small Encore"
+  },
+  {
+   "id": "DA_Component_SparringGloves",
+   "name": "Sparring Gloves"
+  },
+  {
+   "id": "DA_Component_Spatula",
+   "name": "Spatula"
+  },
+  {
+   "id": "DA_SpearOfShojin",
+   "name": "Spear of Shojin"
+  },
+  {
+   "id": "DA_SpiritVisage",
+   "name": "Spirit Visage"
+  },
+  {
+   "id": "DA_Artifact_StatikkShiv",
+   "name": "Statikk Shiv"
+  },
+  {
+   "id": "DA_SteadfastHeart",
+   "name": "Steadfast Heart"
+  },
+  {
+   "id": "DA_SteraksGage",
+   "name": "Sterak's Gage"
+  },
+  {
+   "id": "DA_StrikersFlail",
+   "name": "Striker's Flail"
+  },
+  {
+   "id": "DA_SunfireCape",
+   "name": "Sunfire Cape"
+  },
+  {
+   "id": "DA_Swiftstriker19_Emblem",
+   "name": "Swiftstriker Emblem"
+  },
+  {
+   "id": "DA_TacticiansCape",
+   "name": "Tactician's Cape"
+  },
+  {
+   "id": "DA_TacticiansCrown",
+   "name": "Tacticians Crown"
+  },
+  {
+   "id": "DA_TacticiansShield",
+   "name": "Tacticians Shield"
+  },
+  {
+   "id": "DA_Item_Artifact_TalismanOfAscension",
+   "name": "Talisman of Ascension"
+  },
+  {
+   "id": "DA_Component_TearOfTheGoddess",
+   "name": "Tear Of The Goddess"
+  },
+  {
+   "id": "DA_Artifact_TheIndomitable",
+   "name": "The Indomitable"
+  },
+  {
+   "id": "DA_ThiefsGloves",
+   "name": "Thief's Gloves"
+  },
+  {
+   "id": "TFT_Consumable_ChampionDuplicator_I",
+   "name": "Tiny Champion Duplicator"
+  },
+  {
+   "id": "DA_TitansResolve",
+   "name": "Titan's Resolve"
+  },
+  {
+   "id": "DA_Artifact_TitanicHydra",
+   "name": "Titanic Hydra"
+  },
+  {
+   "id": "DA_TrueDamage19_Emblem",
+   "name": "True Damage Emblem"
+  },
+  {
+   "id": "DA_TrueDamage19_PrismaticQuestItem",
+   "name": "True Damage Prismatic Quest"
+  },
+  {
+   "id": "DA_Artifact_VoidGauntlet",
+   "name": "Void Gauntlet"
+  },
+  {
+   "id": "DA_VoidStaff",
+   "name": "Void Staff"
+  },
+  {
+   "id": "DA_WarmogsArmor",
+   "name": "Warmog's Armor"
+  },
+  {
+   "id": "DA_Artifact_WitsEnd",
+   "name": "Wit's End"
+  },
+  {
+   "id": "DA_ZekesHerald",
+   "name": "Zeke's Herald"
+  },
+  {
+   "id": "DA_Artifact_ZhonyasParadox",
+   "name": "Zhonya's Paradox"
+  },
+  {
+   "id": "DA_ZZRotPortal",
+   "name": "Zz'Rot Portal"
   }
  ]
 }

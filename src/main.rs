@@ -8,6 +8,7 @@ mod capture;
 mod hotkey;
 mod model;
 mod ocr;
+mod sources;
 mod store;
 mod ui;
 
@@ -28,12 +29,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "tft-lite-overlay",
         options,
-        Box::new(move |cc| {
-            Ok(Box::new(ui::App::new(
-                &cc.egui_ctx,
-                store::Store::load(),
-                tab,
-            )))
-        }),
+        Box::new(move |cc| Ok(Box::new(ui::App::new(cc, store::Store::load(), tab)))),
     )
 }

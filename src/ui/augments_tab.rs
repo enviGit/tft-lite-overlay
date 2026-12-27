@@ -1,10 +1,10 @@
 //! Augment ratings, search, and the result of an F9 scan.
 
-use eframe::egui::{self, Label, RichText, ScrollArea, Sense, TextEdit};
+use eframe::egui::{self, Align, Label, Layout, RichText, ScrollArea, Sense, TextEdit};
 
 use super::{ACCENT, MUTED, mode_label, tier_text};
 use crate::{
-    model::{Mode, Tier},
+    model::{Mode, RatingSource, Tier},
     store::{Store, normalize},
 };
 
@@ -19,9 +19,21 @@ pub struct State {
 pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        for mode in [Mode::Ranked, Mode::DoubleUp] {
+        for mode in [Mode::Tockers, Mode::Ranked, Mode::DoubleUp] {
             changed |= ui
                 .selectable_value(&mut store.settings.mode, mode, mode_label(mode))
+                .changed();
+        }
+    });
+    ui.horizontal(|ui| {
+        for (source, name) in [
+            (RatingSource::Average, "Średnia"),
+            (RatingSource::TftAcademy, "TFTAcademy"),
+            (RatingSource::MetaTft, "MetaTFT"),
+            (RatingSource::Own, "Moje"),
+        ] {
+            changed |= ui
+                .selectable_value(&mut store.settings.rating_source, source, name)
                 .changed();
         }
         ui.separator();
@@ -61,9 +73,8 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
             .desired_width(f32::INFINITY),
     );
 
-    let mode = store.settings.mode;
     let query = normalize(&state.query);
-    let mut rows: Vec<(Option<Tier>, usize)> = store
+    let mut rows: Vec<(f32, usize)> = store
         .data
         .augments
         .iter()
@@ -76,23 +87,17 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
                     .as_ref()
                     .is_some_and(|name| normalize(name).contains(&query))
         })
-        .map(|(index, _)| (store.rating(index, mode).map(|(tier, _)| tier), index))
-        .filter(|(tier, _)| state.tier.is_none() || *tier == state.tier)
+        .map(|(index, _)| (store.rating(index), index))
+        .filter(|(rating, _)| state.tier.is_none() || rating.map(|r| r.tier) == state.tier)
+        .map(|(rating, index)| (rating.map_or(0.0, |r| r.score), index))
         .collect();
-    // Rated first, best tier on top; the data is already sorted by name.
-    rows.sort_by_key(|(tier, _)| (tier.is_none(), *tier));
+    // Best first; the sort is stable and the data is already sorted by name.
+    rows.sort_by(|a, b| b.0.total_cmp(&a.0));
 
-    let rated = (0..store.data.augments.len())
-        .filter(|index| store.rating(*index, mode).is_some())
-        .count();
     ui.label(
-        RichText::new(format!(
-            "{}: ocenione {rated} z {}. Prawy klik ustawia własną ocenę (*).",
-            mode_label(mode),
-            store.data.augments.len()
-        ))
-        .small()
-        .color(MUTED),
+        RichText::new("Po prawej: TFTAcademy / MetaTFT. Prawy klik ustawia własną ocenę (*).")
+            .small()
+            .color(MUTED),
     );
 
     let height = ui.spacing().interact_size.y;
@@ -108,7 +113,10 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
 
 fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
     let mode = store.settings.mode;
-    let rating = store.rating(index, mode);
+    let rating = store.rating(index);
+    let sites = store
+        .site_scores(index)
+        .map(|score| score.map(Tier::from_score));
     let Some(augment) = store.data.augments.get(index) else {
         return false;
     };
@@ -119,17 +127,27 @@ fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
     let response = ui
         .horizontal(|ui| {
             ui.set_min_height(height);
-            ui.label(tier_text(rating.map(|(tier, _)| tier)));
-            let own = if rating.is_some_and(|(_, own)| own) {
+            ui.label(tier_text(rating.map(|r| r.tier)));
+            let own = if rating.is_some_and(|r| r.own) {
                 " *"
             } else {
                 ""
             };
-            ui.add(
-                Label::new(format!("{name}{own}"))
-                    .truncate()
-                    .sense(Sense::click()),
-            )
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(8.0);
+                for tier in sites.into_iter().rev() {
+                    ui.label(tier_text(tier));
+                }
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.add(
+                        Label::new(format!("{name}{own}"))
+                            .truncate()
+                            .sense(Sense::click()),
+                    )
+                })
+                .inner
+            })
+            .inner
         })
         .inner;
     let response = match local {
@@ -152,7 +170,7 @@ fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
         }
     });
     if let Some(tier) = choice {
-        store.set_rating(index, mode, tier);
+        store.set_own_rating(index, tier);
         return true;
     }
     false

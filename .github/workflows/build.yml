@@ -57,7 +57,7 @@ jobs:
           name: tft-lite-overlay-x64
           path: dist/
 
-  # Starts the real .exe. Runners have no GPU, so Mesa provides software OpenGL.
+  # Runs the real .exe on software OpenGL, because runners have no GPU.
   smoke:
     needs: build
     runs-on: windows-latest

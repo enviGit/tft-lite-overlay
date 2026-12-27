@@ -6,19 +6,36 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::model::{BOARD_COLS, BOARD_ROWS, DataSet, Mode, Tier, UserSettings};
+use serde::Serialize;
+
+use crate::{
+    model::{BOARD_COLS, BOARD_ROWS, Comp, DataSet, RatingSource, Tier, UserSettings},
+    sources::{SyncResult, Synced, now},
+};
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
-const SCHEMA: u32 = 1;
+const SCHEMA: u32 = 2;
 /// Minimum similarity for an OCR line to count as a name.
 const MIN_SCORE: f64 = 0.80;
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rating {
+    pub tier: Tier,
+    pub score: f32,
+    /// Set by the user rather than taken from a site.
+    pub own: bool,
+}
+
 pub struct Store {
     pub data: DataSet,
+    pub synced: Synced,
+    /// Downloaded comps followed by the built-in ones.
+    pub comps: Vec<Comp>,
     pub settings: UserSettings,
     /// Non-fatal problems worth showing to the user.
     pub warnings: Vec<String>,
     settings_path: Option<PathBuf>,
+    synced_path: Option<PathBuf>,
 }
 
 impl Store {
@@ -36,6 +53,9 @@ impl Store {
 
     fn load_from(external: Option<&Path>, mut settings_path: Option<PathBuf>) -> Self {
         let mut warnings = Vec::new();
+        let synced_path = settings_path
+            .as_ref()
+            .map(|path| path.with_file_name("sources.json"));
 
         let mut data = None;
         if let Some(path) = external.filter(|path| path.exists()) {
@@ -69,7 +89,18 @@ impl Store {
         }
         sanitize(&mut settings, &mut warnings);
 
+        // A cache: when missing, damaged or from another set, it is downloaded again.
+        let synced = synced_path
+            .as_ref()
+            .and_then(|path| fs::read_to_string(path).ok())
+            .and_then(|text| serde_json::from_str::<Synced>(&text).ok())
+            .filter(|synced| synced.set == data.set)
+            .unwrap_or_default();
+
         Self {
+            comps: all_comps(&data, &synced),
+            synced,
+            synced_path,
             data,
             settings,
             warnings,
@@ -78,48 +109,100 @@ impl Store {
     }
 
     pub fn save_settings(&self) -> Result<(), String> {
-        let Some(path) = &self.settings_path else {
-            return Err("zapis ustawień jest wyłączony".into());
-        };
-        let text = serde_json::to_string_pretty(&self.settings).map_err(|e| e.to_string())?;
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        write_json(self.settings_path.as_deref(), &self.settings)
+    }
+
+    /// Merges a download; whatever failed keeps its previous local copy.
+    pub fn apply_sync(&mut self, result: SyncResult) -> Result<(), String> {
+        let mut errors = Vec::new();
+        let mut updated = false;
+        if self.synced.set != self.data.set {
+            self.synced = Synced::default();
         }
-        let temp = path.with_extension("json.tmp");
-        fs::write(&temp, text)
-            .and_then(|()| fs::rename(&temp, path))
-            .map_err(|e| e.to_string())
-    }
-
-    /// Rating for a mode. The bool is true when it is the user's own.
-    pub fn rating(&self, index: usize, mode: Mode) -> Option<(Tier, bool)> {
-        let augment = self.data.augments.get(index)?;
-        let own = self
-            .settings
-            .ratings
-            .get(&augment.id)
-            .and_then(|r| match mode {
-                Mode::Ranked => r.ranked,
-                Mode::DoubleUp => r.double_up,
-            });
-        let base = match mode {
-            Mode::Ranked => augment.ranked,
-            Mode::DoubleUp => augment.double_up,
+        let mut keep = |name: &str, outcome: Result<(), String>| match outcome {
+            Ok(()) => updated = true,
+            Err(e) => errors.push(format!("{name}: {e}")),
         };
-        own.map(|tier| (tier, true))
-            .or(base.map(|tier| (tier, false)))
+        let synced = &mut self.synced;
+        keep(
+            "TFTAcademy (augmenty)",
+            result.academy.map(|scores| synced.academy = scores),
+        );
+        keep(
+            "MetaTFT (augmenty)",
+            result.metatft.map(|scores| synced.metatft = scores),
+        );
+        keep(
+            "TFTAcademy (kompozycje)",
+            result.comps.map(|comps| synced.comps = comps),
+        );
+        if updated {
+            self.synced.set = self.data.set;
+            self.synced.fetched = now();
+            self.comps = all_comps(&self.data, &self.synced);
+            if let Err(e) = write_json(self.synced_path.as_deref(), &self.synced) {
+                errors.push(format!("zapis: {e}"));
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors.join("\n"))
+        }
     }
 
-    pub fn set_rating(&mut self, index: usize, mode: Mode, tier: Option<Tier>) {
+    /// Scores of the two sites: TFTAcademy, MetaTFT.
+    pub fn site_scores(&self, index: usize) -> [Option<f32>; 2] {
+        let Some(augment) = self.data.augments.get(index) else {
+            return [None; 2];
+        };
+        [&self.synced.academy, &self.synced.metatft].map(|scores| scores.get(&augment.id).copied())
+    }
+
+    /// Rating from the selected source. The user's own one wins, unless
+    /// a single site is selected.
+    pub fn rating(&self, index: usize) -> Option<Rating> {
+        let augment = self.data.augments.get(index)?;
+        let own = || {
+            let tier = self
+                .settings
+                .ratings
+                .get(&augment.id)?
+                .get(self.settings.mode)?;
+            Some(Rating {
+                tier,
+                score: tier.score(),
+                own: true,
+            })
+        };
+        let [academy, metatft] = self.site_scores(index);
+        let site = |score: Option<f32>| {
+            score.map(|score| Rating {
+                tier: Tier::from_score(score),
+                score,
+                own: false,
+            })
+        };
+        match self.settings.rating_source {
+            RatingSource::Own => own(),
+            RatingSource::TftAcademy => site(academy),
+            RatingSource::MetaTft => site(metatft),
+            RatingSource::Average => own().or_else(|| {
+                site(match (academy, metatft) {
+                    (Some(a), Some(b)) => Some((a + b) / 2.0),
+                    (a, b) => a.or(b),
+                })
+            }),
+        }
+    }
+
+    pub fn set_own_rating(&mut self, index: usize, tier: Option<Tier>) {
         let Some(augment) = self.data.augments.get(index) else {
             return;
         };
         let entry = self.settings.ratings.entry(augment.id.clone()).or_default();
-        match mode {
-            Mode::Ranked => entry.ranked = tier,
-            Mode::DoubleUp => entry.double_up = tier,
-        }
-        if entry.ranked.is_none() && entry.double_up.is_none() {
+        entry.set(self.settings.mode, tier);
+        if entry.is_empty() {
             self.settings.ratings.remove(&augment.id);
         }
     }
@@ -131,6 +214,23 @@ impl Store {
             .find(|c| c.name == name)
             .map(|c| c.cost)
     }
+}
+
+fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
+    synced.comps.iter().chain(&data.comps).cloned().collect()
+}
+
+fn write_json(path: Option<&Path>, value: &impl Serialize) -> Result<(), String> {
+    let path = path.ok_or("zapis jest wyłączony")?;
+    let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    // Write aside and swap, so a crash cannot leave half a file.
+    let temp = path.with_extension("json.tmp");
+    fs::write(&temp, text)
+        .and_then(|()| fs::rename(&temp, path))
+        .map_err(|e| e.to_string())
 }
 
 fn sanitize(settings: &mut UserSettings, warnings: &mut Vec<String>) {
@@ -171,8 +271,10 @@ fn validate(data: &DataSet) -> Result<(), String> {
         }
     }
     for comp in &data.comps {
-        if !data.tempo.iter().any(|t| t.id == comp.tempo) {
-            return Err(format!("{}: brak planu tempa {}", comp.name, comp.tempo));
+        if let Some(tempo) = &comp.tempo
+            && !data.tempo.iter().any(|t| t.id == *tempo)
+        {
+            return Err(format!("{}: brak planu tempa {tempo}", comp.name));
         }
         if let Some(name) = comp.traits.iter().find(|t| !traits.contains(t.as_str())) {
             return Err(format!("{}: nieznany trait {name}", comp.name));
@@ -309,11 +411,17 @@ impl NameIndex {
 }
 
 #[cfg(test)]
+pub fn embedded() -> DataSet {
+    parse(EMBEDDED).unwrap()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Mode;
 
     fn data() -> DataSet {
-        parse(EMBEDDED).unwrap()
+        embedded()
     }
 
     fn augment(text: &str) -> Option<String> {
@@ -327,7 +435,7 @@ mod tests {
         let data = data();
         assert_eq!(data.set, 19);
         assert!(data.augments.len() > 300);
-        assert!(data.augments.iter().any(|a| a.ranked.is_some()));
+        assert!(data.champions.iter().all(|c| !c.traits.is_empty()));
         assert_eq!(data.comps.len(), 5);
     }
 
@@ -385,25 +493,48 @@ mod tests {
     }
 
     #[test]
-    fn own_ratings_win_and_survive_a_restart() {
+    fn sources_average_and_own_ratings_survive_a_restart() {
         let dir = std::env::temp_dir().join(format!("tft-lite-test-{}", std::process::id()));
         let path = dir.join("user.json");
         let mut store = Store::load_from(None, Some(path.clone()));
-        let index = store
-            .data
-            .augments
-            .iter()
-            .position(|a| a.ranked == Some(Tier::S))
+        let id = store.data.augments[0].id.clone();
+        let tier = |store: &Store| store.rating(0).map(|r| (r.tier, r.own));
+        assert_eq!(tier(&store), None);
+
+        let scores = |score: f32| Ok([(id.clone(), score)].into());
+        store
+            .apply_sync(SyncResult {
+                academy: scores(5.0),
+                metatft: scores(3.0),
+                comps: Ok(vec![store.data.comps[0].clone()]),
+            })
             .unwrap();
-        assert_eq!(store.rating(index, Mode::Ranked), Some((Tier::S, false)));
-        assert_eq!(store.rating(index, Mode::DoubleUp), None);
-        store.set_rating(index, Mode::DoubleUp, Some(Tier::D));
+        assert_eq!(tier(&store), Some((Tier::A, false)));
+        assert_eq!(store.comps.len(), store.data.comps.len() + 1);
+        store.settings.rating_source = RatingSource::MetaTft;
+        assert_eq!(tier(&store), Some((Tier::B, false)));
+
+        // A failed refresh keeps the old copy and is reported.
+        let failed = store.apply_sync(SyncResult {
+            academy: Err("offline".into()),
+            metatft: Err("offline".into()),
+            comps: Err("offline".into()),
+        });
+        assert!(failed.is_err());
+        assert_eq!(tier(&store), Some((Tier::B, false)));
+
+        store.settings.rating_source = RatingSource::Average;
+        store.set_own_rating(0, Some(Tier::D));
         store.save_settings().unwrap();
         store.save_settings().unwrap();
 
         let mut store = Store::load_from(None, Some(path.clone()));
-        assert_eq!(store.rating(index, Mode::DoubleUp), Some((Tier::D, true)));
-        store.set_rating(index, Mode::DoubleUp, None);
+        assert!(!store.synced.is_stale(19));
+        assert_eq!(tier(&store), Some((Tier::D, true)));
+        store.settings.mode = Mode::DoubleUp;
+        assert_eq!(tier(&store), Some((Tier::A, false)));
+        store.settings.mode = Mode::default();
+        store.set_own_rating(0, None);
         assert!(store.settings.ratings.is_empty());
 
         fs::write(&path, "{broken").unwrap();

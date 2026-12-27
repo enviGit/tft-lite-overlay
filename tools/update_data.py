@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Refresh names in data/set19.json from Riot Data Dragon (stdlib only).
+"""Refresh names in data/set19.json (stdlib only). Comps and tempo are preserved.
 
-Hand-edited parts (ratings, sources, comps, tempo) are preserved.
+Names come from Riot Data Dragon. It lacks champion traits and a few augments,
+and tier list sites use some other ids, so TFTAcademy and MetaTFT fill the gaps.
 Usage: python tools/update_data.py [--version 16.24.1]
 """
 import argparse
@@ -10,6 +11,9 @@ import pathlib
 import urllib.request
 
 BASE = "https://ddragon.leagueoflegends.com"
+ACADEMY = "https://tftacademy.com/api/assets"
+METATFT_TIERS = "https://api-hc.metatft.com/tft-stat-api/augments_tiers"
+METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_en_us.json"
 FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "set19.json"
 
 
@@ -38,25 +42,63 @@ def merged(version, kind):
     return rows
 
 
+def plus_count(augment_id):
+    count = 0
+    while augment_id.endswith("Plus"):
+        augment_id, count = augment_id[:-4], count + 1
+    return count
+
+
+def add_other_ids(augments, extra):
+    """Attach foreign ids as aliases of same-named augments, or add new ones."""
+    known = {a["id"] for a in augments}
+    for key, name in sorted(extra.items()):
+        if key in known or not name or "_Level" in key:
+            continue
+        same = [a for a in augments if a["name"].lower() == name.lower()]
+        same.sort(key=lambda a: plus_count(a["id"]) != plus_count(key))
+        if same:
+            same[0].setdefault("aliases", []).append(key)
+        else:
+            augments.append({"id": key, "name": name})
+    augments.sort(key=lambda a: (a["name"], a["id"]))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version")
     version = parser.parse_args().version or get(f"{BASE}/api/versions.json")[0]
     data = json.loads(FILE.read_text(encoding="utf-8"))
-    ratings = {a["id"]: {m: a[m] for m in ("ranked", "double_up") if m in a} for a in data["augments"]}
+
     augments = merged(version, "tft-augments")
-    for augment in augments:
-        augment.update(ratings.get(augment["id"], {}))
-    lost = [k for k, v in ratings.items() if v and k not in {a["id"] for a in augments}]
+    extra = {a["apiName"]: a["name"] for a in get(f"{ACADEMY}/augments")["augments"]}
+    lookup = {a["apiName"]: a["name"] for a in get(METATFT_NAMES)["augments"]}
+    for tier in get(METATFT_TIERS)["content"]["content"]["tierList"]:
+        for entry in tier["content"]:
+            extra.setdefault(entry["id"], lookup.get(entry["id"]))
+    add_other_ids(augments, extra)
+
+    traits = merged(version, "tft-trait")
+    trait_names = {t["id"]: t["name"] for t in traits}
+    champion_traits = {
+        c["apiName"]: sorted(trait_names[t] for t in c["traitContributions"] or [] if t in trait_names)
+        for c in get(f"{ACADEMY}/champions")["champions"]
+    }
+    champions = merged(version, "tft-champion")
+    for champion in champions:
+        champion["traits"] = champion_traits.get(champion["id"], [])
+
+    items = [{"id": i["id"], "name": i["name"]} for i in merged(version, "tft-item")]
     data.update(
-        data_version=version,
-        augments=augments,
-        champions=merged(version, "tft-champion"),
-        traits=merged(version, "tft-trait"),
+        data_version=version, augments=augments, champions=champions, traits=traits, items=items
     )
-    lines = json.dumps(data, ensure_ascii=False, indent=1)
-    FILE.write_text(lines + "\n", encoding="utf-8", newline="\n")
-    print(f"{version}: {len(augments)} augments, rated augments no longer present: {lost}")
+    FILE.write_text(
+        json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
+    print(
+        f"{version}: {len(augments)} augments, {len(items)} items, champions without traits:",
+        [c["id"] for c in champions if not c["traits"]],
+    )
 
 
 if __name__ == "__main__":

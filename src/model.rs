@@ -16,6 +16,34 @@ pub enum Tier {
     D,
 }
 
+/// Where augment ratings come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RatingSource {
+    #[default]
+    Average,
+    TftAcademy,
+    MetaTft,
+    Own,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CompOrigin {
+    #[default]
+    BunnyMuffins,
+    TftAcademy,
+}
+
+impl CompOrigin {
+    pub fn label(self) -> &'static str {
+        match self {
+            CompOrigin::BunnyMuffins => "BunnyMuffins",
+            CompOrigin::TftAcademy => "TFTAcademy",
+        }
+    }
+}
+
 impl Tier {
     pub const ALL: [Tier; 5] = [Tier::S, Tier::A, Tier::B, Tier::C, Tier::D];
 
@@ -28,12 +56,28 @@ impl Tier {
             Tier::D => "D",
         }
     }
+
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|tier| tier.label() == label)
+    }
+
+    /// S = 5 down to D = 1, so that tiers can be averaged.
+    pub fn score(self) -> f32 {
+        5.0 - self as u8 as f32
+    }
+
+    /// Nearest tier; a tie goes to the better one.
+    pub fn from_score(score: f32) -> Self {
+        let index = (5.0 - score.round()).clamp(0.0, 4.0);
+        Self::ALL[index as usize]
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
     #[default]
+    Tockers,
     Ranked,
     DoubleUp,
 }
@@ -49,6 +93,7 @@ pub struct DataSet {
     pub augments: Vec<Augment>,
     pub champions: Vec<Champion>,
     pub traits: Vec<Trait>,
+    pub items: Vec<Item>,
     pub comps: Vec<Comp>,
     pub tempo: Vec<TempoPlan>,
 }
@@ -65,15 +110,24 @@ pub struct Augment {
     pub id: String,
     pub name: String,
     pub name_pl: Option<String>,
-    pub ranked: Option<Tier>,
-    pub double_up: Option<Tier>,
+    /// Ids that tier list sites use for the same augment.
+    #[serde(default)]
+    pub aliases: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Item {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Champion {
+    pub id: String,
     pub name: String,
     pub name_pl: Option<String>,
     pub cost: u8,
+    pub traits: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -82,13 +136,18 @@ pub struct Trait {
     pub name_pl: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Comp {
     pub name: String,
-    pub tier: Tier,
+    #[serde(default)]
+    pub origin: CompOrigin,
+    /// None for situational comps.
+    pub tier: Option<Tier>,
     pub source: String,
-    /// Id of the matching [`TempoPlan`].
-    pub tempo: String,
+    /// Id of the matching [`TempoPlan`], if there is one.
+    pub tempo: Option<String>,
+    #[serde(default)]
+    pub style: String,
     pub traits: Vec<String>,
     pub board: Vec<BoardUnit>,
     #[serde(default)]
@@ -96,7 +155,7 @@ pub struct Comp {
 }
 
 /// Row 0 is the front line, row 3 the back line; columns run left to right.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BoardUnit {
     pub name: String,
     pub row: usize,
@@ -159,6 +218,8 @@ impl Roi {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct UserRating {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tockers: Option<Tier>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ranked: Option<Tier>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub double_up: Option<Tier>,
@@ -169,8 +230,7 @@ pub struct UserRating {
 #[serde(default)]
 pub struct UserSettings {
     pub mode: Mode,
-    /// F10 reads the live board, which Riot's policy treats less kindly. Opt-in.
-    pub state_scan: bool,
+    pub rating_source: RatingSource,
     /// Background opacity, 0.3 - 1.0.
     pub opacity: f32,
     pub roi_augments: Roi,
@@ -183,13 +243,52 @@ pub struct UserSettings {
 impl Default for UserSettings {
     fn default() -> Self {
         Self {
-            mode: Mode::Ranked,
-            state_scan: false,
+            mode: Mode::default(),
+            rating_source: RatingSource::default(),
             opacity: 0.9,
             roi_augments: Roi::new(0.18, 0.25, 0.64, 0.50),
             roi_traits: Roi::new(0.0, 0.18, 0.16, 0.62),
             roi_shop: Roi::new(0.24, 0.90, 0.54, 0.10),
             ratings: BTreeMap::new(),
         }
+    }
+}
+
+impl UserRating {
+    pub fn get(&self, mode: Mode) -> Option<Tier> {
+        match mode {
+            Mode::Tockers => self.tockers,
+            Mode::Ranked => self.ranked,
+            Mode::DoubleUp => self.double_up,
+        }
+    }
+
+    pub fn set(&mut self, mode: Mode, tier: Option<Tier>) {
+        match mode {
+            Mode::Tockers => self.tockers = tier,
+            Mode::Ranked => self.ranked = tier,
+            Mode::DoubleUp => self.double_up = tier,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.tockers.is_none() && self.ranked.is_none() && self.double_up.is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scores_round_trip_and_average() {
+        for tier in Tier::ALL {
+            assert_eq!(Tier::from_score(tier.score()), tier);
+            assert_eq!(Tier::from_label(tier.label()), Some(tier));
+        }
+        // S + B averages to A, S + A is a tie and goes up.
+        assert_eq!(Tier::from_score(4.0), Tier::A);
+        assert_eq!(Tier::from_score(4.5), Tier::S);
+        assert_eq!(Tier::from_label("X"), None);
     }
 }

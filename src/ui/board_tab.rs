@@ -7,7 +7,7 @@ use eframe::egui::{
 use super::{ACCENT, MUTED, comp_picker};
 use crate::{
     hotkey::StateScan,
-    model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp},
+    model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, Tier},
     store::Store,
 };
 
@@ -15,7 +15,7 @@ const EMPTY: Color32 = Color32::from_rgb(52, 58, 76);
 
 pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize, scan: Option<&StateScan>) {
     comp_picker(ui, store, selected);
-    let Some(comp) = store.data.comps.get(*selected) else {
+    let Some(comp) = store.comps.get(*selected) else {
         ui.label("Brak kompozycji w danych.");
         return;
     };
@@ -57,21 +57,23 @@ pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize, scan: Option
         ui.label(RichText::new("Odczyt F10").color(ACCENT));
         ui.label(format!("Traity: {}", list(&on_board)));
         ui.label(format!("Sklep: {}", list(&in_shop)));
-        // Same fixed order as the picker: a comparison, not a recommendation.
-        for other in &store.data.comps {
-            let shared = other
-                .traits
-                .iter()
-                .filter(|name| on_board.contains(&name.as_str()))
-                .count();
-            ui.label(
-                RichText::new(format!(
-                    "{}: wspólne traity {shared} z {}",
-                    other.name,
-                    other.traits.len()
-                ))
-                .small(),
-            );
+        let mut matches: Vec<(usize, usize)> = store
+            .comps
+            .iter()
+            .enumerate()
+            .map(|(index, comp)| (overlap(comp, &on_board, &in_shop), index))
+            .filter(|(score, _)| *score > 0)
+            .collect();
+        // Stable sort: comps that fit equally well stay in tier order.
+        matches.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+        ui.label("Najbliższe kompozycje:");
+        for (_, index) in matches.into_iter().take(5) {
+            let other = &store.comps[index];
+            let tier = other.tier.map_or("X", Tier::label);
+            let text = format!("[{tier}] {} ({})", other.name, other.origin.label());
+            if ui.selectable_label(index == *selected, text).clicked() {
+                *selected = index;
+            }
         }
     }
 
@@ -102,6 +104,21 @@ pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize, scan: Option
             .small()
             .color(MUTED),
     );
+}
+
+/// Shared traits weigh more than units that happen to be in the shop.
+fn overlap(comp: &Comp, traits: &[&str], shop: &[&str]) -> usize {
+    let traits = comp
+        .traits
+        .iter()
+        .filter(|name| traits.contains(&name.as_str()))
+        .count();
+    let units = comp
+        .board
+        .iter()
+        .filter(|unit| shop.contains(&unit.name.as_str()))
+        .count();
+    2 * traits + units
 }
 
 fn list(names: &[&str]) -> String {

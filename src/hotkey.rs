@@ -3,10 +3,7 @@
 
 use std::{
     collections::BTreeSet,
-    sync::{
-        Arc, Mutex,
-        mpsc::{Receiver, Sender, channel},
-    },
+    sync::{Arc, Mutex, mpsc::Sender},
     thread,
 };
 
@@ -26,6 +23,7 @@ use crate::{
     capture::capture,
     model::{DataSet, Roi},
     ocr::{Ocr, find_augments, find_names},
+    sources::SyncResult,
     store::NameIndex,
 };
 
@@ -45,14 +43,13 @@ pub enum Event {
     ToggleClickThrough,
     Augments(Result<[Option<usize>; 3], String>),
     State(Result<StateScan, String>),
-    StateScanDisabled,
+    Synced(Box<SyncResult>),
     Problem(String),
 }
 
 /// The part of the settings the worker needs.
 #[derive(Debug, Clone, Copy)]
 pub struct ScanConfig {
-    pub state_scan: bool,
     pub augments: Roi,
     pub traits: Roi,
     pub shop: Roi,
@@ -71,8 +68,8 @@ pub fn spawn(
     ctx: egui::Context,
     data: &DataSet,
     config: Arc<Mutex<ScanConfig>>,
-) -> Receiver<Event> {
-    let (sender, receiver) = channel();
+    sender: Sender<Event>,
+) {
     let worker = Worker {
         config,
         ocr: None,
@@ -87,7 +84,6 @@ pub fn spawn(
     if let Err(e) = spawned {
         let _ = sender.send(Event::Problem(format!("skróty nie działają: {e}")));
     }
-    receiver
 }
 
 impl Worker {
@@ -121,8 +117,7 @@ impl Worker {
                 SHOW_HIDE => Event::ToggleVisible,
                 CLICK_THROUGH => Event::ToggleClickThrough,
                 AUGMENTS => Event::Augments(self.scan_augments()),
-                STATE if self.config().state_scan => Event::State(self.scan_state()),
-                STATE => Event::StateScanDisabled,
+                STATE => Event::State(self.scan_state()),
                 _ => continue,
             };
             if sender.send(event).is_err() {

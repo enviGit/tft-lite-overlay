@@ -104,7 +104,7 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
         return Err("Windows nie zwrócił obrazu ekranu".into());
     }
     // GDI leaves alpha at 0; OCR expects opaque pixels.
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel[3] = 255;
     }
     Ok(Image {
@@ -127,6 +127,6 @@ mod tests {
             image.pixels.len(),
             (image.width * image.height * 4) as usize
         );
-        assert!(image.pixels.chunks_exact(4).all(|p| p[3] == 255));
+        assert!(image.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
     }
 }
