@@ -17,6 +17,7 @@ use eframe::egui::{
 };
 
 use crate::{
+    bench::Component,
     hotkey::{self, Event, ScanConfig},
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
@@ -89,11 +90,13 @@ fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
     Some(ctx.load_texture("logo", image, egui::TextureOptions::LINEAR))
 }
 
-fn scan_config(settings: &UserSettings) -> ScanConfig {
+fn scan_config(settings: &UserSettings, components: Arc<[Component]>) -> ScanConfig {
     ScanConfig {
         augments: settings.roi_augments,
         traits: settings.roi_traits,
         shop: settings.roi_shop,
+        items: settings.read_items.then_some(settings.roi_items),
+        components,
     }
 }
 
@@ -101,7 +104,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, store: Store, tab: Tab) -> Self {
         let ctx = &cc.egui_ctx;
         theme::apply(ctx);
-        let scan_config = Arc::new(Mutex::new(scan_config(&store.settings)));
+        let scan_config = Arc::new(Mutex::new(scan_config(&store.settings, Arc::default())));
         let (sender, events) = channel();
         hotkey::spawn(
             ctx.clone(),
@@ -158,7 +161,7 @@ impl App {
             .as_ref()
             .and_then(|dir| Pack::load(dir, &self.store.data.data_version));
         if let Some(pack) = cached {
-            self.icons = Icons::upload(ctx, pack);
+            self.use_icons(pack, ctx);
             return;
         }
         let jobs = Jobs::new(&self.store.data);
@@ -170,6 +173,15 @@ impl App {
         if let Err(e) = started {
             self.status = Some(e);
         }
+    }
+
+    fn use_icons(&mut self, pack: Pack, ctx: &egui::Context) {
+        let components = pack.components(&self.store.data);
+        self.scan_config
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .components = components.into();
+        self.icons = Icons::upload(ctx, pack);
     }
 
     fn handle(&mut self, event: Event, ctx: &egui::Context) {
@@ -197,7 +209,10 @@ impl App {
                 }
             }
             Event::State(Ok(scan)) => {
-                self.status = (scan.traits.is_empty() && scan.champions.is_empty()).then(|| {
+                let nothing = scan.traits.is_empty()
+                    && scan.champions.is_empty()
+                    && scan.components.is_empty();
+                self.status = nothing.then(|| {
                     tr(
                         "F10: nic nie rozpoznano. Sprawdź obszary w Opcjach.",
                         "F10: nothing found. Check the regions in Options.",
@@ -215,6 +230,10 @@ impl App {
                     .iter()
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
                     .collect();
+                // An empty read keeps what was clicked by hand.
+                if !scan.components.is_empty() {
+                    self.opener.components = scan.components;
+                }
                 self.tab = Tab::Start;
                 self.set_visible(true, ctx);
             }
@@ -233,7 +252,7 @@ impl App {
                     .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);
             }
-            Event::Icons(Ok(pack)) => self.icons = Icons::upload(ctx, pack),
+            Event::Icons(Ok(pack)) => self.use_icons(pack, ctx),
             Event::Icons(Err(e)) => {
                 self.status = Some(format!("{}: {e}", tr("Brak ikon", "No icons")));
             }
@@ -349,6 +368,15 @@ impl App {
                 .add(Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false))
                 .changed();
         });
+        self.settings_dirty |= ui
+            .checkbox(
+                &mut settings.read_items,
+                tr(
+                    "F10 rozpoznaje też komponenty na ławce itemów",
+                    "F10 also recognises components on the item bench",
+                ),
+            )
+            .changed();
         ui.separator();
         ui.label(tr(
             "Obszary odczytu (% ekranu: lewo, góra, szerokość, wysokość)",
@@ -358,6 +386,7 @@ impl App {
             (tr("F9 augmenty", "F9 augments"), &mut settings.roi_augments),
             (tr("F10 traity", "F10 traits"), &mut settings.roi_traits),
             (tr("F10 sklep", "F10 shop"), &mut settings.roi_shop),
+            (tr("F10 itemy", "F10 items"), &mut settings.roi_items),
         ] {
             ui.horizontal(|ui| {
                 ui.add_sized(vec2(90.0, 18.0), egui::Label::new(name));
@@ -386,12 +415,13 @@ impl App {
             settings.roi_augments = default.roi_augments;
             settings.roi_traits = default.roi_traits;
             settings.roi_shop = default.roi_shop;
+            settings.roi_items = default.roi_items;
             self.settings_dirty = true;
         }
         ui.separator();
         ui.label(tr(
-            "F7 pokaż / ukryj    F8 klik przez okno    F9 augmenty    F10 traity i sklep",
-            "F7 show / hide    F8 click-through    F9 augments    F10 traits and shop",
+            "F7 pokaż / ukryj    F8 klik przez okno    F9 augmenty    F10 traity, sklep, itemy",
+            "F7 show / hide    F8 click-through    F9 augments    F10 traits, shop, items",
         ));
         ui.separator();
         let data = &self.store.data;
@@ -500,8 +530,10 @@ impl eframe::App for App {
         // Wait for the mouse button, so dragging a slider is one write.
         if self.settings_dirty && !ui.ctx().input(|i| i.pointer.any_down()) {
             self.settings_dirty = false;
-            *self.scan_config.lock().unwrap_or_else(|e| e.into_inner()) =
-                scan_config(&self.store.settings);
+            {
+                let mut config = self.scan_config.lock().unwrap_or_else(|e| e.into_inner());
+                *config = scan_config(&self.store.settings, Arc::clone(&config.components));
+            }
             if let Err(e) = self.store.save_settings() {
                 self.status = Some(format!(
                     "{}: {e}",

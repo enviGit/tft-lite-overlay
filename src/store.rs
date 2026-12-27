@@ -402,6 +402,7 @@ fn sanitize(settings: &mut UserSettings, warnings: &mut Vec<String>) {
         ),
         ("roi_traits", &mut settings.roi_traits, default.roi_traits),
         ("roi_shop", &mut settings.roi_shop, default.roi_shop),
+        ("roi_items", &mut settings.roi_items, default.roi_items),
     ] {
         if !roi.is_valid() {
             warnings.push(format!(

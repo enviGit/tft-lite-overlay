@@ -16,7 +16,7 @@ use windows::{
     Storage::Streams::InMemoryRandomAccessStream,
 };
 
-use crate::{model::DataSet, sources::Http};
+use crate::{bench::Component, model::DataSet, sources::Http};
 
 const CELL: usize = 40;
 const COLUMNS: usize = 32;
@@ -50,6 +50,19 @@ impl Pack {
             dir.join("icons.json"),
             serde_json::to_string(&self.index).map_err(std::io::Error::other)?,
         )
+    }
+
+    /// Templates for reading the item bench.
+    pub fn components(&self, data: &DataSet) -> Vec<Component> {
+        data.items
+            .iter()
+            .filter(|item| item.is_component())
+            .filter_map(|item| {
+                let cell = self.index.ids.iter().position(|id| *id == item.id)?;
+                let pixels = self.pixels.as_chunks::<CELL_BYTES>().0.get(cell)?;
+                Some(Component::new(item.name.clone(), CELL, pixels))
+            })
+            .collect()
     }
 
     /// Downloads every icon from Data Dragon. Must run on a WinRT thread.

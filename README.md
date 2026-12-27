@@ -29,9 +29,9 @@ Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 | F7 | Show / hide |
 | F8 | Let clicks through to the game |
 | F9 | Read the offered augments and follow rerolls |
-| F10 | Read traits and shop, suggest comps |
+| F10 | Read traits, shop and item components, suggest comps |
 
-If F9 or F10 misses, adjust the scan regions in Options. Keep the overlay off the augment names, because it cannot read what it covers.
+If F9 or F10 misses, adjust the scan regions in Options. Keep the overlay off the augment names, because it cannot read what it covers. The same goes for the item bench on the left edge. Reading items can be switched off in Options.
 
 ## Building
 

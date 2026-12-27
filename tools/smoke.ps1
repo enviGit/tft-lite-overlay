@@ -184,8 +184,28 @@ try {
     $process.Refresh()
     "Following rerolls: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
     Save-Screen "f9-reroll"
+    # Item components on the bench: the real icons at the size the game uses.
+    $version = (Get-Content $icons -Raw | ConvertFrom-Json).version
+    $form.Controls.Clear()
+    $side = [int]($area.Height * 0.044); $row = 0
+    foreach ($id in "BFSword", "GiantsBelt", "BFSword", "TearOfTheGoddess") {
+        $file = Join-Path $env:TEMP "$id.png"
+        Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_Component_$id.png" -OutFile $file
+        $box = New-Object System.Windows.Forms.PictureBox
+        $box.SizeMode = "StretchImage"; $box.Image = [System.Drawing.Image]::FromFile($file)
+        $box.SetBounds($area.Width * 0.007, $area.Height * 0.24 + $row * $area.Height * 0.05, $side, $side)
+        $form.Controls.Add($box); $row++
+    }
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 0, 0, 0, 0x15)
+    Wait-Pumping 6000 # following the augments ends by itself
+    $process.Refresh()
+    $before = $process.TotalProcessorTime.TotalMilliseconds
+    Send-Key 0x79 # F10
+    Wait-Pumping 2500
+    $process.Refresh()
+    "F10 scan: {0:N0} ms of CPU time" -f ($process.TotalProcessorTime.TotalMilliseconds - $before)
+    Save-Screen "f10-items"
     $form.Close()
-    Start-Sleep 7 # following ends by itself
 
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Width - 1), ($area.Height - 1)
     Start-Sleep 2

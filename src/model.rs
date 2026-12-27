@@ -125,6 +125,12 @@ pub struct Item {
     pub recipe: Option<[String; 2]>,
 }
 
+impl Item {
+    pub fn is_component(&self) -> bool {
+        self.id.starts_with("DA_Component_")
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Champion {
     pub id: String,
@@ -267,6 +273,9 @@ pub struct UserSettings {
     pub roi_augments: Roi,
     pub roi_traits: Roi,
     pub roi_shop: Roi,
+    /// Read the item bench on F10.
+    pub read_items: bool,
+    pub roi_items: Roi,
     /// The user's own augment ratings, keyed by augment id.
     pub ratings: BTreeMap<String, UserRating>,
 }
@@ -281,6 +290,9 @@ impl Default for UserSettings {
             roi_augments: Roi::new(0.18, 0.25, 0.64, 0.50),
             roi_traits: Roi::new(0.0, 0.18, 0.16, 0.62),
             roi_shop: Roi::new(0.24, 0.90, 0.54, 0.10),
+            read_items: true,
+            // Narrow on purpose: item tooltips open right next to the bench.
+            roi_items: Roi::new(0.0, 0.15, 0.05, 0.65),
             ratings: BTreeMap::new(),
         }
     }

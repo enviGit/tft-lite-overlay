@@ -2,7 +2,7 @@
 //! a key is pressed. RegisterHotKey is used on purpose: no keyboard hooks.
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex, mpsc::Sender},
     thread,
     time::{Duration, Instant},
@@ -21,6 +21,7 @@ use windows::Win32::{
 };
 
 use crate::{
+    bench::{self, Component},
     capture::capture,
     icons::Pack,
     lang::tr,
@@ -40,6 +41,8 @@ const FOLLOW_EVERY_MS: u32 = 1200;
 const FOLLOW_AT_MOST: Duration = Duration::from_secs(90);
 /// Reads without any augment after which the choice counts as closed.
 const FOLLOW_MISSES: u8 = 3;
+/// Tallest item strip worth comparing; more pixels only cost time.
+const ITEMS_MAX_SIDE: u32 = 750;
 
 type Cards = [Option<usize>; 3];
 
@@ -89,6 +92,8 @@ impl Follow {
 pub struct StateScan {
     pub traits: BTreeSet<usize>,
     pub champions: BTreeSet<usize>,
+    /// Component name to the number on the item bench.
+    pub components: BTreeMap<String, u8>,
 }
 
 pub enum Event {
@@ -107,11 +112,15 @@ pub enum Event {
 }
 
 /// The part of the settings the worker needs.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone)]
 pub struct ScanConfig {
     pub augments: Roi,
     pub traits: Roi,
     pub shop: Roi,
+    /// None when reading items is switched off.
+    pub items: Option<Roi>,
+    /// Empty until the icons are loaded.
+    pub components: Arc<[Component]>,
 }
 
 struct Worker {
@@ -232,7 +241,10 @@ impl Worker {
     }
 
     fn config(&self) -> ScanConfig {
-        *self.config.lock().unwrap_or_else(|e| e.into_inner())
+        self.config
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     fn ocr(&mut self) -> Result<&Ocr, String> {
@@ -256,7 +268,14 @@ impl Worker {
         let ocr = self.ocr()?;
         let traits = ocr.read(&capture(config.traits, 2, ocr.max_side)?)?;
         let shop = ocr.read(&capture(config.shop, 2, ocr.max_side)?)?;
+        let components = match config.items {
+            Some(roi) if !config.components.is_empty() => {
+                bench::count(&capture(roi, 1, ITEMS_MAX_SIDE)?, &config.components)
+            }
+            _ => BTreeMap::new(),
+        };
         Ok(StateScan {
+            components,
             traits: find_names(&traits, &self.traits),
             champions: find_names(&shop, &self.champions),
         })

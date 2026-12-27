@@ -103,6 +103,8 @@ jobs:
           path: dist/
       - run: |
           Compress-Archive dist/* tft-lite-overlay-x64.zip
-          gh release create $env:GITHUB_REF_NAME tft-lite-overlay-x64.zip --repo $env:GITHUB_REPOSITORY --generate-notes
+          # v0.2.0-beta.1 and the like are published as pre-releases.
+          $extra = if ($env:GITHUB_REF_NAME -like "*-*") { "--prerelease" } else { "--latest" }
+          gh release create $env:GITHUB_REF_NAME tft-lite-overlay-x64.zip --repo $env:GITHUB_REPOSITORY --generate-notes $extra
         env:
           GH_TOKEN: ${{ github.token }}

@@ -53,11 +53,7 @@ pub fn show(
     );
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-        let components = store
-            .data
-            .items
-            .iter()
-            .filter(|item| item.id.starts_with("DA_Component_"));
+        let components = store.data.items.iter().filter(|item| item.is_component());
         for item in components {
             let held = opener.components.get(&item.name).copied().unwrap_or(0);
             let response = view.icon(ui, &item.name, 34.0, held > 0);

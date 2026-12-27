@@ -4,6 +4,7 @@
 #[cfg(not(windows))]
 compile_error!("tft-lite-overlay supports Windows only");
 
+mod bench;
 mod capture;
 mod hotkey;
 mod icons;
