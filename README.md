@@ -9,7 +9,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 
 ## Features
 
-- **Start** - click what the first rounds dropped and see which comps fit and why: items to craft, artifacts, radiants, emblems, duplicators for rerolls
+- **Start** - click what the first rounds dropped and see which comps fit and why: items to craft, artifacts, radiants, emblems, duplicators
 - **Augments** - press one key to see tiers for the three offered augments; rerolls update on their own
 - **Board** - positioning, carousel priority, first items, best in slot, 3-star targets and late game swaps
 - **Tempo** - when to level and when to roll

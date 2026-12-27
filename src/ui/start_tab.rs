@@ -293,6 +293,11 @@ fn explain(store: &Store, reason: &Reason) -> String {
             tr("kompozycja gra", "the comp plays"),
             store.local(name)
         ),
+        Why::Copy { unit } => format!(
+            "{item} - {} {}",
+            tr("najlepiej skopiować:", "best used on"),
+            store.local(unit)
+        ),
         Why::Reroll { unit } => format!(
             "{item} - {} {}",
             tr("kopia pod 3*:", "a copy towards 3*:"),

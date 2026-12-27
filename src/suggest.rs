@@ -85,6 +85,8 @@ pub enum Why {
     Trait { name: String },
     /// A duplicator for a champion the comp takes to 3 stars.
     Reroll { unit: String },
+    /// A full duplicator for the expensive champion the comp is built around.
+    Copy { unit: String },
 }
 
 #[derive(Debug, Clone)]
@@ -235,14 +237,17 @@ fn emblem(comp: &Comp, item: &str) -> Option<(Why, f32)> {
 }
 
 fn duplicator(store: &Store, comp: &Comp, item: &str, held: u8) -> Option<(Why, f32)> {
+    let more = f32::from(held.saturating_sub(1).min(2));
+    let bonus = 1.0 + 0.4 * more;
     // Tiny ones copy 1-costs, lesser ones up to 3-costs, the others anything.
     let (highest, worth) = if item.starts_with("Tiny") {
         (1, DUPLICATOR / 2.0)
     } else if item.starts_with("Lesser") {
         (3, DUPLICATOR)
     } else {
-        // Usually better kept for a 4 or 5-cost.
-        (3, DUPLICATOR / 2.0)
+        // Wasted on cheap champions, so it speaks only for 4 and 5-cost comps.
+        let unit = expensive_carry(store, comp)?;
+        return Some((Why::Copy { unit }, DUPLICATOR * bonus));
     };
     let target = comp
         .board
@@ -253,8 +258,25 @@ fn duplicator(store: &Store, comp: &Comp, item: &str, held: u8) -> Option<(Why, 
         // Copies are worth the most on the carry, then on expensive champions.
         .max_by_key(|(unit, cost)| (comp.carry.as_ref() == Some(&unit.name), *cost))?;
     let unit = target.0.name.clone();
-    let more = f32::from(held.saturating_sub(1).min(2));
-    Some((Why::Reroll { unit }, worth * (1.0 + 0.4 * more)))
+    Some((Why::Reroll { unit }, worth * bonus))
+}
+
+/// The 4 or 5-cost champion a comp is built around, if it is such a comp.
+fn expensive_carry(store: &Store, comp: &Comp) -> Option<String> {
+    let expensive = |unit: &str| store.champion_cost(unit).is_some_and(|cost| cost >= 4);
+    if comp.style.contains("Reroll") {
+        return None;
+    }
+    match &comp.carry {
+        Some(carry) => expensive(carry).then(|| carry.clone()),
+        // Without a named carry it is the one that gets the most items.
+        None => comp
+            .board
+            .iter()
+            .filter(|unit| !unit.items.is_empty() && expensive(&unit.name))
+            .max_by_key(|unit| unit.items.len())
+            .map(|unit| unit.name.clone()),
+    }
 }
 
 fn fit(store: &Store, comp: &Comp, opener: &Opener) -> (f32, Vec<String>, Vec<String>) {
@@ -511,6 +533,26 @@ mod tests {
         // A tiny one copies only 1-costs.
         let tiny = opener(&[("Tiny Champion Duplicator", 1)], &[]);
         assert!(suggest(&store, &tiny).is_empty());
+    }
+
+    #[test]
+    fn a_full_duplicator_suggests_only_expensive_carries() {
+        let mut store = Store::for_tests();
+        let named = |cost: u8| {
+            let champion = store.data.champions.iter().find(|c| c.cost == cost);
+            champion.unwrap().name.clone()
+        };
+        let (cheap, expensive) = (named(3), named(4));
+        store.comps.truncate(3);
+        for (comp, carry) in store.comps.iter_mut().zip([&cheap, &expensive, &expensive]) {
+            comp.carry = Some(carry.clone());
+            comp.style = String::new();
+        }
+        store.comps[2].style = "2-Cost Reroll".into();
+        let found = suggest(&store, &opener(&[("Champion Duplicator", 1)], &[]));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].comp, 1);
+        assert_eq!(found[0].reasons[0].why, Why::Copy { unit: expensive });
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # TFT Lite Overlay
 
-Native Windows overlay, meant to stay light on an i5-4460 with Windows 10 x64.
+Native Windows overlay, meant to stay light on older PCs with Windows 10 x64.
 
 - Repaint only on input, capture only on a hotkey. The one exception is following augment rerolls after an augment scan, which ends by itself. No other timers, no keyboard hooks or game memory access.
 - Target is always `x86_64-pc-windows-msvc`. Prefer pure Rust or `windows` crate APIs over C/C++ dependencies.
