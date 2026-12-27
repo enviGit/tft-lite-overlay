@@ -19,9 +19,12 @@ use eframe::egui::{ViewportBuilder, vec2};
 
 fn main() -> eframe::Result {
     let tab = ui::Tab::from_args(std::env::args().skip(1));
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
+        .expect("the bundled icon is a valid PNG");
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_title(capture::WINDOW_TITLE)
+            .with_icon(icon)
             .with_inner_size(vec2(460.0, 620.0))
             .with_min_inner_size(vec2(380.0, 300.0))
             .with_decorations(false)

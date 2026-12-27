@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e0a4"/><stop offset=".5" stop-color="#d6b268"/><stop offset="1" stop-color="#8f6a2c"/></linearGradient>
+<radialGradient id="n" cx=".38" cy=".28" r=".95"><stop offset="0" stop-color="#34507a"/><stop offset=".55" stop-color="#18233a"/><stop offset="1" stop-color="#0c101a"/></radialGradient>
+<linearGradient id="s" x1="0" x2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#0c101a" stop-opacity=".18"/></linearGradient>
+<clipPath id="v"><path d="M132 24C166 52 178 96 168 134C162 160 148 176 128 188C104 176 90 156 87 130C83 92 102 50 132 24Z"/></clipPath>
+</defs>
+<path d="M128 18L223 73V183L128 238L33 183V73Z" fill="url(#n)" stroke="url(#g)" stroke-width="28" stroke-linejoin="round"/>
+<path d="M128 18L223 73V183L128 238L33 183V73Z" fill="url(#n)" stroke="#0c101a" stroke-width="0" stroke-linejoin="round" transform="translate(128 128) scale(.95) translate(-128 -128)"/>
+<g transform="translate(128 128) rotate(38) scale(1.08) translate(-128 -122)">
+<g clip-path="url(#v)"><path fill="#ff7676" d="M128 -14.0L208 -40.0V32.0L128 58.0L48 32.0V-40.0Z"/><path fill="#ffb260" d="M128 58.0L208 32.0V64.0L128 90.0L48 64.0V32.0Z"/><path fill="#f0d868" d="M128 90.0L208 64.0V96.0L128 122.0L48 96.0V64.0Z"/><path fill="#86d482" d="M128 122.0L208 96.0V128.0L128 154.0L48 128.0V96.0Z"/><path fill="#88acde" d="M128 154.0L208 128.0V200.0L128 226.0L48 200.0V128.0Z"/><rect x="60" y="0" width="136" height="200" fill="url(#s)"/></g>
+<path d="M130 58C126 110 128 160 122 222" fill="none" stroke="#fff8e4" stroke-width="9" stroke-linecap="round"/>
+</g>
+</svg>

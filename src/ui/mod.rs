@@ -79,6 +79,14 @@ pub struct App {
     comp: usize,
     opener: Opener,
     icons: Option<Icons>,
+    logo: Option<egui::TextureHandle>,
+}
+
+fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../assets/title.png")).ok()?;
+    let size = [icon.width as usize, icon.height as usize];
+    let image = egui::ColorImage::from_rgba_unmultiplied(size, &icon.rgba);
+    Some(ctx.load_texture("logo", image, egui::TextureOptions::LINEAR))
 }
 
 fn scan_config(settings: &UserSettings) -> ScanConfig {
@@ -117,6 +125,7 @@ impl App {
             comp: 0,
             opener: Opener::default(),
             icons: None,
+            logo: load_logo(ctx),
         };
         app.comp = app.store.comp_order().first().copied().unwrap_or(0);
         if app.store.synced.is_stale(app.store.data.set) {
@@ -264,6 +273,9 @@ impl App {
         }
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
+            if let Some(logo) = &self.logo {
+                ui.image((logo.id(), egui::vec2(20.0, 20.0)));
+            }
             for (tab, name) in [
                 (Tab::Start, "Start"),
                 (Tab::Augments, tr("Augmenty", "Augments")),

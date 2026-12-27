@@ -1,4 +1,4 @@
-# TFT Lite Overlay
+# <img src="assets/icon.png" width="40" align="top" alt=""> TFT Lite Overlay
 
 A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: no Overwolf, no browser engine, and 0% CPU while it sits idle.
 

@@ -72,6 +72,8 @@ function Send-Click([int]$X, [int]$Y) {
     Start-Sleep -Milliseconds 300
 }
 
+[Drawing.Icon]::ExtractAssociatedIcon($Exe).ToBitmap().Save((Join-Path $Out "exe-icon.png"))
+
 function Start-Overlay([string]$Tab) {
     $process = Start-Process $Exe -ArgumentList "--tab=$Tab" -PassThru -RedirectStandardError (Join-Path $Out "$Tab.log")
     for ($i = 0; $i -lt 40; $i++) {

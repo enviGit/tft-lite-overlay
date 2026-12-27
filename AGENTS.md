@@ -7,3 +7,4 @@ Native Windows overlay, meant to stay light on an i5-4460 with Windows 10 x64.
 - `data/set19.json` holds names and the built-in comps. `tools/update_data.py` refreshes names and keeps comps and tempo.
 - Tier lists are downloaded by the app (`src/sources.rs`). Do not commit copies of them.
 - CI runs fmt, clippy, tests and `tools/smoke.ps1`, which starts the real `.exe` and saves screenshots.
+- The icon is drawn in `assets/icon.svg` (`icon-small.svg` up to 32 px). `tools/make_icon.py` renders the rest.
