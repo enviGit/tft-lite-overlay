@@ -1,7 +1,7 @@
 //! Loading and validating data, user settings, and fuzzy name lookup.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -9,12 +9,17 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    model::{BOARD_COLS, BOARD_ROWS, Comp, DataSet, RatingSource, Tier, UserSettings},
+    lang::{is_english, tr},
+    model::{
+        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Mode, RatingSource, Tier, UserSettings,
+    },
     sources::{SyncResult, Synced, now},
 };
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
-const SCHEMA: u32 = 2;
+const SCHEMA: u32 = 3;
+/// Share of common units above which a comp is matched with MetaTFT statistics.
+const MIN_OVERLAP: f32 = 0.45;
 /// Minimum similarity for an OCR line to count as a name.
 const MIN_SCORE: f64 = 0.80;
 
@@ -26,11 +31,63 @@ pub struct Rating {
     pub own: bool,
 }
 
+/// Lookups by English name, which is how comps refer to things.
+struct Names {
+    ids: HashMap<String, String>,
+    polish: HashMap<String, String>,
+    recipes: HashMap<String, [String; 2]>,
+}
+
+impl Names {
+    fn new(data: &DataSet) -> Self {
+        let mut names = Self {
+            ids: HashMap::new(),
+            polish: HashMap::new(),
+            recipes: HashMap::new(),
+        };
+        let mut add = |id: Option<&String>, name: &String, polish: Option<&String>| {
+            if let Some(id) = id {
+                names.ids.entry(name.clone()).or_insert_with(|| id.clone());
+            }
+            if let Some(polish) = polish {
+                names.polish.insert(name.clone(), polish.clone());
+            }
+        };
+        for item in &data.items {
+            add(Some(&item.id), &item.name, item.name_pl.as_ref());
+        }
+        for champion in &data.champions {
+            add(
+                Some(&champion.id),
+                &champion.name,
+                champion.name_pl.as_ref(),
+            );
+        }
+        for t in &data.traits {
+            add(None, &t.name, t.name_pl.as_ref());
+        }
+        let by_id: HashMap<_, _> = data.items.iter().map(|i| (&i.id, &i.name)).collect();
+        for item in &data.items {
+            if let Some([a, b]) = &item.recipe
+                && let (Some(a), Some(b)) = (by_id.get(a), by_id.get(b))
+            {
+                names
+                    .recipes
+                    .insert(item.name.clone(), [(*a).clone(), (*b).clone()]);
+            }
+        }
+        names
+    }
+}
+
 pub struct Store {
     pub data: DataSet,
     pub synced: Synced,
     /// Downloaded comps followed by the built-in ones.
     pub comps: Vec<Comp>,
+    /// Per comp: Ranked and Double Up results.
+    stats: Vec<[Option<CompStat>; 2]>,
+    names: Names,
     pub settings: UserSettings,
     /// Non-fatal problems worth showing to the user.
     pub warnings: Vec<String>,
@@ -64,7 +121,7 @@ impl Store {
                 .and_then(|text| parse(&text));
             match loaded {
                 Ok(parsed) => data = Some(parsed),
-                Err(e) => warnings.push(format!("data/set19.json pominięty: {e}")),
+                Err(e) => warnings.push(format!("data/set19.json: {e}")),
             }
         }
         let data = data.unwrap_or_else(|| parse(EMBEDDED).expect("embedded data is tested in CI"));
@@ -76,17 +133,24 @@ impl Store {
                     Ok(parsed) => settings = parsed,
                     Err(e) => {
                         // Do not overwrite a file the user may want to repair.
-                        warnings.push(format!("user.json jest uszkodzony, zapis wyłączony: {e}"));
+                        warnings.push(format!(
+                            "{}: {e}",
+                            tr(
+                                "user.json jest uszkodzony, zapis wyłączony",
+                                "user.json is damaged, saving is disabled"
+                            )
+                        ));
                         settings_path = None;
                     }
                 },
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {}
                 Err(e) => {
-                    warnings.push(format!("Nie mogę odczytać user.json: {e}"));
+                    warnings.push(format!("user.json: {e}"));
                     settings_path = None;
                 }
             }
         }
+        settings.lang.activate();
         sanitize(&mut settings, &mut warnings);
 
         // A cache: when missing, damaged or from another set, it is downloaded again.
@@ -97,8 +161,11 @@ impl Store {
             .filter(|synced| synced.set == data.set)
             .unwrap_or_default();
 
+        let comps = all_comps(&data, &synced);
         Self {
-            comps: all_comps(&data, &synced),
+            stats: match_stats(&comps, &synced),
+            names: Names::new(&data),
+            comps,
             synced,
             synced_path,
             data,
@@ -125,23 +192,32 @@ impl Store {
         };
         let synced = &mut self.synced;
         keep(
-            "TFTAcademy (augmenty)",
+            tr("TFTAcademy (augmenty)", "TFTAcademy (augments)"),
             result.academy.map(|scores| synced.academy = scores),
         );
         keep(
-            "MetaTFT (augmenty)",
+            tr("MetaTFT (augmenty)", "MetaTFT (augments)"),
             result.metatft.map(|scores| synced.metatft = scores),
         );
         keep(
-            "TFTAcademy (kompozycje)",
+            tr("TFTAcademy (kompozycje)", "TFTAcademy (comps)"),
             result.comps.map(|comps| synced.comps = comps),
+        );
+        keep(
+            "MetaTFT (Ranked)",
+            result.ranked.map(|stats| synced.ranked = stats),
+        );
+        keep(
+            "MetaTFT (Double Up)",
+            result.double_up.map(|stats| synced.double_up = stats),
         );
         if updated {
             self.synced.set = self.data.set;
             self.synced.fetched = now();
             self.comps = all_comps(&self.data, &self.synced);
+            self.stats = match_stats(&self.comps, &self.synced);
             if let Err(e) = write_json(self.synced_path.as_deref(), &self.synced) {
-                errors.push(format!("zapis: {e}"));
+                errors.push(format!("{}: {e}", tr("zapis", "saving")));
             }
         }
         if errors.is_empty() {
@@ -207,6 +283,59 @@ impl Store {
         }
     }
 
+    /// Folder with the user's settings, also used for downloaded files.
+    pub fn cache_dir(&self) -> Option<&Path> {
+        self.synced_path.as_ref()?.parent()
+    }
+
+    /// Name in the interface language.
+    pub fn local<'a>(&'a self, name: &'a str) -> &'a str {
+        if is_english() {
+            return name;
+        }
+        self.names.polish.get(name).map_or(name, String::as_str)
+    }
+
+    /// Data Dragon id of a champion or item, which is also its icon key.
+    pub fn id_of(&self, name: &str) -> Option<&str> {
+        self.names.ids.get(name).map(String::as_str)
+    }
+
+    pub fn recipe(&self, item: &str) -> Option<&[String; 2]> {
+        self.names.recipes.get(item)
+    }
+
+    /// Results of a comp in the selected mode.
+    pub fn comp_stat(&self, comp: usize) -> Option<&CompStat> {
+        self.stats.get(comp)?[self.settings.mode as usize].as_ref()
+    }
+
+    /// 0.0 - 1.0. Double Up has no tier list, so results decide there.
+    pub fn strength(&self, comp: usize) -> f32 {
+        match self.settings.mode {
+            Mode::Ranked => self
+                .comps
+                .get(comp)
+                .and_then(|c| c.tier)
+                .map_or(0.3, |tier| tier.score() / 5.0),
+            Mode::DoubleUp => self
+                .comp_stat(comp)
+                .map_or(0.3, |stat| ((5.0 - stat.average) / 1.5).clamp(0.0, 1.0)),
+        }
+    }
+
+    /// Comp indices, strongest first for the selected mode.
+    pub fn comp_order(&self) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..self.comps.len()).collect();
+        order.sort_by(|a, b| self.strength(*b).total_cmp(&self.strength(*a)));
+        order
+    }
+
+    #[cfg(test)]
+    pub fn for_tests() -> Self {
+        Self::load_from(None, None)
+    }
+
     pub fn champion_cost(&self, name: &str) -> Option<u8> {
         self.data
             .champions
@@ -220,8 +349,37 @@ fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
     synced.comps.iter().chain(&data.comps).cloned().collect()
 }
 
+/// Pairs each comp with the statistics of the most similar final board.
+fn match_stats(comps: &[Comp], synced: &Synced) -> Vec<[Option<CompStat>; 2]> {
+    let closest = |comp: &Comp, stats: &[CompStat]| -> Option<CompStat> {
+        let units: HashSet<&str> = comp.board.iter().map(|u| u.name.as_str()).collect();
+        let similarity = |stat: &CompStat| {
+            let common = stat
+                .units
+                .iter()
+                .filter(|name| units.contains(name.as_str()))
+                .count();
+            common as f32 / (units.len() + stat.units.len() - common).max(1) as f32
+        };
+        let (score, stat) = stats
+            .iter()
+            .map(|stat| (similarity(stat), stat))
+            .max_by(|a, b| a.0.total_cmp(&b.0))?;
+        (score >= MIN_OVERLAP).then(|| stat.clone())
+    };
+    comps
+        .iter()
+        .map(|comp| {
+            [
+                closest(comp, &synced.ranked),
+                closest(comp, &synced.double_up),
+            ]
+        })
+        .collect()
+}
+
 fn write_json(path: Option<&Path>, value: &impl Serialize) -> Result<(), String> {
-    let path = path.ok_or("zapis jest wyłączony")?;
+    let path = path.ok_or(tr("zapis jest wyłączony", "saving is disabled"))?;
     let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -246,7 +404,13 @@ fn sanitize(settings: &mut UserSettings, warnings: &mut Vec<String>) {
         ("roi_shop", &mut settings.roi_shop, default.roi_shop),
     ] {
         if !roi.is_valid() {
-            warnings.push(format!("{name} wychodzi poza ekran, używam domyślnego"));
+            warnings.push(format!(
+                "{name}: {}",
+                tr(
+                    "obszar poza ekranem, używam domyślnego",
+                    "region is off screen, using the default"
+                )
+            ));
             *roi = fallback;
         }
     }
@@ -260,36 +424,36 @@ fn parse(text: &str) -> Result<DataSet, String> {
 
 fn validate(data: &DataSet) -> Result<(), String> {
     if data.schema != SCHEMA {
-        return Err(format!("nieobsługiwany schemat {}", data.schema));
+        return Err(format!("unsupported schema {}", data.schema));
     }
     let champions: HashSet<_> = data.champions.iter().map(|c| c.name.as_str()).collect();
     let traits: HashSet<_> = data.traits.iter().map(|t| t.name.as_str()).collect();
     let mut ids = HashSet::new();
     for augment in &data.augments {
         if !ids.insert(&augment.id) {
-            return Err(format!("zdublowany augment {}", augment.id));
+            return Err(format!("duplicate augment {}", augment.id));
         }
     }
     for comp in &data.comps {
         if let Some(tempo) = &comp.tempo
             && !data.tempo.iter().any(|t| t.id == *tempo)
         {
-            return Err(format!("{}: brak planu tempa {tempo}", comp.name));
+            return Err(format!("{}: no tempo plan {tempo}", comp.name));
         }
         if let Some(name) = comp.traits.iter().find(|t| !traits.contains(t.as_str())) {
-            return Err(format!("{}: nieznany trait {name}", comp.name));
+            return Err(format!("{}: unknown trait {name}", comp.name));
         }
         let mut taken = HashSet::new();
         for unit in &comp.board {
             if unit.row >= BOARD_ROWS || unit.col >= BOARD_COLS {
-                return Err(format!("{}: {} poza planszą", comp.name, unit.name));
+                return Err(format!("{}: {} is off the board", comp.name, unit.name));
             }
             if !taken.insert((unit.row, unit.col)) {
-                return Err(format!("{}: dwie jednostki na jednym polu", comp.name));
+                return Err(format!("{}: two units on one hex", comp.name));
             }
             let mut names = std::iter::once(&unit.name).chain(&unit.alternatives);
             if let Some(name) = names.find(|n| !champions.contains(n.as_str())) {
-                return Err(format!("{}: nieznana jednostka {name}", comp.name));
+                return Err(format!("{}: unknown unit {name}", comp.name));
             }
         }
     }
@@ -418,7 +582,6 @@ pub fn embedded() -> DataSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Mode;
 
     fn data() -> DataSet {
         embedded()
@@ -501,12 +664,23 @@ mod tests {
         let tier = |store: &Store| store.rating(0).map(|r| (r.tier, r.own));
         assert_eq!(tier(&store), None);
 
+        let stat = CompStat {
+            units: store.data.comps[0]
+                .board
+                .iter()
+                .map(|unit| unit.name.clone())
+                .collect(),
+            games: 100,
+            average: 4.0,
+        };
         let scores = |score: f32| Ok([(id.clone(), score)].into());
         store
             .apply_sync(SyncResult {
                 academy: scores(5.0),
                 metatft: scores(3.0),
                 comps: Ok(vec![store.data.comps[0].clone()]),
+                ranked: Ok(Vec::new()),
+                double_up: Ok(vec![stat]),
             })
             .unwrap();
         assert_eq!(tier(&store), Some((Tier::A, false)));
@@ -519,6 +693,8 @@ mod tests {
             academy: Err("offline".into()),
             metatft: Err("offline".into()),
             comps: Err("offline".into()),
+            ranked: Err("offline".into()),
+            double_up: Err("offline".into()),
         });
         assert!(failed.is_err());
         assert_eq!(tier(&store), Some((Tier::B, false)));
@@ -533,7 +709,9 @@ mod tests {
         assert_eq!(tier(&store), Some((Tier::D, true)));
         store.settings.mode = Mode::DoubleUp;
         assert_eq!(tier(&store), Some((Tier::A, false)));
+        assert_eq!(store.comp_stat(0).map(|stat| stat.games), Some(100));
         store.settings.mode = Mode::default();
+        assert!(store.comp_stat(0).is_none());
         store.set_own_rating(0, None);
         assert!(store.settings.ratings.is_empty());
 

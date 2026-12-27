@@ -10,17 +10,27 @@ use std::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use windows::{
     Foundation::Uri,
-    Storage::Streams::DataReader,
+    Storage::Streams::{DataReader, IBuffer},
     Web::Http::HttpClient,
-    Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize},
+    Win32::System::{
+        Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL},
+        WinRT::{RO_INIT_MULTITHREADED, RoInitialize},
+    },
     core::HSTRING,
 };
 
-use crate::model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin, DataSet, Tier};
+use crate::{
+    lang::{Text, tr},
+    model::{
+        BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin, CompStat, DataSet, Tier, UnitItems,
+    },
+};
 
 const ACADEMY_AUGMENTS: &str = "https://tftacademy.com/api/tierlist/augments";
 const ACADEMY_COMPS: &str = "https://tftacademy.com/api/tierlist/comps";
 const METATFT_AUGMENTS: &str = "https://api-hc.metatft.com/tft-stat-api/augments_tiers";
+/// Queue 1100 is Ranked, 1160 is Double Up.
+const METATFT_COMPS: &str = "https://api-hc.metatft.com/tft-comps-api/comps_data?queue=";
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -36,6 +46,8 @@ pub struct Synced {
     pub academy: Scores,
     pub metatft: Scores,
     pub comps: Vec<Comp>,
+    pub ranked: Vec<CompStat>,
+    pub double_up: Vec<CompStat>,
 }
 
 impl Synced {
@@ -54,6 +66,8 @@ pub struct SyncResult {
     pub academy: Result<Scores, String>,
     pub metatft: Result<Scores, String>,
     pub comps: Result<Vec<Comp>, String>,
+    pub ranked: Result<Vec<CompStat>, String>,
+    pub double_up: Result<Vec<CompStat>, String>,
 }
 
 /// Translates the ids used by the sites into the names used here.
@@ -89,48 +103,83 @@ impl Lookup {
     }
 }
 
-pub fn spawn(lookup: Lookup, done: impl FnOnce(SyncResult) + Send + 'static) -> Result<(), String> {
+/// Starts a background thread that may use WinRT and yields to the game.
+pub fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> Result<(), String> {
     thread::Builder::new()
-        .name("sync".into())
+        .name(name.into())
         .spawn(move || {
             // SAFETY: affects only this thread, which owns no COM objects yet.
             unsafe {
                 let _ = RoInitialize(RO_INIT_MULTITHREADED);
+                let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
             }
-            done(SyncResult {
-                academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, &lookup)),
-                metatft: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, &lookup)),
-                comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, &lookup)),
-            });
+            work();
         })
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
 
-/// Uses the HTTP client built into Windows, so no TLS library is shipped.
-fn get(url: &str) -> Result<Vec<u8>, String> {
-    let download = || -> windows::core::Result<Vec<u8>> {
-        let client = HttpClient::new()?;
-        client.DefaultRequestHeaders()?.TryAppendWithoutValidation(
-            &HSTRING::from("User-Agent"),
-            &HSTRING::from("tft-lite-overlay"),
-        )?;
-        let uri = Uri::CreateUri(&HSTRING::from(url))?;
-        let buffer = client.GetBufferAsync(&uri)?.join()?;
-        let mut bytes = vec![0; buffer.Length()? as usize];
-        DataReader::FromBuffer(&buffer)?.ReadBytes(&mut bytes)?;
-        Ok(bytes)
+/// Must run on a thread started with [`spawn`].
+pub fn download(lookup: &Lookup) -> SyncResult {
+    let http = Http::new();
+    let get = |url: &str| http.as_ref().map_err(Clone::clone)?.get(url);
+    let stats = |queue: u32| {
+        get(&format!("{METATFT_COMPS}{queue}")).and_then(|raw| metatft_comps(&raw, queue, lookup))
     };
-    download().map_err(|e| e.message().trim().to_owned())
+    SyncResult {
+        academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
+        metatft: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, lookup)),
+        comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, lookup)),
+        ranked: stats(1100),
+        double_up: stats(1160),
+    }
+}
+
+/// The HTTP client built into Windows, so no TLS library is shipped.
+pub struct Http(HttpClient);
+
+impl Http {
+    pub fn new() -> Result<Self, String> {
+        let create = || -> windows::core::Result<HttpClient> {
+            let client = HttpClient::new()?;
+            client.DefaultRequestHeaders()?.TryAppendWithoutValidation(
+                &HSTRING::from("User-Agent"),
+                &HSTRING::from("tft-lite-overlay"),
+            )?;
+            Ok(client)
+        };
+        create().map(Self).map_err(|e| e.message())
+    }
+
+    pub fn buffer(&self, url: &str) -> windows::core::Result<IBuffer> {
+        self.0
+            .GetBufferAsync(&Uri::CreateUri(&HSTRING::from(url))?)?
+            .join()
+    }
+
+    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+        let read = || -> windows::core::Result<Vec<u8>> {
+            let buffer = self.buffer(url)?;
+            let mut bytes = vec![0; buffer.Length()? as usize];
+            DataReader::FromBuffer(&buffer)?.ReadBytes(&mut bytes)?;
+            Ok(bytes)
+        };
+        read().map_err(|e| e.message().trim().to_owned())
+    }
 }
 
 fn decode<T: DeserializeOwned>(raw: &[u8]) -> Result<T, String> {
-    serde_json::from_slice(raw).map_err(|e| format!("zmienił się format danych: {e}"))
+    serde_json::from_slice(raw).map_err(|e| {
+        format!(
+            "{}: {e}",
+            tr("zmienił się format danych", "data format changed")
+        )
+    })
 }
 
 fn non_empty(scores: Scores) -> Result<Scores, String> {
     if scores.is_empty() {
-        Err("brak ocen dla tego setu".into())
+        Err(tr("brak ocen dla tego setu", "no ratings for this set").into())
     } else {
         Ok(scores)
     }
@@ -193,7 +242,11 @@ fn metatft_augments(raw: &[u8], lookup: &Lookup) -> Result<Scores, String> {
     }
     let response: Response = decode(raw)?;
     if response.tft_set != format!("TFTSet{}", lookup.set) {
-        return Err(format!("lista dotyczy {}", response.tft_set));
+        return Err(format!(
+            "{} {}",
+            tr("lista dotyczy", "the list is for"),
+            response.tft_set
+        ));
     }
     let mut scores = Scores::new();
     for row in &response.content.content.tier_list {
@@ -207,6 +260,59 @@ fn metatft_augments(raw: &[u8], lookup: &Lookup) -> Result<Scores, String> {
         }
     }
     non_empty(scores)
+}
+
+fn metatft_comps(raw: &[u8], queue: u32, lookup: &Lookup) -> Result<Vec<CompStat>, String> {
+    #[derive(Deserialize)]
+    struct Response {
+        results: Results,
+        tft_set: String,
+        queue_id: u32,
+    }
+    #[derive(Deserialize)]
+    struct Results {
+        data: Data,
+    }
+    #[derive(Deserialize)]
+    struct Data {
+        cluster_details: BTreeMap<String, Cluster>,
+    }
+    #[derive(Deserialize)]
+    struct Cluster {
+        units_string: String,
+        overall: Overall,
+    }
+    #[derive(Deserialize)]
+    struct Overall {
+        count: u32,
+        avg: f32,
+    }
+    let response: Response = decode(raw)?;
+    if response.tft_set != format!("TFTSet{}", lookup.set) || response.queue_id != queue {
+        return Err(tr(
+            "dane z innego setu lub trybu",
+            "data for another set or mode",
+        )
+        .into());
+    }
+    Ok(response
+        .results
+        .data
+        .cluster_details
+        .into_values()
+        .map(|cluster| {
+            let units: BTreeSet<String> = cluster
+                .units_string
+                .split(", ")
+                .filter_map(|id| Some(lookup.champions.get(id)?.0.clone()))
+                .collect();
+            CompStat {
+                units: units.into_iter().collect(),
+                games: cluster.overall.count,
+                average: cluster.overall.avg,
+            }
+        })
+        .collect())
 }
 
 fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
@@ -229,6 +335,18 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
         max_cap: Vec<Unit>,
         #[serde(default)]
         tips: Vec<Tip>,
+        main_champion: Option<Id>,
+        #[serde(default)]
+        early_comp: Vec<Unit>,
+        #[serde(default)]
+        alt_builds: Vec<Unit>,
+        #[serde(default)]
+        carousel: Vec<Id>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Id {
+        api_name: String,
     }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -246,6 +364,24 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
         stage: String,
         tip: String,
     }
+
+    let champion = |id: &String| Some(lookup.champions.get(id)?.0.clone());
+    let items = |ids: &[String]| -> Vec<String> {
+        ids.iter()
+            .filter_map(|id| lookup.items.get(id).cloned())
+            .collect()
+    };
+    let with_items = |units: &[Unit]| -> Vec<UnitItems> {
+        units
+            .iter()
+            .filter_map(|unit| {
+                Some(UnitItems {
+                    name: champion(&unit.api_name)?,
+                    items: items(&unit.items),
+                })
+            })
+            .collect()
+    };
 
     let response: Response = decode(raw)?;
     let mut comps = Vec::new();
@@ -274,16 +410,12 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
                 name: name.clone(),
                 row: index / BOARD_COLS,
                 col: index % BOARD_COLS,
-                items: unit
-                    .items
-                    .iter()
-                    .filter_map(|id| lookup.items.get(id).cloned())
-                    .collect(),
+                items: items(&unit.items),
                 alternatives: guide
                     .max_cap
                     .iter()
                     .filter(|late| late.predecessors.contains(&unit.api_name))
-                    .filter_map(|late| Some(lookup.champions.get(&late.api_name)?.0.clone()))
+                    .filter_map(|late| champion(&late.api_name))
                     .collect(),
                 stars: unit.stars.filter(|stars| *stars >= 3),
             });
@@ -305,12 +437,20 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
             notes: guide
                 .tips
                 .into_iter()
-                .map(|tip| format!("{}: {}", tip.stage, tip.tip))
+                .map(|tip| Text::english(format!("{}: {}", tip.stage, tip.tip)))
+                .collect(),
+            carry: guide.main_champion.and_then(|id| champion(&id.api_name)),
+            early: with_items(&guide.early_comp),
+            alt_builds: with_items(&guide.alt_builds),
+            carousel: guide
+                .carousel
+                .iter()
+                .filter_map(|id| lookup.items.get(&id.api_name).cloned())
                 .collect(),
         });
     }
     if comps.is_empty() {
-        return Err("brak kompozycji dla tego setu".into());
+        return Err(tr("brak kompozycji dla tego setu", "no comps for this set").into());
     }
     // Situational comps have no letter tier and go last.
     comps.sort_by_key(|comp| (comp.tier.is_none(), comp.tier));
@@ -369,6 +509,9 @@ mod tests {
               {"apiName":"DA_Leona19","boardIndex":27,"items":[],"stars":2},
               {"apiName":"TFT19_Demonvision_InfernalIdol","boardIndex":3}],
              "maxCap":[{"apiName":"DA_KSante19","predecessors":["DA_Leona19"]}],
+             "mainChampion":{"apiName":"DA_Qiyana19","cost":2},
+             "earlyComp":[{"apiName":"DA_Ekko19","items":["DA_HandOfJustice"],"stars":2}],
+             "carousel":[{"apiName":"DA_Component_BFSword"}],
              "tips":[{"stage":"Stage 2","tip":"Win"}]},
             {"title":"Draft","set":19,"tier":"S","isPublic":false,"compSlug":"d","finalComp":[]}]}"#;
         let comps = academy_comps(raw, &Lookup::new(&embedded())).unwrap();
@@ -379,6 +522,20 @@ mod tests {
         assert_eq!(comp.board[0].items, ["Deathblade"]);
         assert_eq!((comp.board[1].row, comp.board[1].col), (3, 6));
         assert_eq!(comp.board[1].alternatives, ["K'Sante"]);
-        assert_eq!(comp.notes, ["Stage 2: Win"]);
+        assert_eq!(comp.notes[0].get(), "Stage 2: Win");
+        assert_eq!(comp.carry.as_deref(), Some("Qiyana"));
+        assert_eq!(comp.early[0].items, ["Hand Of Justice"]);
+        assert_eq!(comp.carousel, ["B.F. Sword"]);
+    }
+
+    #[test]
+    fn stats_must_come_from_the_requested_queue() {
+        let raw = br#"{"tft_set":"TFTSet19","queue_id":1160,"results":{"data":{"cluster_details":{
+            "1":{"units_string":"DA_Qiyana19, DA_Qiyana19, DA_Nope","overall":{"count":10,"avg":4.1}}}}}}"#;
+        let lookup = Lookup::new(&embedded());
+        let stats = metatft_comps(raw, 1160, &lookup).unwrap();
+        assert_eq!(stats[0].units, ["Qiyana"]);
+        assert_eq!(stats[0].games, 10);
+        assert!(metatft_comps(raw, 1100, &lookup).is_err());
     }
 }

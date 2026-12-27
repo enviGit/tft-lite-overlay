@@ -23,6 +23,7 @@ features = [
     "Win32_Foundation",
     "Web_Http",
     "Web_Http_Headers",
+    "Win32_Globalization",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_System_Threading",

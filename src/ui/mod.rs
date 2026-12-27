@@ -2,6 +2,7 @@
 
 mod augments_tab;
 mod board_tab;
+mod start_tab;
 mod tempo_tab;
 
 use std::sync::{
@@ -24,10 +25,13 @@ use windows::Win32::{
 };
 
 use crate::{
-    hotkey::{self, Event, ScanConfig, StateScan},
+    hotkey::{self, Event, ScanConfig},
+    icons::{Icons, Jobs, Pack},
+    lang::{Lang, tr},
     model::{Comp, Mode, Tier, UserSettings},
     sources::{self, Lookup},
     store::Store,
+    suggest::Opener,
 };
 
 const ACCENT: Color32 = Color32::from_rgb(110, 190, 255);
@@ -36,6 +40,7 @@ const WARN: Color32 = Color32::from_rgb(255, 190, 90);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
+    Start,
     Augments,
     Board,
     Tempo,
@@ -47,14 +52,21 @@ impl Tab {
     pub fn from_args(args: impl Iterator<Item = String>) -> Self {
         for arg in args {
             match arg.as_str() {
+                "--tab=augments" => return Tab::Augments,
                 "--tab=board" => return Tab::Board,
                 "--tab=tempo" => return Tab::Tempo,
                 "--tab=settings" => return Tab::Settings,
                 _ => {}
             }
         }
-        Tab::Augments
+        Tab::Start
     }
+}
+
+/// What the tabs need to draw champions and items.
+struct View<'a> {
+    store: &'a Store,
+    icons: Option<&'a Icons>,
 }
 
 pub struct App {
@@ -74,7 +86,8 @@ pub struct App {
     augments: augments_tab::State,
     /// Index into `store.comps`, shared by the board and tempo tabs.
     comp: usize,
-    scan: Option<StateScan>,
+    opener: Opener,
+    icons: Option<Icons>,
 }
 
 fn scan_config(settings: &UserSettings) -> ScanConfig {
@@ -124,11 +137,14 @@ impl App {
             settings_dirty: false,
             augments: augments_tab::State::default(),
             comp: 0,
-            scan: None,
+            opener: Opener::default(),
+            icons: None,
         };
+        app.comp = app.store.comp_order().first().copied().unwrap_or(0);
         if app.store.synced.is_stale(app.store.data.set) {
             app.start_sync(ctx);
         }
+        app.load_icons(ctx);
         app
     }
 
@@ -137,13 +153,35 @@ impl App {
             return;
         }
         let (sender, ctx) = (self.sender.clone(), ctx.clone());
-        let started = sources::spawn(Lookup::new(&self.store.data), move |result| {
-            let _ = sender.send(Event::Synced(Box::new(result)));
+        let lookup = Lookup::new(&self.store.data);
+        let started = sources::spawn("sync", move || {
+            let _ = sender.send(Event::Synced(Box::new(sources::download(&lookup))));
             ctx.request_repaint();
         });
         match started {
             Ok(()) => self.syncing = true,
-            Err(e) => self.status = Some(format!("Pobieranie nie ruszyło: {e}")),
+            Err(e) => self.status = Some(e),
+        }
+    }
+
+    /// From disk, or once per game patch from Data Dragon.
+    fn load_icons(&mut self, ctx: &egui::Context) {
+        let dir = self.store.cache_dir().map(std::path::Path::to_path_buf);
+        let cached = dir
+            .as_ref()
+            .and_then(|dir| Pack::load(dir, &self.store.data.data_version));
+        if let Some(pack) = cached {
+            self.icons = Icons::upload(ctx, pack);
+            return;
+        }
+        let jobs = Jobs::new(&self.store.data);
+        let (sender, ctx) = (self.sender.clone(), ctx.clone());
+        let started = sources::spawn("icons", move || {
+            let _ = sender.send(Event::Icons(Pack::download(&jobs, dir.as_deref())));
+            ctx.request_repaint();
+        });
+        if let Err(e) = started {
+            self.status = Some(e);
         }
     }
 
@@ -152,19 +190,37 @@ impl App {
             Event::ToggleVisible => self.set_visible(!self.visible, ctx),
             Event::ToggleClickThrough => self.set_click_through(!self.click_through, ctx),
             Event::Augments(Ok(found)) => {
-                self.status = found
-                    .iter()
-                    .all(Option::is_none)
-                    .then(|| "F9: nie rozpoznano augmentów. Sprawdź obszar w Opcjach.".into());
+                self.status = found.iter().all(Option::is_none).then(|| {
+                    tr(
+                        "F9: nie rozpoznano augmentów. Sprawdź obszar w Opcjach.",
+                        "F9: no augments found. Check the region in Options.",
+                    )
+                    .into()
+                });
                 self.augments.scanned = Some(found);
                 self.tab = Tab::Augments;
                 self.set_visible(true, ctx);
             }
             Event::State(Ok(scan)) => {
-                self.status = (scan.traits.is_empty() && scan.champions.is_empty())
-                    .then(|| "F10: nic nie rozpoznano. Sprawdź obszary w Opcjach.".into());
-                self.scan = Some(scan);
-                self.tab = Tab::Board;
+                self.status = (scan.traits.is_empty() && scan.champions.is_empty()).then(|| {
+                    tr(
+                        "F10: nic nie rozpoznano. Sprawdź obszary w Opcjach.",
+                        "F10: nothing found. Check the regions in Options.",
+                    )
+                    .into()
+                });
+                let data = &self.store.data;
+                self.opener.traits = scan
+                    .traits
+                    .iter()
+                    .filter_map(|i| Some(data.traits.get(*i)?.name.clone()))
+                    .collect();
+                self.opener.units = scan
+                    .champions
+                    .iter()
+                    .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
+                    .collect();
+                self.tab = Tab::Start;
                 self.set_visible(true, ctx);
             }
             Event::Augments(Err(e)) => self.status = Some(format!("F9: {e}")),
@@ -173,13 +229,18 @@ impl App {
                 self.syncing = false;
                 let selected = self.store.comps.get(self.comp).map(|c| c.source.clone());
                 if let Err(e) = self.store.apply_sync(*result) {
-                    self.status = Some(format!("Nie wszystko pobrano. {e}"));
+                    let intro = tr("Nie wszystko pobrano.", "Some downloads failed.");
+                    self.status = Some(format!("{intro} {e}"));
                 }
-                // Keep a comp the user already picked, otherwise show the first one.
+                // The list may have changed under the selected index.
                 self.comp = selected
-                    .filter(|_| self.comp != 0)
                     .and_then(|source| self.store.comps.iter().position(|c| c.source == source))
+                    .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);
+            }
+            Event::Icons(Ok(pack)) => self.icons = Icons::upload(ctx, pack),
+            Event::Icons(Err(e)) => {
+                self.status = Some(format!("{}: {e}", tr("Brak ikon", "No icons")));
             }
             Event::Problem(text) => self.status = Some(text),
         }
@@ -208,10 +269,11 @@ impl App {
         }
         ui.horizontal(|ui| {
             for (tab, name) in [
-                (Tab::Augments, "Augmenty"),
-                (Tab::Board, "Plansza"),
+                (Tab::Start, "Start"),
+                (Tab::Augments, tr("Augmenty", "Augments")),
+                (Tab::Board, tr("Plansza", "Board")),
                 (Tab::Tempo, "Tempo"),
-                (Tab::Settings, "Opcje"),
+                (Tab::Settings, tr("Opcje", "Options")),
             ] {
                 ui.selectable_value(&mut self.tab, tab, name);
             }
@@ -220,9 +282,9 @@ impl App {
                     ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                 }
                 let label = if self.click_through {
-                    "F8: klik wraca"
+                    tr("F8: klik wraca", "F8: clicks on")
                 } else {
-                    "F8: klik przez okno"
+                    tr("F8: klik przez", "F8: click-through")
                 };
                 if ui
                     .add(Button::new(RichText::new(label).small()).frame(false))
@@ -236,18 +298,31 @@ impl App {
 
     fn settings_tab(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            let button = ui.add_enabled(!self.syncing, Button::new("Pobierz tier listy"));
+            ui.label(tr("Język", "Language"));
+            for (lang, name) in [(Lang::Pl, "Polski"), (Lang::En, "English")] {
+                let current = &mut self.store.settings.lang;
+                if ui.selectable_value(current, lang, name).changed() {
+                    lang.activate();
+                    self.settings_dirty = true;
+                }
+            }
+        });
+        ui.horizontal(|ui| {
+            let button = ui.add_enabled(
+                !self.syncing,
+                Button::new(tr("Pobierz tier listy", "Refresh tier lists")),
+            );
             if button.clicked() {
                 self.start_sync(&ui.ctx().clone());
             }
             let synced = &self.store.synced;
             let text = if self.syncing {
-                "pobieram...".to_owned()
+                tr("pobieram...", "downloading...").to_owned()
             } else if synced.fetched == 0 {
-                "jeszcze nic nie pobrano".to_owned()
+                tr("jeszcze nic nie pobrano", "nothing downloaded yet").to_owned()
             } else {
                 format!(
-                    "{} h temu | TFTAcademy {} + {} kompozycji | MetaTFT {}",
+                    "{} h | TFTAcademy {} + {} comps | MetaTFT {}",
                     sources::now().saturating_sub(synced.fetched) / 3600,
                     synced.academy.len(),
                     synced.comps.len(),
@@ -258,17 +333,20 @@ impl App {
         });
         let settings = &mut self.store.settings;
         ui.horizontal(|ui| {
-            ui.label("Krycie tła");
+            ui.label(tr("Krycie tła", "Background opacity"));
             self.settings_dirty |= ui
                 .add(Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false))
                 .changed();
         });
         ui.separator();
-        ui.label("Obszary odczytu (% ekranu: lewo, góra, szerokość, wysokość)");
+        ui.label(tr(
+            "Obszary odczytu (% ekranu: lewo, góra, szerokość, wysokość)",
+            "Scan regions (% of screen: left, top, width, height)",
+        ));
         for (name, roi) in [
-            ("F9 augmenty", &mut settings.roi_augments),
-            ("F10 traity", &mut settings.roi_traits),
-            ("F10 sklep", &mut settings.roi_shop),
+            (tr("F9 augmenty", "F9 augments"), &mut settings.roi_augments),
+            (tr("F10 traity", "F10 traits"), &mut settings.roi_traits),
+            (tr("F10 sklep", "F10 shop"), &mut settings.roi_shop),
         ] {
             ui.horizontal(|ui| {
                 ui.add_sized(vec2(90.0, 18.0), egui::Label::new(name));
@@ -289,7 +367,10 @@ impl App {
             roi.x = roi.x.clamp(0.0, 1.0 - roi.w);
             roi.y = roi.y.clamp(0.0, 1.0 - roi.h);
         }
-        if ui.button("Przywróć domyślne obszary").clicked() {
+        if ui
+            .button(tr("Przywróć domyślne obszary", "Reset regions"))
+            .clicked()
+        {
             let default = UserSettings::default();
             settings.roi_augments = default.roi_augments;
             settings.roi_traits = default.roi_traits;
@@ -297,7 +378,10 @@ impl App {
             self.settings_dirty = true;
         }
         ui.separator();
-        ui.label("F7 pokaż / ukryj    F8 klik przez okno    F9 augmenty    F10 plansza");
+        ui.label(tr(
+            "F7 pokaż / ukryj    F8 klik przez okno    F9 augmenty    F10 traity i sklep",
+            "F7 show / hide    F8 click-through    F9 augments    F10 traits and shop",
+        ));
         ui.separator();
         let data = &self.store.data;
         ui.label(format!(
@@ -306,7 +390,7 @@ impl App {
         ));
         for source in &data.sources {
             ui.label(
-                RichText::new(format!("{}: {}", source.name, source.used_for))
+                RichText::new(format!("{}: {}", source.name, source.used_for.get()))
                     .small()
                     .color(MUTED),
             )
@@ -350,7 +434,11 @@ impl eframe::App for App {
                             let label = egui::Label::new(RichText::new(status).color(WARN).small())
                                 .wrap()
                                 .sense(Sense::click());
-                            if ui.add(label).on_hover_text("Kliknij, aby ukryć").clicked() {
+                            if ui
+                                .add(label)
+                                .on_hover_text(tr("Kliknij, aby ukryć", "Click to hide"))
+                                .clicked()
+                            {
                                 self.status = None;
                             }
                         });
@@ -360,21 +448,42 @@ impl eframe::App for App {
                     .show(ui, |ui| match self.tab {
                         // Owns its scroll area, because its list is virtualised.
                         Tab::Augments => {
-                            self.settings_dirty |=
-                                augments_tab::show(ui, &mut self.store, &mut self.augments);
+                            self.settings_dirty |= augments_tab::show(
+                                ui,
+                                &mut self.store,
+                                self.icons.as_ref(),
+                                &mut self.augments,
+                            );
                         }
                         tab => {
                             ScrollArea::vertical()
                                 .auto_shrink(false)
                                 .show(ui, |ui| match tab {
-                                    Tab::Board => board_tab::show(
-                                        ui,
-                                        &self.store,
-                                        &mut self.comp,
-                                        self.scan.as_ref(),
-                                    ),
+                                    Tab::Start => {
+                                        let output = start_tab::show(
+                                            ui,
+                                            &mut self.store,
+                                            self.icons.as_ref(),
+                                            &mut self.opener,
+                                            &mut self.comp,
+                                        );
+                                        self.settings_dirty |= output.settings_changed;
+                                        if output.open {
+                                            self.tab = Tab::Board;
+                                        }
+                                    }
+                                    Tab::Board => {
+                                        self.settings_dirty |= board_tab::show(
+                                            ui,
+                                            &mut self.store,
+                                            self.icons.as_ref(),
+                                            &mut self.comp,
+                                            &self.opener,
+                                        );
+                                    }
                                     Tab::Tempo => {
-                                        tempo_tab::show(ui, &self.store, &mut self.comp);
+                                        self.settings_dirty |=
+                                            tempo_tab::show(ui, &mut self.store, &mut self.comp);
                                     }
                                     _ => self.settings_tab(ui),
                                 });
@@ -390,7 +499,10 @@ impl eframe::App for App {
             *self.scan_config.lock().unwrap_or_else(|e| e.into_inner()) =
                 scan_config(&self.store.settings);
             if let Err(e) = self.store.save_settings() {
-                self.status = Some(format!("Nie zapisano ustawień: {e}"));
+                self.status = Some(format!(
+                    "{}: {e}",
+                    tr("Nie zapisano ustawień", "Settings not saved")
+                ));
             }
         }
     }
@@ -461,32 +573,86 @@ fn tier_text(tier: Option<Tier>) -> RichText {
 
 fn mode_label(mode: Mode) -> &'static str {
     match mode {
-        Mode::Tockers => "Tocker's Trials",
         Mode::Ranked => "Ranked",
         Mode::DoubleUp => "Double Up",
     }
 }
 
-fn comp_picker(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
+/// Returns true when the mode changed.
+fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
+    let mut changed = false;
+    for mode in [Mode::Ranked, Mode::DoubleUp] {
+        changed |= ui
+            .selectable_value(&mut store.settings.mode, mode, mode_label(mode))
+            .changed();
+    }
+    changed
+}
+
+/// Name with the average placement in the selected mode.
+fn comp_title(store: &Store, index: usize) -> String {
+    let Some(comp) = store.comps.get(index) else {
+        return String::new();
+    };
+    match store.comp_stat(index) {
+        Some(stat) => format!("{} ({:.2})", comp.name, stat.average),
+        None => comp.name.clone(),
+    }
+}
+
+/// Mode switch, comp picker and results, shared by the board and tempo tabs.
+fn comp_header(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool {
+    let changed = ui.horizontal(|ui| mode_switch(ui, store)).inner;
+    let store = &*store;
     let Some(current) = store.comps.get(*selected) else {
-        return;
+        return changed;
     };
-    let title = |comp: &Comp| {
-        let tier = comp.tier.map_or("X", Tier::label);
-        format!("[{tier}] {}", comp.name)
-    };
-    egui::ComboBox::from_id_salt("comp")
-        .width(ui.available_width().min(300.0))
-        .height(420.0)
-        .selected_text(title(current))
-        .show_ui(ui, |ui| {
-            let mut origin = None;
-            for (index, comp) in store.comps.iter().enumerate() {
-                if origin != Some(comp.origin) {
-                    origin = Some(comp.origin);
-                    ui.label(RichText::new(comp.origin.label()).small().color(ACCENT));
+    ui.horizontal(|ui| {
+        ui.label(tier_text(current.tier));
+        egui::ComboBox::from_id_salt("comp")
+            .width((ui.available_width() - 8.0).min(340.0))
+            .height(420.0)
+            .selected_text(comp_title(store, *selected))
+            .show_ui(ui, |ui| {
+                for index in store.comp_order() {
+                    ui.horizontal(|ui| {
+                        ui.label(tier_text(store.comps[index].tier));
+                        ui.selectable_value(selected, index, comp_title(store, index))
+                            .on_hover_text(store.comps[index].origin.label());
+                    });
                 }
-                ui.selectable_value(selected, index, title(comp));
-            }
-        });
+            });
+    });
+    let mode = mode_label(store.settings.mode);
+    let text = match store.comp_stat(*selected) {
+        Some(stat) => format!(
+            "{mode}: {} {:.2} ({} {})",
+            tr("średnie miejsce", "average placement"),
+            stat.average,
+            stat.games,
+            tr(
+                "gier, najbliższa plansza w MetaTFT",
+                "games, closest MetaTFT board"
+            ),
+        ),
+        None => format!(
+            "{mode}: {}",
+            tr(
+                "brak statystyk dla tej kompozycji",
+                "no stats for this comp"
+            )
+        ),
+    };
+    ui.label(RichText::new(text).small().color(MUTED));
+    changed
+}
+
+fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {
+    if comp.notes.is_empty() {
+        return;
+    }
+    ui.separator();
+    for note in &comp.notes {
+        ui.label(format!("- {}", note.get()));
+    }
 }

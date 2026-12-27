@@ -1,12 +1,16 @@
 //! Augment ratings, search, and the result of an F9 scan.
 
-use eframe::egui::{self, Align, Label, Layout, RichText, ScrollArea, Sense, TextEdit};
+use eframe::egui::{self, Align, Label, Layout, RichText, ScrollArea, Sense, TextEdit, vec2};
 
-use super::{ACCENT, MUTED, mode_label, tier_text};
+use super::{ACCENT, MUTED, mode_label, mode_switch, tier_text};
 use crate::{
+    icons::Icons,
+    lang::{is_english, tr},
     model::{Mode, RatingSource, Tier},
     store::{Store, normalize},
 };
+
+const ROW: f32 = 28.0;
 
 #[derive(Default)]
 pub struct State {
@@ -16,21 +20,29 @@ pub struct State {
 }
 
 /// Returns true when settings changed and should be saved.
-pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
+pub fn show(
+    ui: &mut egui::Ui,
+    store: &mut Store,
+    icons: Option<&Icons>,
+    state: &mut State,
+) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        for mode in [Mode::Tockers, Mode::Ranked, Mode::DoubleUp] {
-            changed |= ui
-                .selectable_value(&mut store.settings.mode, mode, mode_label(mode))
-                .changed();
+        changed |= mode_switch(ui, store);
+        if store.settings.mode == Mode::DoubleUp {
+            let text = tr(
+                "tier listy pro są pod Ranked",
+                "pro tier lists are made for Ranked",
+            );
+            ui.label(RichText::new(text).small().color(MUTED));
         }
     });
     ui.horizontal(|ui| {
         for (source, name) in [
-            (RatingSource::Average, "Średnia"),
+            (RatingSource::Average, tr("Średnia", "Average")),
             (RatingSource::TftAcademy, "TFTAcademy"),
             (RatingSource::MetaTft, "MetaTFT"),
-            (RatingSource::Own, "Moje"),
+            (RatingSource::Own, tr("Moje", "Mine")),
         ] {
             changed |= ui
                 .selectable_value(&mut store.settings.rating_source, source, name)
@@ -51,16 +63,25 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
     if let Some(scanned) = state.scanned {
         ui.group(|ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Odczyt F9 (kolejność z ekranu)").color(ACCENT));
-                if ui.small_button("wyczyść").clicked() {
+                ui.label(
+                    RichText::new(tr(
+                        "Odczyt F9 (kolejność z ekranu)",
+                        "F9 scan (screen order)",
+                    ))
+                    .color(ACCENT),
+                );
+                if ui.small_button(tr("wyczyść", "clear")).clicked() {
                     state.scanned = None;
                 }
             });
             for found in scanned {
                 match found {
-                    Some(index) => changed |= row(ui, store, index),
+                    Some(index) => changed |= row(ui, store, icons, index),
                     None => {
-                        ui.label(RichText::new("?  nie rozpoznano").color(MUTED));
+                        ui.label(
+                            RichText::new(tr("?  nie rozpoznano", "?  not recognised"))
+                                .color(MUTED),
+                        );
                     }
                 }
             }
@@ -69,7 +90,7 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
 
     ui.add(
         TextEdit::singleline(&mut state.query)
-            .hint_text("Szukaj (EN / PL)")
+            .hint_text(tr("Szukaj (EN / PL)", "Search (EN / PL)"))
             .desired_width(f32::INFINITY),
     );
 
@@ -95,23 +116,25 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, state: &mut State) -> bool {
     rows.sort_by(|a, b| b.0.total_cmp(&a.0));
 
     ui.label(
-        RichText::new("Po prawej: TFTAcademy / MetaTFT. Prawy klik ustawia własną ocenę (*).")
-            .small()
-            .color(MUTED),
+        RichText::new(tr(
+            "Po prawej: TFTAcademy / MetaTFT. Prawy klik ustawia własną ocenę (*).",
+            "Right side: TFTAcademy / MetaTFT. Right click sets your own rating (*).",
+        ))
+        .small()
+        .color(MUTED),
     );
 
-    let height = ui.spacing().interact_size.y;
     ScrollArea::vertical()
         .auto_shrink(false)
-        .show_rows(ui, height, rows.len(), |ui, range| {
+        .show_rows(ui, ROW, rows.len(), |ui, range| {
             for (_, index) in &rows[range] {
-                changed |= row(ui, store, *index);
+                changed |= row(ui, store, icons, *index);
             }
         });
     changed
 }
 
-fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
+fn row(ui: &mut egui::Ui, store: &mut Store, icons: Option<&Icons>, index: usize) -> bool {
     let mode = store.settings.mode;
     let rating = store.rating(index);
     let sites = store
@@ -120,14 +143,21 @@ fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
     let Some(augment) = store.data.augments.get(index) else {
         return false;
     };
-    let name = augment.name.clone();
-    let local = augment.name_pl.clone();
-    let height = ui.spacing().interact_size.y;
+    // The other language is shown on hover.
+    let (name, other) = match &augment.name_pl {
+        Some(polish) if !is_english() => (polish.clone(), Some(augment.name.clone())),
+        polish => (augment.name.clone(), polish.clone()),
+    };
+    let id = &augment.id;
 
     let response = ui
         .horizontal(|ui| {
-            ui.set_min_height(height);
+            ui.set_min_height(ROW);
             ui.label(tier_text(rating.map(|r| r.tier)));
+            let (rect, _) = ui.allocate_exact_size(vec2(ROW - 2.0, ROW - 2.0), Sense::hover());
+            if let Some(icons) = icons {
+                icons.paint(ui.painter(), id, rect);
+            }
             let own = if rating.is_some_and(|r| r.own) {
                 " *"
             } else {
@@ -150,8 +180,8 @@ fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
             .inner
         })
         .inner;
-    let response = match local {
-        Some(local) => response.on_hover_text(local),
+    let response = match other {
+        Some(other) => response.on_hover_text(other),
         None => response,
     };
 
@@ -164,7 +194,10 @@ fn row(ui: &mut egui::Ui, store: &mut Store, index: usize) -> bool {
                 ui.close();
             }
         }
-        if ui.button("Usuń własną ocenę").clicked() {
+        if ui
+            .button(tr("Usuń własną ocenę", "Remove own rating"))
+            .clicked()
+        {
             choice = Some(None);
             ui.close();
         }

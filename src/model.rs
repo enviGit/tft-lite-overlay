@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::lang::{Lang, Text};
+
 pub const BOARD_ROWS: usize = 4;
 pub const BOARD_COLS: usize = 7;
 
@@ -77,7 +79,6 @@ impl Tier {
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
     #[default]
-    Tockers,
     Ranked,
     DoubleUp,
 }
@@ -102,7 +103,7 @@ pub struct DataSet {
 pub struct Source {
     pub name: String,
     pub url: String,
-    pub used_for: String,
+    pub used_for: Text,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -119,6 +120,9 @@ pub struct Augment {
 pub struct Item {
     pub id: String,
     pub name: String,
+    pub name_pl: Option<String>,
+    /// Ids of the two components.
+    pub recipe: Option<[String; 2]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -151,7 +155,35 @@ pub struct Comp {
     pub traits: Vec<String>,
     pub board: Vec<BoardUnit>,
     #[serde(default)]
-    pub notes: Vec<String>,
+    pub notes: Vec<Text>,
+    /// Name of the main carry.
+    #[serde(default)]
+    pub carry: Option<String>,
+    /// Stage 2 board. Its items are the ones worth building first.
+    #[serde(default)]
+    pub early: Vec<UnitItems>,
+    /// Carousel priority, best first.
+    #[serde(default)]
+    pub carousel: Vec<String>,
+    /// Other builds that work, such as artifacts.
+    #[serde(default)]
+    pub alt_builds: Vec<UnitItems>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnitItems {
+    pub name: String,
+    #[serde(default)]
+    pub items: Vec<String>,
+}
+
+/// Results of a comp in one queue.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompStat {
+    pub units: Vec<String>,
+    pub games: u32,
+    /// Average placement, lower is better.
+    pub average: f32,
 }
 
 /// Row 0 is the front line, row 3 the back line; columns run left to right.
@@ -171,16 +203,16 @@ pub struct BoardUnit {
 #[derive(Debug, Clone, Deserialize)]
 pub struct TempoPlan {
     pub id: String,
-    pub name: String,
+    pub name: Text,
     pub source: String,
     pub lines: Vec<TempoLine>,
-    pub roll: Vec<String>,
-    pub reset: Vec<String>,
+    pub roll: Vec<Text>,
+    pub reset: Vec<Text>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct TempoLine {
-    pub name: String,
+    pub name: Text,
     pub steps: Vec<LevelStep>,
 }
 
@@ -218,8 +250,6 @@ impl Roi {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct UserRating {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tockers: Option<Tier>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ranked: Option<Tier>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub double_up: Option<Tier>,
@@ -229,6 +259,7 @@ pub struct UserRating {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UserSettings {
+    pub lang: Lang,
     pub mode: Mode,
     pub rating_source: RatingSource,
     /// Background opacity, 0.3 - 1.0.
@@ -243,6 +274,7 @@ pub struct UserSettings {
 impl Default for UserSettings {
     fn default() -> Self {
         Self {
+            lang: Lang::default(),
             mode: Mode::default(),
             rating_source: RatingSource::default(),
             opacity: 0.9,
@@ -257,7 +289,6 @@ impl Default for UserSettings {
 impl UserRating {
     pub fn get(&self, mode: Mode) -> Option<Tier> {
         match mode {
-            Mode::Tockers => self.tockers,
             Mode::Ranked => self.ranked,
             Mode::DoubleUp => self.double_up,
         }
@@ -265,14 +296,13 @@ impl UserRating {
 
     pub fn set(&mut self, mode: Mode, tier: Option<Tier>) {
         match mode {
-            Mode::Tockers => self.tockers = tier,
             Mode::Ranked => self.ranked = tier,
             Mode::DoubleUp => self.double_up = tier,
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.tockers.is_none() && self.ranked.is_none() && self.double_up.is_none()
+        self.ranked.is_none() && self.double_up.is_none()
     }
 }
 

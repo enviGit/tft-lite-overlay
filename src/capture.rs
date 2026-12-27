@@ -10,7 +10,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-use crate::model::Roi;
+use crate::{lang::tr, model::Roi};
 
 /// Top-down BGRA pixels.
 pub struct Image {
@@ -33,7 +33,7 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
         GetMonitorInfoW(monitor, &mut info).as_bool()
     };
     if !found {
-        return Err("nie znaleziono monitora".into());
+        return Err(tr("nie znaleziono monitora", "no monitor found").into());
     }
     let area = info.rcMonitor;
     let (screen_w, screen_h) = (
@@ -101,7 +101,11 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
         (copied, lines)
     };
     if !copied || lines != out_h {
-        return Err("Windows nie zwrócił obrazu ekranu".into());
+        return Err(tr(
+            "Windows nie zwrócił obrazu ekranu",
+            "Windows returned no screen image",
+        )
+        .into());
     }
     // GDI leaves alpha at 0; OCR expects opaque pixels.
     for pixel in pixels.as_chunks_mut::<4>().0 {

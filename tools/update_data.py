@@ -72,7 +72,8 @@ def main():
 
     augments = merged(version, "tft-augments")
     extra = {a["apiName"]: a["name"] for a in get(f"{ACADEMY}/augments")["augments"]}
-    lookup = {a["apiName"]: a["name"] for a in get(METATFT_NAMES)["augments"]}
+    metatft = get(METATFT_NAMES)
+    lookup = {a["apiName"]: a["name"] for a in metatft["augments"]}
     for tier in get(METATFT_TIERS)["content"]["content"]["tierList"]:
         for entry in tier["content"]:
             extra.setdefault(entry["id"], lookup.get(entry["id"]))
@@ -88,7 +89,11 @@ def main():
     for champion in champions:
         champion["traits"] = champion_traits.get(champion["id"], [])
 
-    items = [{"id": i["id"], "name": i["name"]} for i in merged(version, "tft-item")]
+    recipes = {i["apiName"]: i["composition"] for i in metatft["items"] if i.get("composition")}
+    items = merged(version, "tft-item")
+    for item in items:
+        if len(recipes.get(item["id"], [])) == 2:
+            item["recipe"] = recipes[item["id"]]
     data.update(
         data_version=version, augments=augments, champions=champions, traits=traits, items=items
     )

@@ -8,6 +8,9 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public static class Native {
+  public struct Rect { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
@@ -42,6 +45,18 @@ function Assert-Transparent([string]$When) {
     if ($color.R -gt 28) { throw "Window lost its transparency $When" }
 }
 
+# Position relative to the overlay's top left corner.
+function Send-Click([int]$X, [int]$Y) {
+    $rect = New-Object Native+Rect
+    [void][Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($rect.Left + $X), ($rect.Top + $Y)
+    Start-Sleep -Milliseconds 200
+    [Native]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [Native]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 300
+}
+
 function Start-Overlay([string]$Tab) {
     $process = Start-Process $Exe -ArgumentList "--tab=$Tab" -PassThru -RedirectStandardError (Join-Path $Out "$Tab.log")
     for ($i = 0; $i -lt 40; $i++) {
@@ -53,22 +68,35 @@ function Start-Overlay([string]$Tab) {
     throw "No window after 10 s"
 }
 
-# The first start also downloads the tier lists.
+# The first start also downloads the tier lists and icons.
 $cache = Join-Path $env:APPDATA "tft-lite-overlay/sources.json"
 $process = Start-Overlay "settings"
-for ($i = 0; $i -lt 30 -and -not (Test-Path $cache); $i++) { Start-Sleep 1 }
+$icons = Join-Path $env:APPDATA "tft-lite-overlay/icons.json"
+for ($i = 0; $i -lt 150 -and -not ((Test-Path $cache) -and (Test-Path $icons)); $i++) { Start-Sleep 1 }
+"Downloads took about $i s"
 Start-Sleep 1
 Save-Screen "settings"
 Stop-Process $process
 $process.WaitForExit()
 if (Test-Path $cache) {
     $synced = Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable
-    "Synced: TFTAcademy {0}, MetaTFT {1}, comps {2}" -f $synced.academy.Count, $synced.metatft.Count, $synced.comps.Count
+    "Synced: TFTAcademy {0}, MetaTFT {1}, comps {2}, stats {3} / {4}" -f $synced.academy.Count, $synced.metatft.Count, $synced.comps.Count, $synced.ranked.Count, $synced.double_up.Count
 }
 else {
     # Third-party sites may block CI, so this is not a failure of the app.
     Write-Warning "Tier lists were not downloaded"
 }
+
+if (Test-Path $icons) { "Icons: $((Get-Content $icons -Raw | ConvertFrom-Json).ids.Count)" }
+else { Write-Warning "Icons were not downloaded" }
+
+# Two B.F. Swords and a unit on the start tab, drawn with real clicks.
+$process = Start-Overlay "start"
+Send-Click 28 100; Send-Click 28 100
+Send-Click 66 100
+Save-Screen "start"
+Stop-Process $process
+$process.WaitForExit()
 
 foreach ($tab in "board", "tempo") {
     $process = Start-Overlay $tab

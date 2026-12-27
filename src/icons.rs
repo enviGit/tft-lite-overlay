@@ -1,0 +1,247 @@
+//! Small icons packed into one texture. They are downloaded once per game
+//! patch and kept on disk as raw pixels, so starting up decodes nothing.
+
+use std::{collections::HashMap, fs, path::Path};
+
+use eframe::egui::{
+    Color32, ColorImage, Context, Mesh, Painter, Pos2, Rect, TextureHandle, TextureOptions, Vec2,
+    pos2, vec2,
+};
+use serde::{Deserialize, Serialize};
+use windows::{
+    Graphics::Imaging::{
+        BitmapAlphaMode, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat,
+        BitmapTransform, ColorManagementMode, ExifOrientationMode,
+    },
+    Storage::Streams::InMemoryRandomAccessStream,
+};
+
+use crate::{model::DataSet, sources::Http};
+
+const CELL: usize = 40;
+const COLUMNS: usize = 32;
+const CELL_BYTES: usize = CELL * CELL * 4;
+
+/// Icons as they are stored on disk: one CELL x CELL RGBA block after another.
+#[derive(Serialize, Deserialize)]
+struct Index {
+    version: String,
+    ids: Vec<String>,
+}
+
+pub struct Pack {
+    index: Index,
+    pixels: Vec<u8>,
+}
+
+impl Pack {
+    pub fn load(dir: &Path, version: &str) -> Option<Self> {
+        let index: Index =
+            serde_json::from_str(&fs::read_to_string(dir.join("icons.json")).ok()?).ok()?;
+        let pixels = fs::read(dir.join("icons.bin")).ok()?;
+        (index.version == version && pixels.len() == index.ids.len() * CELL_BYTES)
+            .then_some(Self { index, pixels })
+    }
+
+    fn save(&self, dir: &Path) -> std::io::Result<()> {
+        fs::create_dir_all(dir)?;
+        fs::write(dir.join("icons.bin"), &self.pixels)?;
+        fs::write(
+            dir.join("icons.json"),
+            serde_json::to_string(&self.index).map_err(std::io::Error::other)?,
+        )
+    }
+
+    /// Downloads every icon from Data Dragon. Must run on a WinRT thread.
+    pub fn download(jobs: &Jobs, dir: Option<&Path>) -> Result<Self, String> {
+        let http = Http::new()?;
+        let mut pack = Self {
+            index: Index {
+                version: jobs.version.clone(),
+                ids: Vec::new(),
+            },
+            pixels: Vec::with_capacity(jobs.icons.len() * CELL_BYTES),
+        };
+        let mut missing = 0;
+        for (kind, id) in &jobs.icons {
+            let url = format!(
+                "https://ddragon.leagueoflegends.com/cdn/{}/img/{kind}/{id}.png",
+                jobs.version
+            );
+            match decode(&http, &url) {
+                Ok(pixels) if pixels.len() == CELL_BYTES => {
+                    pack.index.ids.push(id.clone());
+                    pack.pixels.extend_from_slice(&pixels);
+                }
+                _ => missing += 1,
+            }
+            // Offline: give up early instead of trying hundreds of files.
+            if missing > 40 && missing > pack.index.ids.len() {
+                return Err("Data Dragon: offline?".into());
+            }
+        }
+        if let Some(dir) = dir {
+            pack.save(dir).map_err(|e| e.to_string())?;
+        }
+        Ok(pack)
+    }
+}
+
+/// What to download, detached from the store so a thread can own it.
+pub struct Jobs {
+    version: String,
+    icons: Vec<(&'static str, String)>,
+}
+
+impl Jobs {
+    pub fn new(data: &DataSet) -> Self {
+        let augments = data.augments.iter().map(|a| ("tft-augment", a.id.clone()));
+        let champions = data
+            .champions
+            .iter()
+            .map(|c| ("tft-champion", c.id.clone()));
+        let items = data.items.iter().map(|i| ("tft-item", i.id.clone()));
+        Self {
+            version: data.data_version.clone(),
+            icons: champions.chain(items).chain(augments).collect(),
+        }
+    }
+}
+
+fn decode(http: &Http, url: &str) -> windows::core::Result<Vec<u8>> {
+    let stream = InMemoryRandomAccessStream::new()?;
+    stream.WriteAsync(&http.buffer(url)?)?.join()?;
+    stream.Seek(0)?;
+    let transform = BitmapTransform::new()?;
+    transform.SetScaledWidth(CELL as u32)?;
+    transform.SetScaledHeight(CELL as u32)?;
+    transform.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
+    let pixels = BitmapDecoder::CreateAsync(&stream)?
+        .join()?
+        .GetPixelDataTransformedAsync(
+            BitmapPixelFormat::Rgba8,
+            BitmapAlphaMode::Straight,
+            &transform,
+            ExifOrientationMode::IgnoreExifOrientation,
+            ColorManagementMode::DoNotColorManage,
+        )?
+        .join()?
+        .DetachPixelData()?;
+    Ok(pixels.to_vec())
+}
+
+/// The pack uploaded to the GPU; the pixels are not kept in RAM.
+pub struct Icons {
+    texture: TextureHandle,
+    cells: HashMap<String, usize>,
+    rows: usize,
+}
+
+impl Icons {
+    pub fn upload(ctx: &Context, pack: Pack) -> Option<Self> {
+        let count = pack.index.ids.len();
+        if count == 0 {
+            return None;
+        }
+        let rows = count.div_ceil(COLUMNS);
+        let width = COLUMNS * CELL;
+        let mut image = ColorImage::filled([width, rows * CELL], Color32::TRANSPARENT);
+        for (cell, pixels) in pack.pixels.as_chunks::<CELL_BYTES>().0.iter().enumerate() {
+            let (left, top) = (cell % COLUMNS * CELL, cell / COLUMNS * CELL);
+            for (at, [r, g, b, a]) in pixels.as_chunks::<4>().0.iter().enumerate() {
+                let (x, y) = (left + at % CELL, top + at / CELL);
+                image.pixels[y * width + x] = Color32::from_rgba_unmultiplied(*r, *g, *b, *a);
+            }
+        }
+        Some(Self {
+            texture: ctx.load_texture("icons", image, TextureOptions::LINEAR),
+            cells: pack
+                .index
+                .ids
+                .into_iter()
+                .enumerate()
+                .map(|(cell, id)| (id, cell))
+                .collect(),
+            rows,
+        })
+    }
+
+    fn uv(&self, id: &str) -> Option<Rect> {
+        let cell = *self.cells.get(id)?;
+        let size = vec2(1.0 / COLUMNS as f32, 1.0 / self.rows as f32);
+        let min = pos2(
+            (cell % COLUMNS) as f32 * size.x,
+            (cell / COLUMNS) as f32 * size.y,
+        );
+        // Half a pixel in, so neighbours do not bleed through the filter.
+        Some(Rect::from_min_size(min, size).shrink2(size * (0.5 / CELL as f32)))
+    }
+
+    /// Returns false when there is no such icon.
+    pub fn paint(&self, painter: &Painter, id: &str, rect: Rect) -> bool {
+        let Some(uv) = self.uv(id) else {
+            return false;
+        };
+        painter.image(self.texture.id(), rect, uv, Color32::WHITE);
+        true
+    }
+
+    /// Paints an icon cut to a convex polygon around `middle`.
+    pub fn paint_polygon(
+        &self,
+        painter: &Painter,
+        id: &str,
+        middle: Pos2,
+        points: &[Pos2],
+    ) -> bool {
+        let Some(uv) = self.uv(id) else {
+            return false;
+        };
+        let radius = points
+            .iter()
+            .map(|point| point.distance(middle))
+            .fold(1.0, f32::max);
+        let at = |point: Pos2| -> Pos2 {
+            let relative: Vec2 = (point - middle) / (2.0 * radius);
+            uv.center() + relative * uv.size()
+        };
+        let mut mesh = Mesh::with_texture(self.texture.id());
+        let vertex = |point: Pos2| eframe::egui::epaint::Vertex {
+            pos: point,
+            uv: at(point),
+            color: Color32::WHITE,
+        };
+        mesh.vertices.push(vertex(middle));
+        mesh.vertices
+            .extend(points.iter().map(|point| vertex(*point)));
+        let count = points.len() as u32;
+        for corner in 0..count {
+            mesh.add_triangle(0, corner + 1, (corner + 1) % count + 1);
+        }
+        painter.add(mesh);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pack_survives_a_restart_and_rejects_another_patch() {
+        let dir = std::env::temp_dir().join(format!("tft-lite-icons-{}", std::process::id()));
+        let pack = Pack {
+            index: Index {
+                version: "1".into(),
+                ids: vec!["a".into(), "b".into()],
+            },
+            pixels: vec![7; 2 * CELL_BYTES],
+        };
+        pack.save(&dir).unwrap();
+        assert_eq!(Pack::load(&dir, "1").unwrap().index.ids, ["a", "b"]);
+        assert!(Pack::load(&dir, "2").is_none());
+        fs::write(dir.join("icons.bin"), [0; 10]).unwrap();
+        assert!(Pack::load(&dir, "1").is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

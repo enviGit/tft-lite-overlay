@@ -6,10 +6,13 @@ compile_error!("tft-lite-overlay supports Windows only");
 
 mod capture;
 mod hotkey;
+mod icons;
+mod lang;
 mod model;
 mod ocr;
 mod sources;
 mod store;
+mod suggest;
 mod ui;
 
 use eframe::egui::{ViewportBuilder, vec2};
@@ -19,7 +22,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_title("TFT Lite Overlay")
-            .with_inner_size(vec2(440.0, 600.0))
+            .with_inner_size(vec2(460.0, 620.0))
             .with_min_inner_size(vec2(380.0, 300.0))
             .with_decorations(false)
             .with_transparent(true)

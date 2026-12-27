@@ -10,7 +10,7 @@ use windows::{
     core::HSTRING,
 };
 
-use crate::{capture::Image, store::NameIndex};
+use crate::{capture::Image, lang::tr, store::NameIndex};
 
 pub struct Word {
     pub text: String,
@@ -33,7 +33,11 @@ impl Ocr {
                 OcrEngine::TryCreateFromLanguage(&english)
             })
             .map_err(|_| {
-                "brak pakietu OCR w Windows (Ustawienia > Czas i język > Język)".to_owned()
+                tr(
+                    "brak pakietu OCR w Windows (Ustawienia > Czas i język > Język)",
+                    "Windows has no OCR language pack (Settings > Time & language > Language)",
+                )
+                .to_owned()
             })?;
         let max_side = OcrEngine::MaxImageDimension().map_err(|e| e.message())?;
         Ok(Self { engine, max_side })

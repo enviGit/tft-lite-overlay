@@ -1,5 +1,5 @@
 {
- "schema": 2,
+ "schema": 3,
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
@@ -8,22 +8,34 @@
   {
    "name": "Riot Data Dragon",
    "url": "https://developer.riotgames.com/docs/tft",
-   "used_for": "nazwy"
+   "used_for": {
+    "pl": "nazwy, ikony",
+    "en": "names, icons"
+   }
   },
   {
    "name": "TFTAcademy",
    "url": "https://tftacademy.com/tierlist/augments",
-   "used_for": "augmenty i kompozycje (pobierane)"
+   "used_for": {
+    "pl": "augmenty, kompozycje, karuzela",
+    "en": "augments, comps, carousel"
+   }
   },
   {
    "name": "MetaTFT",
    "url": "https://www.metatft.com/augments",
-   "used_for": "augmenty (pobierane)"
+   "used_for": {
+    "pl": "augmenty, statystyki Ranked i Double Up",
+    "en": "augments, Ranked and Double Up stats"
+   }
   },
   {
    "name": "BunnyMuffins",
    "url": "https://bunnymuffins.lol/meta/",
-   "used_for": "kompozycje i tempo"
+   "used_for": {
+    "pl": "wbudowane kompozycje i tempo",
+    "en": "built-in comps and tempo"
+   }
   }
  ],
  "augments": [
@@ -3053,9 +3065,16 @@
     }
    ],
    "notes": [
-    "Odblokowanie Evelynn: 3 różne jednostki K/DA lub Renegade na planszy.",
-    "Roll na Qiyanę i Gragasa na 6 poziomie, każdą Evelynn trzymaj."
-   ]
+    {
+     "pl": "Odblokowanie Evelynn: 3 różne jednostki K/DA lub Renegade na planszy.",
+     "en": "Evelynn unlock: field 3 different K/DA or Renegade units."
+    },
+    {
+     "pl": "Roll na Qiyanę i Gragasa na 6 poziomie, każdą Evelynn trzymaj.",
+     "en": "Roll for Qiyana and Gragas at level 6, hold every Evelynn."
+    }
+   ],
+   "carry": "Qiyana"
   },
   {
    "name": "Jazz Kayle",
@@ -3137,10 +3156,20 @@
     }
    ],
    "notes": [
-    "Odblokowanie Kayle: 4 różne jednostki Pentakill lub Swiftstriker.",
-    "Smeech: 9 aktywnych nieunikalnych traitów na 9 poziomie.",
-    "Itemy trzymają wcześniej: Gnar, Yunara, Karthus."
-   ]
+    {
+     "pl": "Odblokowanie Kayle: 4 różne jednostki Pentakill lub Swiftstriker.",
+     "en": "Kayle unlock: 4 different Pentakill or Swiftstriker units."
+    },
+    {
+     "pl": "Smeech: 9 aktywnych nieunikalnych traitów na 9 poziomie.",
+     "en": "Smeech: 9 active non-unique traits at level 9."
+    },
+    {
+     "pl": "Itemy trzymają wcześniej: Gnar, Yunara, Karthus.",
+     "en": "Early item holders: Gnar, Yunara, Karthus."
+    }
+   ],
+   "carry": "Kayle"
   },
   {
    "name": "Bodyguard Reroll",
@@ -3221,9 +3250,16 @@
     }
    ],
    "notes": [
-    "Seraphine potrzebuje czterech jednostek 3-gwiazdkowych, czwartą najłatwiej zrobić z Kennena.",
-    "Nie leveluj dalej, dopóki Jax nie ma 3 gwiazdek."
-   ]
+    {
+     "pl": "Seraphine potrzebuje czterech jednostek 3-gwiazdkowych, czwartą najłatwiej zrobić z Kennena.",
+     "en": "Seraphine needs four 3-star units; Kennen is the easiest fourth."
+    },
+    {
+     "pl": "Nie leveluj dalej, dopóki Jax nie ma 3 gwiazdek.",
+     "en": "Do not level further until Jax is 3-star."
+    }
+   ],
+   "carry": "Seraphine"
   },
   {
    "name": "Trickshot Vayne",
@@ -3305,10 +3341,20 @@
     }
    ],
    "notes": [
-    "Odblokowanie Vayne: 5 różnych poziomów gwiazdek jednostek Rock lub Trickshot.",
-    "Zac: 5 różnych jednostek Beach Pop lub Juggernaut.",
-    "Pyke: 85+ golda na koniec walki od 7 poziomu. Przy utknięciu na 8 rozważ wariant z Gravesem."
-   ]
+    {
+     "pl": "Odblokowanie Vayne: 5 różnych poziomów gwiazdek jednostek Rock lub Trickshot.",
+     "en": "Vayne unlock: 5 unique star levels of Rock or Trickshot units."
+    },
+    {
+     "pl": "Zac: 5 różnych jednostek Beach Pop lub Juggernaut.",
+     "en": "Zac: 5 different Beach Pop or Juggernaut units."
+    },
+    {
+     "pl": "Pyke: 85+ golda na koniec walki od 7 poziomu. Przy utknięciu na 8 rozważ wariant z Gravesem.",
+     "en": "Pyke: end a combat with 85+ gold from level 7. Stuck on 8: consider the Graves version."
+    }
+   ],
+   "carry": "Vayne"
   },
   {
    "name": "Kai'Sa Draven Reroll",
@@ -3384,18 +3430,31 @@
     }
    ],
    "notes": [
-    "Linia warunkowa: Illbeats Emblem albo Titanic Hydra na Kai'Sie.",
-    "Na 7: 4 Juggernaut + 3 Trickshot. Na 8: 4 Trickshot."
-   ]
+    {
+     "pl": "Linia warunkowa: Illbeats Emblem albo Titanic Hydra na Kai'Sie.",
+     "en": "Conditional line: Illbeats Emblem or Titanic Hydra on Kai'Sa."
+    },
+    {
+     "pl": "Na 7: 4 Juggernaut + 3 Trickshot. Na 8: 4 Trickshot.",
+     "en": "At 7: 4 Juggernaut + 3 Trickshot. At 8: 4 Trickshot."
+    }
+   ],
+   "carry": "Kai'Sa"
   }
  ],
  "tempo": [
   {
    "id": "reroll2",
-   "name": "Reroll 2-kosztowych",
+   "name": {
+    "pl": "Reroll 2-kosztowych",
+    "en": "2-cost reroll"
+   },
    "lines": [
     {
-     "name": "Seria porażek",
+     "name": {
+      "pl": "Seria porażek",
+      "en": "Lose streak"
+     },
      "steps": [
       {
        "round": "2-3",
@@ -3424,7 +3483,9 @@
      ]
     },
     {
-     "name": "Standard",
+     "name": {
+      "en": "Standard"
+     },
      "steps": [
       {
        "round": "2-1",
@@ -3454,21 +3515,39 @@
     }
    ],
    "roll": [
-    "3-2: wejdź na 6 i roll do ustabilizowania planszy.",
-    "Potem slowroll na 6 po trzygwiazdkowe jednostki.",
-    "7 poziom około 4-5, dopiero po trafieniu 3 gwiazdek. 8 poziom od 5-2."
+    {
+     "pl": "3-2: wejdź na 6 i roll do ustabilizowania planszy.",
+     "en": "3-2: go to 6 and roll until the board is stable."
+    },
+    {
+     "pl": "Potem slowroll na 6 po trzygwiazdkowe jednostki.",
+     "en": "Then slow roll at 6 for 3-stars."
+    },
+    {
+     "pl": "7 poziom około 4-5, dopiero po trafieniu 3 gwiazdek. 8 poziom od 5-2.",
+     "en": "Level 7 around 4-5, only after the 3-stars. Level 8 from 5-2."
+    }
    ],
    "reset": [
-    "Na 2-5 słaba plansza: nie leveluj, zbieraj ekonomię (20 g)."
+    {
+     "pl": "Na 2-5 słaba plansza: nie leveluj, zbieraj ekonomię (20 g).",
+     "en": "Weak board on 2-5: do not level, build economy (20 g)."
+    }
    ],
    "source": "https://bunnymuffins.lol/meta/"
   },
   {
    "id": "reroll3",
-   "name": "Reroll 3-kosztowych",
+   "name": {
+    "pl": "Reroll 3-kosztowych",
+    "en": "3-cost reroll"
+   },
    "lines": [
     {
-     "name": "Seria porażek",
+     "name": {
+      "pl": "Seria porażek",
+      "en": "Lose streak"
+     },
      "steps": [
       {
        "round": "2-3",
@@ -3497,7 +3576,9 @@
      ]
     },
     {
-     "name": "Standard",
+     "name": {
+      "en": "Standard"
+     },
      "steps": [
       {
        "round": "2-1",
@@ -3527,20 +3608,34 @@
     }
    ],
    "roll": [
-    "3-5: 7 poziom, jeśli masz augment ekonomiczny.",
-    "4-1: 7 poziom i roll po carry na 2 gwiazdki, potem slowroll."
+    {
+     "pl": "3-5: 7 poziom, jeśli masz augment ekonomiczny.",
+     "en": "3-5: level 7 if you have an economy augment."
+    },
+    {
+     "pl": "4-1: 7 poziom i roll po carry na 2 gwiazdki, potem slowroll.",
+     "en": "4-1: level 7, roll for a 2-star carry, then slow roll."
+    }
    ],
    "reset": [
-    "Brak warunku na 3-2: zagraj standardową linię z Vayne."
+    {
+     "pl": "Brak warunku na 3-2: zagraj standardową linię z Vayne.",
+     "en": "No condition by 3-2: play the standard Vayne line."
+    }
    ],
    "source": "https://bunnymuffins.lol/meta/"
   },
   {
    "id": "fast",
-   "name": "Fast 8/9",
+   "name": {
+    "en": "Fast 8/9"
+   },
    "lines": [
     {
-     "name": "Seria zwycięstw",
+     "name": {
+      "pl": "Seria zwycięstw",
+      "en": "Win streak"
+     },
      "steps": [
       {
        "round": "2-1",
@@ -3569,7 +3664,10 @@
      ]
     },
     {
-     "name": "Seria porażek",
+     "name": {
+      "pl": "Seria porażek",
+      "en": "Lose streak"
+     },
      "steps": [
       {
        "round": "2-3",
@@ -3599,11 +3697,20 @@
     }
    ],
    "roll": [
-    "8 poziom (4-1 / 4-2): roll po carry na 2 gwiazdki i frontline.",
-    "Potem zbieraj na 9 poziom."
+    {
+     "pl": "8 poziom (4-1 / 4-2): roll po carry na 2 gwiazdki i frontline.",
+     "en": "Level 8 (4-1 / 4-2): roll for a 2-star carry and front line."
+    },
+    {
+     "pl": "Potem zbieraj na 9 poziom.",
+     "en": "Then save for level 9."
+    }
    ],
    "reset": [
-    "Słabe tempo na 3 etapie: 7 poziom wcześniej, żeby odblokować carry."
+    {
+     "pl": "Słabe tempo na 3 etapie: 7 poziom wcześniej, żeby odblokować carry.",
+     "en": "Low tempo on stage 3: level 7 earlier to unlock the carry."
+    }
    ],
    "source": "https://bunnymuffins.lol/meta/"
   }
@@ -3611,303 +3718,497 @@
  "items": [
   {
    "id": "DA_AdaptiveHelm",
-   "name": "Adaptive Helm"
+   "name": "Adaptive Helm",
+   "name_pl": "Specjalistyczny Hełm",
+   "recipe": [
+    "DA_Component_TearOfTheGoddess",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_Artifact_AegisOfDawn",
-   "name": "Aegis of Dawn"
+   "name": "Aegis of Dawn",
+   "name_pl": "Egida Świtu"
   },
   {
    "id": "DA_Artifact_AegisOfDusk",
-   "name": "Aegis of Dusk"
+   "name": "Aegis of Dusk",
+   "name_pl": "Egida Zmierzchu"
   },
   {
    "id": "DA_Arcanist19_Emblem",
-   "name": "Arcanist Emblem"
+   "name": "Arcanist Emblem",
+   "name_pl": "Emblemat Adepta Arkanów",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_ArchangelsStaff",
-   "name": "Archangel's Staff"
+   "name": "Archangel's Staff",
+   "name_pl": "Kostur Archanioła",
+   "recipe": [
+    "DA_Component_NeedlesslyLargeRod",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_Component_BFSword",
-   "name": "B.F. Sword"
+   "name": "B.F. Sword",
+   "name_pl": "K.W. Miecz"
   },
   {
    "id": "DA_Bard19_UniqueItem",
-   "name": "Bard's Horn of the Traveler"
+   "name": "Bard's Horn of the Traveler",
+   "name_pl": "Róg Podróżnika Barda"
   },
   {
    "id": "DA_Oceansong19_Emblem",
-   "name": "Beach Pop Emblem"
+   "name": "Beach Pop Emblem",
+   "name_pl": "Emblemat Plażowego Popu",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_Artifact_BlightingJewel",
-   "name": "Blighting Jewel"
+   "name": "Blighting Jewel",
+   "name_pl": "Klejnot Rozpadu"
   },
   {
    "id": "DA_Bloodthirster",
-   "name": "Bloodthirster"
+   "name": "Bloodthirster",
+   "name_pl": "Krwiopijec",
+   "recipe": [
+    "DA_Component_BFSword",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_BlueBuff",
-   "name": "Blue Buff"
+   "name": "Blue Buff",
+   "name_pl": "Niebieskie Wzmocnienie",
+   "recipe": [
+    "DA_Component_TearOfTheGoddess",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_Bodyguard19_Emblem",
-   "name": "Bodyguard Emblem"
+   "name": "Bodyguard Emblem",
+   "name_pl": "Emblemat Ochroniarza",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_ChainVest"
+   ]
   },
   {
    "id": "DA_BrambleVest",
-   "name": "Bramble Vest"
+   "name": "Bramble Vest",
+   "name_pl": "Kamizelka Cierniowa",
+   "recipe": [
+    "DA_Component_ChainVest",
+    "DA_Component_ChainVest"
+   ]
   },
   {
    "id": "DA_Artifact_CappaJuice",
-   "name": "Cappa Juice"
+   "name": "Cappa Juice",
+   "name_pl": "Sok Cappa"
   },
   {
    "id": "DA_Component_ChainVest",
-   "name": "Chain Vest"
+   "name": "Chain Vest",
+   "name_pl": "Kamizelka Kolcza"
   },
   {
    "id": "DA_ChaliceOfPower",
-   "name": "Chalice of Power"
+   "name": "Chalice of Power",
+   "name_pl": "Puchar Potęgi"
   },
   {
    "id": "DA_Consumable_ChampionDuplicator",
-   "name": "Champion Duplicator"
+   "name": "Champion Duplicator",
+   "name_pl": "Powielacz Bohaterów"
   },
   {
    "id": "DA_Choreographer19_Emblem",
-   "name": "Choreographer Emblem"
+   "name": "Choreographer Emblem",
+   "name_pl": "Emblemat Choreografa"
   },
   {
    "id": "DA_Virtuosos19_Emblem",
-   "name": "Classical Emblem"
+   "name": "Classical Emblem",
+   "name_pl": "Emblemat Klasycznego",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_RecurveBow"
+   ]
   },
   {
    "id": "DA_Crownguard",
-   "name": "Crownguard"
+   "name": "Crownguard",
+   "name_pl": "Obrońca Korony",
+   "recipe": [
+    "DA_Component_NeedlesslyLargeRod",
+    "DA_Component_ChainVest"
+   ]
   },
   {
    "id": "DA_Artifact_Dawncore",
-   "name": "Dawncore"
+   "name": "Dawncore",
+   "name_pl": "Rdzeń Świtu"
   },
   {
    "id": "DA_Artifact_DeathsDefiance",
-   "name": "Death's Defiance"
+   "name": "Death's Defiance",
+   "name_pl": "Zaprzeczenie Śmierci"
   },
   {
    "id": "DA_Deathblade",
-   "name": "Deathblade"
+   "name": "Deathblade",
+   "name_pl": "Ostrze Śmierci",
+   "recipe": [
+    "DA_Component_BFSword",
+    "DA_Component_BFSword"
+   ]
   },
   {
    "id": "DA_DragonsClaw",
-   "name": "Dragon's Claw"
+   "name": "Dragon's Claw",
+   "name_pl": "Smoczy Szpon",
+   "recipe": [
+    "DA_Component_NegatronCloak",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_EdgeOfNight",
-   "name": "Edge of Night"
+   "name": "Edge of Night",
+   "name_pl": "Ostrze Nocy",
+   "recipe": [
+    "DA_Component_BFSword",
+    "DA_Component_ChainVest"
+   ]
   },
   {
    "id": "DA_IonicSpark19_GreaterEncore",
-   "name": "Encore"
+   "name": "Encore",
+   "name_pl": "Bis"
   },
   {
    "id": "DA_IonicSpark19_SmallASConsumable",
-   "name": "Energetic Charm"
+   "name": "Energetic Charm",
+   "name_pl": "Energiczny Urok"
   },
   {
    "id": "DA_Artifact_EternalPact",
-   "name": "Eternal Pact"
+   "name": "Eternal Pact",
+   "name_pl": "Wieczny Pakt"
   },
   {
    "id": "DA_Evenshroud",
-   "name": "Evenshroud"
+   "name": "Evenshroud",
+   "name_pl": "Zasłona Równości",
+   "recipe": [
+    "DA_Component_NegatronCloak",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_IonicSpark19_SmallADConsumable",
-   "name": "Fearless Charm"
+   "name": "Fearless Charm",
+   "name_pl": "Nieustraszony Urok"
   },
   {
    "id": "DA_Artifact_Fishbones",
-   "name": "Fishbones"
+   "name": "Fishbones",
+   "name_pl": "Rybeńka"
   },
   {
    "id": "DA_Artifact_NavoriFlickerblade",
-   "name": "Flickerblades"
+   "name": "Flickerblades",
+   "name_pl": "Migoczące Ostrze"
   },
   {
    "id": "DA_Artifact_ForbiddenIdol",
-   "name": "Forbidden Idol"
+   "name": "Forbidden Idol",
+   "name_pl": "Bluźnierczy Bożek"
   },
   {
    "id": "DA_Frontman19_Emblem",
-   "name": "Frontman Emblem"
+   "name": "Frontman Emblem",
+   "name_pl": "Emblemat Frontmana",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_Component_FryingPan",
-   "name": "Frying Pan"
+   "name": "Frying Pan",
+   "name_pl": "Patelnia"
   },
   {
    "id": "DA_Artifact_GamblersBlade",
-   "name": "Gambler's Blade"
+   "name": "Gambler's Blade",
+   "name_pl": "Ostrze Hazardzisty"
   },
   {
    "id": "DA_GargoyleStoneplate",
-   "name": "Gargoyle Stoneplate"
+   "name": "Gargoyle Stoneplate",
+   "name_pl": "Kamienna Płyta Gargulca",
+   "recipe": [
+    "DA_Component_ChainVest",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_GiantSlayer",
-   "name": "Giant Slayer"
+   "name": "Giant Slayer",
+   "name_pl": "Pogromca Olbrzymów",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_BFSword"
+   ]
   },
   {
    "id": "DA_Component_GiantsBelt",
-   "name": "Giant's Belt"
+   "name": "Giant's Belt",
+   "name_pl": "Pas Giganta"
   },
   {
    "id": "DA_Artifact_GoldCollector",
-   "name": "Gold Collector"
+   "name": "Gold Collector",
+   "name_pl": "Kolekcjoner Złota"
   },
   {
    "id": "DA_Consumable_GoldenItemRemover",
-   "name": "Golden Item Remover"
+   "name": "Golden Item Remover",
+   "name_pl": "Złoty Usuwacz Przedmiotów"
   },
   {
    "id": "DA_GuinsoosRageblade",
-   "name": "Guinsoo's Rageblade"
+   "name": "Guinsoo's Rageblade",
+   "name_pl": "Ostrze Gniewu Guinsoo",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_HandOfJustice",
-   "name": "Hand Of Justice"
+   "name": "Hand Of Justice",
+   "name_pl": "Ręka Sprawiedliwości",
+   "recipe": [
+    "DA_Component_TearOfTheGoddess",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_Heartsteel19_Emblem",
-   "name": "Heartsteel Emblem"
+   "name": "Heartsteel Emblem",
+   "name_pl": "Emblemat Heartsteel",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_ChainVest"
+   ]
   },
   {
    "id": "DA_Heartsteel19_PrismaticQuestItem",
-   "name": "Heartsteel Prismatic Quest"
+   "name": "Heartsteel Prismatic Quest",
+   "name_pl": "Zadanie pryzmatyczne HEARTSTEEL"
   },
   {
    "id": "DA_Artifact_HellfireHatchet",
-   "name": "Hellfire Hatchet"
+   "name": "Hellfire Hatchet",
+   "name_pl": "Piekielny Toporek"
   },
   {
    "id": "DA_HextechGunblade",
-   "name": "Hextech Gunblade"
+   "name": "Hextech Gunblade",
+   "name_pl": "Miecz-Pistolet Hextech",
+   "recipe": [
+    "DA_Component_BFSword",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_Hitmaker19_Emblem",
-   "name": "Hitmaker Emblem"
+   "name": "Hitmaker Emblem",
+   "name_pl": "Emblemat Hitmakera",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_BFSword"
+   ]
   },
   {
    "id": "DA_Artifact_HorizonFocus",
-   "name": "Horizon Focus"
+   "name": "Horizon Focus",
+   "name_pl": "Skupienie Horyzontalne"
   },
   {
    "id": "DA_Artifact_Hullcrusher",
-   "name": "Hullcrusher"
+   "name": "Hullcrusher",
+   "name_pl": "Kadłubołamacz"
   },
   {
    "id": "DA_IllBeats19_Emblem",
-   "name": "IllBeats Emblem"
+   "name": "IllBeats Emblem",
+   "name_pl": "Emblemat IllBeats",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_InfinityEdge",
-   "name": "Infinity Edge"
+   "name": "Infinity Edge",
+   "name_pl": "Ostrze Nieskończoności",
+   "recipe": [
+    "DA_Component_BFSword",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_Artifact_InfinityForce",
-   "name": "Infinity Force"
+   "name": "Infinity Force",
+   "name_pl": "Moc Nieskończoności"
   },
   {
    "id": "DA_IonicSpark",
-   "name": "Ionic Spark"
+   "name": "Ionic Spark",
+   "recipe": [
+    "DA_Component_NeedlesslyLargeRod",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_IonicSpark19_Emblem",
-   "name": "Ionic Spark Emblem"
+   "name": "Ionic Spark Emblem",
+   "name_pl": "Emblemat Ionic Spark",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_IonicSpark19_PrismaticQuestItem",
-   "name": "Ionic Spark Prismatic Quest"
+   "name": "Ionic Spark Prismatic Quest",
+   "name_pl": "Zadanie pryzmatyczne Ionic Spark"
   },
   {
    "id": "DA_Consumable_ItemRemover",
-   "name": "Item Remover"
+   "name": "Item Remover",
+   "name_pl": "Usuwacz przedmiotów"
   },
   {
    "id": "DA_Jazz19_Emblem",
-   "name": "Jazz Emblem"
+   "name": "Jazz Emblem",
+   "name_pl": "Emblemat Jazzu"
   },
   {
    "id": "DA_JeweledGauntlet",
-   "name": "Jeweled Gauntlet"
+   "name": "Jeweled Gauntlet",
+   "name_pl": "Brylantowa Rękawica",
+   "recipe": [
+    "DA_Component_SparringGloves",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_IonicSpark19_SmallHPConsumable",
-   "name": "Joyous Charm"
+   "name": "Joyous Charm",
+   "name_pl": "Radosny Urok"
   },
   {
    "id": "DA_Juggernaut19_Emblem",
-   "name": "Juggernaut Emblem"
+   "name": "Juggernaut Emblem",
+   "name_pl": "Emblemat Molocha"
   },
   {
    "id": "DA_KDA19_Emblem",
-   "name": "K/DA Emblem"
+   "name": "K/DA Emblem",
+   "name_pl": "Emblemat K/DA",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_KDA19_PrismaticQuestItem",
-   "name": "KDA Prismatic Quest"
+   "name": "KDA Prismatic Quest",
+   "name_pl": "Zadanie pryzmatyczne K/DA"
   },
   {
    "id": "DA_KrakensFury",
-   "name": "Kraken's Fury"
+   "name": "Kraken's Fury",
+   "name_pl": "Furia Krakena",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_IonicSpark19_LargeAPConsumable",
-   "name": "Large Hex Mix"
+   "name": "Large Hex Mix",
+   "name_pl": "Duży Heks-Miks"
   },
   {
    "id": "DA_IonicSpark19_LargeCritConsumable",
-   "name": "Large Purritos Bag"
+   "name": "Large Purritos Bag",
+   "name_pl": "Duża Torba Sm(i)a(u)czków"
   },
   {
    "id": "DA_IonicSpark19_LargeHPConsumable",
-   "name": "Large SHREDDED Celery"
+   "name": "Large SHREDDED Celery",
+   "name_pl": "Duży POSIEKANY Seler"
   },
   {
    "id": "DA_IonicSpark19_LargeASConsumable",
-   "name": "Large Shark Chips"
+   "name": "Large Shark Chips",
+   "name_pl": "Duże Czipsy z Rekina"
   },
   {
    "id": "DA_LastWhisper",
-   "name": "Last Whisper"
+   "name": "Last Whisper",
+   "name_pl": "Ostatni Szept",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_Consumable_LesserChampionDuplicator",
-   "name": "Lesser Champion Duplicator"
+   "name": "Lesser Champion Duplicator",
+   "name_pl": "Mniejszy Powielacz Bohaterów"
   },
   {
    "id": "DA_Artifact_LichBane",
-   "name": "Lich Bane"
+   "name": "Lich Bane",
+   "name_pl": "Zmora Licza"
   },
   {
    "id": "DA_Artifact_LightshieldCrest",
-   "name": "Lightshield Crest"
+   "name": "Lightshield Crest",
+   "name_pl": "Herb Dynastii Promiennej Tarczy"
   },
   {
    "id": "DA_IonicSpark19_SmallCritConsumable",
-   "name": "Lucky Charm"
+   "name": "Lucky Charm",
+   "name_pl": "Szczęśliwy Urok"
   },
   {
    "id": "DA_LuckyItemChest",
-   "name": "Lucky Item Chest"
+   "name": "Lucky Item Chest",
+   "name_pl": "Szczęśliwa Skrzynia Przedmiotów"
   },
   {
    "id": "DA_Artifact_LudensTempest",
-   "name": "Luden's Tempest"
+   "name": "Luden's Tempest",
+   "name_pl": "Nawałnica Luden"
   },
   {
    "id": "DA_Artifact_Manazane",
@@ -3915,379 +4216,572 @@
   },
   {
    "id": "DA_MasterworkUpgrade",
-   "name": "Masterwork Upgrade"
+   "name": "Masterwork Upgrade",
+   "name_pl": "Mistrzowskie Ulepszenie"
   },
   {
    "id": "DA_Artifact_Mittens",
-   "name": "Mittens"
+   "name": "Mittens",
+   "name_pl": "Rękawiczki"
   },
   {
    "id": "DA_Artifact_MogulsMail",
-   "name": "Mogul's Mail"
+   "name": "Mogul's Mail",
+   "name_pl": "Zbroja Magnata"
   },
   {
    "id": "DA_Morellonomicon",
-   "name": "Morellonomicon"
+   "name": "Morellonomicon",
+   "recipe": [
+    "DA_Component_GiantsBelt",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_NashorsTooth",
-   "name": "Nashor's Tooth"
+   "name": "Nashor's Tooth",
+   "name_pl": "Ząb Nashora",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_Component_NeedlesslyLargeRod",
-   "name": "Needlessly Large Rod"
+   "name": "Needlessly Large Rod",
+   "name_pl": "Absurdalnie Wielka Różdżka"
   },
   {
    "id": "DA_Component_NegatronCloak",
-   "name": "Negatron Cloak"
+   "name": "Negatron Cloak",
+   "name_pl": "Płaszcz Negacji"
   },
   {
    "id": "DA_IonicSpark19_SmallAPConsumable",
-   "name": "Passion Charm"
+   "name": "Passion Charm",
+   "name_pl": "Urok Namiętności"
   },
   {
    "id": "DA_Pentakill19_Emblem",
-   "name": "Pentakill Emblem"
+   "name": "Pentakill Emblem",
+   "name_pl": "Emblemat Pentakill",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_BFSword"
+   ]
   },
   {
    "id": "DA_Pentakill19_PrismaticQuestItem",
-   "name": "Pentakill Prismatic Quest"
+   "name": "Pentakill Prismatic Quest",
+   "name_pl": "Zadanie pryzmatyczne Pentakill"
   },
   {
    "id": "TFT_Emblem_CHANGEME",
-   "name": "Prodigy Emblem"
+   "name": "Prodigy Emblem",
+   "name_pl": "Emblemat Geniusza",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_ProtectorsVow",
-   "name": "Protector's Vow"
+   "name": "Protector's Vow",
+   "name_pl": "Ślubowanie Protektora",
+   "recipe": [
+    "DA_Component_ChainVest",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_Quicksilver",
-   "name": "Quicksilver"
+   "name": "Quicksilver",
+   "name_pl": "Żywe Srebro",
+   "recipe": [
+    "DA_Component_NegatronCloak",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_RabadonsDeathcap",
-   "name": "Rabadon's Deathcap"
+   "name": "Rabadon's Deathcap",
+   "name_pl": "Zabójczy Kapelusz Rabadona",
+   "recipe": [
+    "DA_Component_NeedlesslyLargeRod",
+    "DA_Component_NeedlesslyLargeRod"
+   ]
   },
   {
    "id": "DA_AdaptiveHelm_Radiant",
-   "name": "Radiant Adaptive Helm"
+   "name": "Radiant Adaptive Helm",
+   "name_pl": "Świetlisty Specjalistyczny Hełm"
   },
   {
    "id": "DA_ArchangelsStaffRadiant",
-   "name": "Radiant Archangel's Staff"
+   "name": "Radiant Archangel's Staff",
+   "name_pl": "Świetlisty Kostur Archanioła"
   },
   {
    "id": "DA_BloodthirsterRadiant",
-   "name": "Radiant Bloodthirster"
+   "name": "Radiant Bloodthirster",
+   "name_pl": "Świetlisty Krwiopijec"
   },
   {
    "id": "DA_BlueBuffRadiant",
-   "name": "Radiant Blue Buff"
+   "name": "Radiant Blue Buff",
+   "name_pl": "Świetliste Niebieskie Wzmocnienie"
   },
   {
    "id": "DA_BrambleVestRadiant",
-   "name": "Radiant Bramble Vest"
+   "name": "Radiant Bramble Vest",
+   "name_pl": "Świetlista Kamizelka Cierniowa"
   },
   {
    "id": "DA_CrownguardRadiant",
-   "name": "Radiant Crownguard"
+   "name": "Radiant Crownguard",
+   "name_pl": "Świetlisty Obrońca Korony"
   },
   {
    "id": "DA_DeathbladeRadiant",
-   "name": "Radiant Deathblade"
+   "name": "Radiant Deathblade",
+   "name_pl": "Świetliste Ostrze Śmierci"
   },
   {
    "id": "DA_DragonsClawRadiant",
-   "name": "Radiant Dragon's Claw"
+   "name": "Radiant Dragon's Claw",
+   "name_pl": "Świetlisty Smoczy Szpon"
   },
   {
    "id": "DA_EdgeOfNightRadiant",
-   "name": "Radiant Edge of Night"
+   "name": "Radiant Edge of Night",
+   "name_pl": "Świetliste Ostrze Nocy"
   },
   {
    "id": "DA_EvenshroudRadiant",
-   "name": "Radiant Evenshroud"
+   "name": "Radiant Evenshroud",
+   "name_pl": "Świetlista Zasłona Równości"
   },
   {
    "id": "DA_GargoyleStoneplate_Radiant",
-   "name": "Radiant Gargoyle Stoneplate"
+   "name": "Radiant Gargoyle Stoneplate",
+   "name_pl": "Świetlista Kamienna Płyta Gargulca"
   },
   {
    "id": "DA_GiantSlayer_Radiant",
-   "name": "Radiant Giant Slayer"
+   "name": "Radiant Giant Slayer",
+   "name_pl": "Świetlisty Pogromca Olbrzymów"
   },
   {
    "id": "DA_GuinsoosRagebladeRadiant",
-   "name": "Radiant Guinsoo's Rageblade"
+   "name": "Radiant Guinsoo's Rageblade",
+   "name_pl": "Świetliste Ostrze Gniewu Guinsoo"
   },
   {
    "id": "DA_HandOfJusticeRadiant",
-   "name": "Radiant Hand of Justice"
+   "name": "Radiant Hand of Justice",
+   "name_pl": "Świetlista Ręka Sprawiedliwości"
   },
   {
    "id": "DA_HextechGunbladeRadiant",
-   "name": "Radiant Hextech Gunblade"
+   "name": "Radiant Hextech Gunblade",
+   "name_pl": "Świetlisty Miecz-Pistolet Hextech"
   },
   {
    "id": "DA_InfinityEdgeRadiant",
-   "name": "Radiant Infinity Edge"
+   "name": "Radiant Infinity Edge",
+   "name_pl": "Świetliste Ostrze Nieskończoności"
   },
   {
    "id": "DA_IonicSparkRadiant",
-   "name": "Radiant Ionic Spark"
+   "name": "Radiant Ionic Spark",
+   "name_pl": "Świetlista Ionic Spark"
   },
   {
    "id": "DA_JeweledGauntletRadiant",
-   "name": "Radiant Jeweled Gauntlet"
+   "name": "Radiant Jeweled Gauntlet",
+   "name_pl": "Świetlista Brylantowa Rękawica"
   },
   {
    "id": "DA_KrakensFury_Radiant",
-   "name": "Radiant Kraken's Fury"
+   "name": "Radiant Kraken's Fury",
+   "name_pl": "Świetlista Furia Krakena"
   },
   {
    "id": "DA_LastWhisperRadiant",
-   "name": "Radiant Last Whisper"
+   "name": "Radiant Last Whisper",
+   "name_pl": "Świetlisty Ostatni Szept"
   },
   {
    "id": "DA_RadiantLuckyItemChest",
-   "name": "Radiant Lucky Item Chest"
+   "name": "Radiant Lucky Item Chest",
+   "name_pl": "Świetlista Szczęśliwa Skrzynia Przedmiotów"
   },
   {
    "id": "DA_MorellonomiconRadiant",
-   "name": "Radiant Morellonomicon"
+   "name": "Radiant Morellonomicon",
+   "name_pl": "Świetlisty Morellonomicon"
   },
   {
    "id": "DA_NashorsToothRadiant",
-   "name": "Radiant Nashor's Tooth"
+   "name": "Radiant Nashor's Tooth",
+   "name_pl": "Świetlisty Ząb Nashora"
   },
   {
    "id": "DA_ProtectorsVowRadiant",
-   "name": "Radiant Protector's Vow"
+   "name": "Radiant Protector's Vow",
+   "name_pl": "Świetliste Ślubowanie Protektora"
   },
   {
    "id": "DA_QuicksilverRadiant",
-   "name": "Radiant Quicksilver"
+   "name": "Radiant Quicksilver",
+   "name_pl": "Świetliste Żywe Srebro"
   },
   {
    "id": "DA_RabadonsDeathcap_Radiant",
-   "name": "Radiant Rabadon's Deathcap"
+   "name": "Radiant Rabadon's Deathcap",
+   "name_pl": "Świetlisty Zabójczy Kapelusz Rabadona"
   },
   {
    "id": "DA_RedBuffRadiant",
-   "name": "Radiant Red Buff"
+   "name": "Radiant Red Buff",
+   "name_pl": "Świetliste Czerwone Wzmocnienie"
   },
   {
    "id": "DA_SpearOfShojinRadiant",
-   "name": "Radiant Spear of Shojin"
+   "name": "Radiant Spear of Shojin",
+   "name_pl": "Świetlista Włócznia Shojin"
   },
   {
    "id": "DA_SpiritVisage_Radiant",
-   "name": "Radiant Spirit Visage"
+   "name": "Radiant Spirit Visage",
+   "name_pl": "Świetliste Oblicze Ducha"
   },
   {
    "id": "DA_SteadfastHeartRadiant",
-   "name": "Radiant Steadfast Heart"
+   "name": "Radiant Steadfast Heart",
+   "name_pl": "Świetliste Niezłomne Serce"
   },
   {
    "id": "DA_SteraksGageRadiant",
-   "name": "Radiant Sterak's Gage"
+   "name": "Radiant Sterak's Gage",
+   "name_pl": "Świetlista Gruboskórność Steraka"
   },
   {
    "id": "DA_StrikersFlailRadiant",
-   "name": "Radiant Striker's Flail"
+   "name": "Radiant Striker's Flail",
+   "name_pl": "Świetlisty Korbacz Napastnika"
   },
   {
    "id": "DA_SunfireCape_Radiant",
-   "name": "Radiant Sunfire Cape"
+   "name": "Radiant Sunfire Cape",
+   "name_pl": "Świetlista Słoneczna Peleryna"
   },
   {
    "id": "DA_ThiefsGlovesRadiant",
-   "name": "Radiant Thief's Gloves"
+   "name": "Radiant Thief's Gloves",
+   "name_pl": "Świetliste Rękawice Złodzieja"
   },
   {
    "id": "DA_TitansResolve_Radiant",
-   "name": "Radiant Titan's Resolve"
+   "name": "Radiant Titan's Resolve",
+   "name_pl": "Świetlista Determinacja Kolosa"
   },
   {
    "id": "DA_VoidStaffRadiant",
-   "name": "Radiant Void Staff"
+   "name": "Radiant Void Staff",
+   "name_pl": "Świetlisty Kostur Pustki"
   },
   {
    "id": "DA_WarmogsArmorRadiant",
-   "name": "Radiant Warmog's Armor"
+   "name": "Radiant Warmog's Armor",
+   "name_pl": "Świetlista Plemienna Zbroja"
   },
   {
    "id": "DA_RanduinsOmen",
-   "name": "Randuin's Omen"
+   "name": "Randuin's Omen",
+   "name_pl": "Omen Randuina"
   },
   {
    "id": "DA_Artifact_RapidFireCannon",
-   "name": "Rapid Firecannon"
+   "name": "Rapid Firecannon",
+   "name_pl": "Ognista Armata"
   },
   {
    "id": "DA_Component_RecurveBow",
-   "name": "Recurve Bow"
+   "name": "Recurve Bow",
+   "name_pl": "Wygięty Łuk"
   },
   {
    "id": "DA_RedBuff",
-   "name": "Red Buff"
+   "name": "Red Buff",
+   "name_pl": "Czerwone Wzmocnienie",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_RecurveBow"
+   ]
   },
   {
    "id": "DA_Reforger",
-   "name": "Reforger"
+   "name": "Reforger",
+   "name_pl": "Przekuwacz"
   },
   {
    "id": "DA_Renegade19_Emblem",
-   "name": "Renegade Emblem"
+   "name": "Renegade Emblem",
+   "name_pl": "Emblemat Renegata",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_DemonVision19_Emblem",
-   "name": "Rock Emblem"
+   "name": "Rock Emblem",
+   "name_pl": "Emblemat Rocka",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_ScissorSalvager",
-   "name": "Salvager"
+   "name": "Salvager",
+   "name_pl": "Odzyskiwacz"
   },
   {
    "id": "DA_Heavenscale19_HeavenlyPrayer",
-   "name": "Scroll of Heavenly Prayer"
+   "name": "Scroll of Heavenly Prayer",
+   "name_pl": "Zwój Niebiańskiej Modlitwy"
   },
   {
    "id": "DA_Heavenscale19_DangerousItem",
-   "name": "Scroll of The Beast"
+   "name": "Scroll of The Beast",
+   "name_pl": "Zwój Bestii"
   },
   {
    "id": "DA_Artifact_SeekersArmguard",
-   "name": "Seeker's Armguard"
+   "name": "Seeker's Armguard",
+   "name_pl": "Naramiennik Poszukiwacza"
   },
   {
    "id": "DA_Artifact_SilvermereDawn",
-   "name": "Silvermere Dawn"
+   "name": "Silvermere Dawn",
+   "name_pl": "Świt Srebrzystej"
   },
   {
    "id": "DA_Mosher19_Emblem",
-   "name": "Slayer Emblem"
+   "name": "Slayer Emblem",
+   "name_pl": "Emblemat Pogromcy",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_NegatronCloak"
+   ]
   },
   {
    "id": "DA_IonicSpark19_LesserEncore",
-   "name": "Small Encore"
+   "name": "Small Encore",
+   "name_pl": "Mały Bis"
   },
   {
    "id": "DA_Component_SparringGloves",
-   "name": "Sparring Gloves"
+   "name": "Sparring Gloves",
+   "name_pl": "Rękawice Sparingowe"
   },
   {
    "id": "DA_Component_Spatula",
-   "name": "Spatula"
+   "name": "Spatula",
+   "name_pl": "Szpatułka"
   },
   {
    "id": "DA_SpearOfShojin",
-   "name": "Spear of Shojin"
+   "name": "Spear of Shojin",
+   "name_pl": "Włócznia Shojin",
+   "recipe": [
+    "DA_Component_TearOfTheGoddess",
+    "DA_Component_BFSword"
+   ]
   },
   {
    "id": "DA_SpiritVisage",
-   "name": "Spirit Visage"
+   "name": "Spirit Visage",
+   "name_pl": "Oblicze Ducha",
+   "recipe": [
+    "DA_Component_GiantsBelt",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_Artifact_StatikkShiv",
-   "name": "Statikk Shiv"
+   "name": "Statikk Shiv",
+   "name_pl": "Kosa Statikka"
   },
   {
    "id": "DA_SteadfastHeart",
-   "name": "Steadfast Heart"
+   "name": "Steadfast Heart",
+   "name_pl": "Niezłomne Serce",
+   "recipe": [
+    "DA_Component_ChainVest",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_SteraksGage",
-   "name": "Sterak's Gage"
+   "name": "Sterak's Gage",
+   "name_pl": "Gruboskórność Steraka",
+   "recipe": [
+    "DA_Component_BFSword",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_StrikersFlail",
-   "name": "Striker's Flail"
+   "name": "Striker's Flail",
+   "name_pl": "Korbacz Napastnika",
+   "recipe": [
+    "DA_Component_GiantsBelt",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "DA_SunfireCape",
-   "name": "Sunfire Cape"
+   "name": "Sunfire Cape",
+   "name_pl": "Słoneczna Peleryna",
+   "recipe": [
+    "DA_Component_ChainVest",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_Swiftstriker19_Emblem",
-   "name": "Swiftstriker Emblem"
+   "name": "Swiftstriker Emblem",
+   "name_pl": "Emblemat Napastnika",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_RecurveBow"
+   ]
   },
   {
    "id": "DA_TacticiansCape",
-   "name": "Tactician's Cape"
+   "name": "Tactician's Cape",
+   "name_pl": "Peleryna Taktyka",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_FryingPan"
+   ]
   },
   {
    "id": "DA_TacticiansCrown",
-   "name": "Tacticians Crown"
+   "name": "Tacticians Crown",
+   "name_pl": "Korona Taktyka",
+   "recipe": [
+    "DA_Component_Spatula",
+    "DA_Component_Spatula"
+   ]
   },
   {
    "id": "DA_TacticiansShield",
-   "name": "Tacticians Shield"
+   "name": "Tacticians Shield",
+   "name_pl": "Tarcza Taktyka",
+   "recipe": [
+    "DA_Component_FryingPan",
+    "DA_Component_FryingPan"
+   ]
   },
   {
    "id": "DA_Item_Artifact_TalismanOfAscension",
-   "name": "Talisman of Ascension"
+   "name": "Talisman of Ascension",
+   "name_pl": "Talizman Wstąpienia"
   },
   {
    "id": "DA_Component_TearOfTheGoddess",
-   "name": "Tear Of The Goddess"
+   "name": "Tear Of The Goddess",
+   "name_pl": "Łza Bogini"
   },
   {
    "id": "DA_Artifact_TheIndomitable",
-   "name": "The Indomitable"
+   "name": "The Indomitable",
+   "name_pl": "Niezłomność"
   },
   {
    "id": "DA_ThiefsGloves",
-   "name": "Thief's Gloves"
+   "name": "Thief's Gloves",
+   "name_pl": "Rękawice Złodzieja",
+   "recipe": [
+    "DA_Component_SparringGloves",
+    "DA_Component_SparringGloves"
+   ]
   },
   {
    "id": "TFT_Consumable_ChampionDuplicator_I",
-   "name": "Tiny Champion Duplicator"
+   "name": "Tiny Champion Duplicator",
+   "name_pl": "Malutki Powielacz Bohaterów"
   },
   {
    "id": "DA_TitansResolve",
-   "name": "Titan's Resolve"
+   "name": "Titan's Resolve",
+   "name_pl": "Determinacja Kolosa",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_ChainVest"
+   ]
   },
   {
    "id": "DA_Artifact_TitanicHydra",
-   "name": "Titanic Hydra"
+   "name": "Titanic Hydra",
+   "name_pl": "Kolosalna Hydra"
   },
   {
    "id": "DA_TrueDamage19_Emblem",
-   "name": "True Damage Emblem"
+   "name": "True Damage Emblem",
+   "name_pl": "Emblemat True Damage"
   },
   {
    "id": "DA_TrueDamage19_PrismaticQuestItem",
-   "name": "True Damage Prismatic Quest"
+   "name": "True Damage Prismatic Quest",
+   "name_pl": "Zadanie pryzmatyczne True Damage"
   },
   {
    "id": "DA_Artifact_VoidGauntlet",
-   "name": "Void Gauntlet"
+   "name": "Void Gauntlet",
+   "name_pl": "Rękawica Pustki"
   },
   {
    "id": "DA_VoidStaff",
-   "name": "Void Staff"
+   "name": "Void Staff",
+   "name_pl": "Kostur Pustki",
+   "recipe": [
+    "DA_Component_RecurveBow",
+    "DA_Component_TearOfTheGoddess"
+   ]
   },
   {
    "id": "DA_WarmogsArmor",
-   "name": "Warmog's Armor"
+   "name": "Warmog's Armor",
+   "name_pl": "Plemienna Zbroja",
+   "recipe": [
+    "DA_Component_GiantsBelt",
+    "DA_Component_GiantsBelt"
+   ]
   },
   {
    "id": "DA_Artifact_WitsEnd",
-   "name": "Wit's End"
+   "name": "Wit's End",
+   "name_pl": "Koniec Rozumu"
   },
   {
    "id": "DA_ZekesHerald",
-   "name": "Zeke's Herald"
+   "name": "Zeke's Herald",
+   "name_pl": "Herold Zeke’a"
   },
   {
    "id": "DA_Artifact_ZhonyasParadox",
-   "name": "Zhonya's Paradox"
+   "name": "Zhonya's Paradox",
+   "name_pl": "Paradoks Zhonyi"
   },
   {
    "id": "DA_ZZRotPortal",
-   "name": "Zz'Rot Portal"
+   "name": "Zz'Rot Portal",
+   "name_pl": "Portal Zz’Rot"
   }
  ]
 }

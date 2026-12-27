@@ -21,6 +21,8 @@ use windows::Win32::{
 
 use crate::{
     capture::capture,
+    icons::Pack,
+    lang::tr,
     model::{DataSet, Roi},
     ocr::{Ocr, find_augments, find_names},
     sources::SyncResult,
@@ -44,6 +46,7 @@ pub enum Event {
     Augments(Result<[Option<usize>; 3], String>),
     State(Result<StateScan, String>),
     Synced(Box<SyncResult>),
+    Icons(Result<Pack, String>),
     Problem(String),
 }
 
@@ -82,7 +85,10 @@ pub fn spawn(
         .name("hotkeys".into())
         .spawn(move || worker.run(&ctx, &thread_sender));
     if let Err(e) = spawned {
-        let _ = sender.send(Event::Problem(format!("skróty nie działają: {e}")));
+        let _ = sender.send(Event::Problem(format!(
+            "{}: {e}",
+            tr("skróty nie działają", "hotkeys do not work")
+        )));
     }
 }
 
@@ -102,7 +108,10 @@ impl Worker {
         ] {
             // SAFETY: no window handle; the hotkey posts to this thread's queue.
             if unsafe { RegisterHotKey(None, id, MOD_NOREPEAT, key.0.into()) }.is_err() {
-                let _ = sender.send(Event::Problem(format!("{name} zajął inny program")));
+                let _ = sender.send(Event::Problem(format!(
+                    "{name}: {}",
+                    tr("skrót zajął inny program", "taken by another program")
+                )));
                 ctx.request_repaint();
             }
         }
@@ -135,7 +144,9 @@ impl Worker {
         if self.ocr.is_none() {
             self.ocr = Some(Ocr::new()?);
         }
-        self.ocr.as_ref().ok_or_else(|| "brak OCR".into())
+        self.ocr
+            .as_ref()
+            .ok_or_else(|| tr("brak OCR", "no OCR").into())
     }
 
     fn scan_augments(&mut self) -> Result<[Option<usize>; 3], String> {
