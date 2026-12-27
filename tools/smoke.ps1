@@ -13,7 +13,6 @@ public static class Native {
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
-  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int ht, uint flags);
 }
 "@
@@ -31,6 +30,12 @@ function Send-Key([byte]$Key) {
     [Native]::keybd_event($Key, 0, 0, [UIntPtr]::Zero)
     [Native]::keybd_event($Key, 0, 2, [UIntPtr]::Zero)
     Wait-Pumping 1500
+}
+
+function Get-Left([IntPtr]$Handle) {
+    $rect = New-Object Native+Rect
+    [void][Native]::GetWindowRect($Handle, [ref]$rect)
+    $rect.Left
 }
 
 function Save-Screen([string]$Name) {
@@ -108,12 +113,18 @@ Save-Screen "start"
 Stop-Process $process
 $process.WaitForExit()
 
-foreach ($tab in "board", "tempo") {
-    $process = Start-Overlay $tab
-    Save-Screen $tab
+$settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
+foreach ($shot in @(
+        @{ Name = "board"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0}' },
+        @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl","mode":"double_up"}' },
+        @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' })) {
+    Set-Content $settings $shot.Settings
+    $process = Start-Overlay $shot.Tab
+    Save-Screen $shot.Name
     Stop-Process $process
     $process.WaitForExit()
 }
+Remove-Item $settings
 
 $process = Start-Overlay "augments"
 $window = $process.MainWindowHandle
@@ -155,9 +166,9 @@ try {
     Assert-Transparent "in click-through mode"
     Send-Key 0x77
     Send-Key 0x76 # F7
-    if ([Native]::IsWindowVisible($window)) { throw "F7 did not hide the window" }
+    if ((Get-Left $window) -gt -10000) { throw "F7 did not hide the window" }
     Send-Key 0x76
-    if (-not [Native]::IsWindowVisible($window)) { throw "F7 did not bring the window back" }
+    if ((Get-Left $window) -ne 0) { throw "F7 did not bring the window back" }
     Assert-Transparent "after F7 off and on"
     Send-Key 0x78 # F9
     Wait-Pumping 2000

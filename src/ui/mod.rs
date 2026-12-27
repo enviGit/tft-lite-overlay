@@ -11,8 +11,9 @@ use std::sync::{
 };
 
 use eframe::egui::{
-    self, Align, Button, Color32, CornerRadius, Frame, Layout, Margin, Panel, ResizeDirection,
-    RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, ViewportCommand, pos2, vec2,
+    self, Align, Button, Color32, CornerRadius, Frame, Layout, Margin, Panel, Pos2,
+    ResizeDirection, RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, ViewportCommand, pos2,
+    vec2,
 };
 
 use crate::{
@@ -27,6 +28,7 @@ use crate::{
 
 const ACCENT: Color32 = Color32::from_rgb(110, 190, 255);
 const MUTED: Color32 = Color32::from_rgb(160, 168, 184);
+const PARKED: Pos2 = pos2(-20_000.0, -20_000.0);
 const WARN: Color32 = Color32::from_rgb(255, 190, 90);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +70,8 @@ pub struct App {
     syncing: bool,
     scan_config: Arc<Mutex<ScanConfig>>,
     visible: bool,
+    /// Where to put the window back after F7.
+    position: Pos2,
     click_through: bool,
     status: Option<String>,
     settings_dirty: bool,
@@ -112,6 +116,7 @@ impl App {
             syncing: false,
             scan_config,
             visible: true,
+            position: Pos2::ZERO,
             click_through: false,
             settings_dirty: false,
             augments: augments_tab::State::default(),
@@ -225,11 +230,22 @@ impl App {
         }
     }
 
+    /// Hiding parks the window off screen. A window hidden for real came back
+    /// without transparency in the CI smoke test.
     fn set_visible(&mut self, visible: bool, ctx: &egui::Context) {
-        if self.visible != visible {
-            self.visible = visible;
-            ctx.send_viewport_cmd(ViewportCommand::Visible(visible));
+        if self.visible == visible {
+            return;
         }
+        self.visible = visible;
+        let position = if visible {
+            self.position
+        } else {
+            if let Some(rect) = ctx.input(|i| i.viewport().outer_rect) {
+                self.position = rect.min;
+            }
+            PARKED
+        };
+        ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
     }
 
     fn set_click_through(&mut self, enabled: bool, ctx: &egui::Context) {

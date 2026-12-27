@@ -21,6 +21,15 @@ env:
 jobs:
   check:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clippy
+            run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+          - name: test
+            run: cargo test --locked -- --nocapture
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
       - run: rustup toolchain install stable --profile minimal -c clippy -c rustfmt -t $env:TARGET && rustup default stable
@@ -29,10 +38,8 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: check-${{ hashFiles('Cargo.lock', 'Cargo.toml', '.cargo/config.toml') }}
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked -- --nocapture
+          key: ${{ matrix.name }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', '.cargo/config.toml') }}
+      - run: ${{ matrix.run }}
 
   build:
     runs-on: windows-latest

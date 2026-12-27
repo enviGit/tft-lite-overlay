@@ -163,21 +163,25 @@ fn row(ui: &mut egui::Ui, store: &mut Store, icons: Option<&Icons>, index: usize
             } else {
                 ""
             };
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_space(8.0);
-                for tier in sites.into_iter().rev() {
-                    ui.label(tier_text(tier));
-                }
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.add(
-                        Label::new(format!("{name}{own}"))
-                            .truncate()
-                            .sense(Sense::click()),
-                    )
-                })
-                .inner
-            })
-            .inner
+            let name_width = ui.available_width() - 44.0;
+            let label = ui
+                .allocate_ui_with_layout(
+                    vec2(name_width, ROW),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.set_min_width(name_width);
+                        ui.add(
+                            Label::new(format!("{name}{own}"))
+                                .truncate()
+                                .sense(Sense::click()),
+                        )
+                    },
+                )
+                .inner;
+            for tier in sites {
+                ui.label(tier_text(tier));
+            }
+            label
         })
         .inner;
     let response = match other {
