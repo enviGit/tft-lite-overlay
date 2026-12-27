@@ -1,0 +1,3149 @@
+{
+ "schema": 1,
+ "set": 19,
+ "patch": "19.2b",
+ "data_version": "16.24.1",
+ "updated": "2026-12-27",
+ "sources": [
+  {
+   "name": "Riot Data Dragon",
+   "url": "https://developer.riotgames.com/docs/tft",
+   "used_for": "nazwy augmentów, jednostek i traitów"
+  },
+  {
+   "name": "PivotTFT",
+   "url": "https://www.pivottft.com/augments/",
+   "used_for": "próbka ocen Ranked (pełna lista na stronie)"
+  },
+  {
+   "name": "BunnyMuffins",
+   "url": "https://bunnymuffins.lol/meta/",
+   "used_for": "kompozycje, pozycje, tempo"
+  }
+ ],
+ "augments": [
+  {
+   "id": "DA_19_HundredPercentChanceOfSlay",
+   "name": "100% Chance of Slay",
+   "name_pl": "100% szans na pogrom",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_ThreeFourTime",
+   "name": "3/4 Time",
+   "name_pl": "Metrum 3/4"
+  },
+  {
+   "id": "DA_FourFourTime",
+   "name": "4/4 Time",
+   "name_pl": "Metrum 4/4"
+  },
+  {
+   "id": "DA_AdvancedLoan",
+   "name": "Advanced Loan",
+   "name_pl": "Zaawansowana Pożyczka"
+  },
+  {
+   "id": "DA_AdvancedLoanPlus",
+   "name": "Advanced Loan+",
+   "name_pl": "Zaawansowana Pożyczka+"
+  },
+  {
+   "id": "DA_19_AimHigh",
+   "name": "Aim High",
+   "name_pl": "Mierz Wysoko",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_AllThatShimmers",
+   "name": "All That Shimmers",
+   "name_pl": "Wszystko, Co Się Błyszczy"
+  },
+  {
+   "id": "DA_AllThatShimmers+",
+   "name": "All That Shimmers+",
+   "name_pl": "Wszystko, Co Się Błyszczy+"
+  },
+  {
+   "id": "DA_ArcaneViktory",
+   "name": "Arcane Viktor-y",
+   "name_pl": "Zwycięstwo Viktora z Arcane"
+  },
+  {
+   "id": "DA_19_ArcanistCirclet",
+   "name": "Arcanist Circlet",
+   "name_pl": "Diadem Adepta Arkanów",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_ArcanistCrown",
+   "name": "Arcanist Crown",
+   "name_pl": "Korona Adepta Arkanów",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_ArmedAndGenerous",
+   "name": "Armed and Generous",
+   "name_pl": "Uzbrojeni i Hojni"
+  },
+  {
+   "id": "DA_ArmorStand",
+   "name": "Armor Stand",
+   "name_pl": "Stojak na Pancerz"
+  },
+  {
+   "id": "DA_Ascension",
+   "name": "Ascension",
+   "name_pl": "Wyniesienie"
+  },
+  {
+   "id": "DA_AugmentedPower",
+   "name": "Augmented Power",
+   "name_pl": "Ulepszona Moc"
+  },
+  {
+   "id": "DA_Olaf19_HeroAugment",
+   "name": "Axe Crescendo",
+   "name_pl": "Toporne Crescendo"
+  },
+  {
+   "id": "DA_BacklineBlueprint",
+   "name": "Backline Blueprint",
+   "name_pl": "Schemat Tylnej Formacji",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_BackupBows",
+   "name": "Backup Bows",
+   "name_pl": "Łuki Zapasowe"
+  },
+  {
+   "id": "DA_BandOfThieves",
+   "name": "Band of Thieves",
+   "name_pl": "Banda Złodziejaszków",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_BandOfThievesII",
+   "name": "Band of Thieves II",
+   "name_pl": "Banda Złodziejaszków II",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_BandOfThievesIIPlus",
+   "name": "Band of Thieves II+",
+   "name_pl": "Banda Złodziejaszków II+"
+  },
+  {
+   "id": "DA_BandOfThievesIIPlusPlus",
+   "name": "Band of Thieves II++",
+   "name_pl": "Banda Złodziejaszków II++"
+  },
+  {
+   "id": "DA_BaronsLair",
+   "name": "Baron's Lair",
+   "name_pl": "Leże Barona",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_BattleOfTheBands",
+   "name": "Battle of the Bands",
+   "name_pl": "Bitwa Zespołów"
+  },
+  {
+   "id": "DA_19_OceanSongCirclet",
+   "name": "Beach Pop Circlet",
+   "name_pl": "Diadem Plażowego Popu"
+  },
+  {
+   "id": "DA_19_OceanSongCrown",
+   "name": "Beach Pop Crown",
+   "name_pl": "Korona Plażowego Popu"
+  },
+  {
+   "id": "DA_BeltOverflow",
+   "name": "Belt Overflow",
+   "name_pl": "Pasowy Przesyt"
+  },
+  {
+   "id": "DA_BeltSmith1",
+   "name": "Beltsmith",
+   "name_pl": "Pasmistrz"
+  },
+  {
+   "id": "DA_BeltSmith2",
+   "name": "Beltsmith II",
+   "name_pl": "Pasmistrz II"
+  },
+  {
+   "id": "DA_BigGrabBag",
+   "name": "Big Grab Bag",
+   "name_pl": "Duża Torba z Różnościami"
+  },
+  {
+   "id": "DA_Augment19_Heartsteel_BigSolo",
+   "name": "Big Solo",
+   "name_pl": "Wielkie Solo"
+  },
+  {
+   "id": "DA_BirthdayPresent",
+   "name": "Birthday Present",
+   "name_pl": "Prezent Urodzinowy"
+  },
+  {
+   "id": "DA_BirthdayReunion",
+   "name": "Birthday Reunion",
+   "name_pl": "Zjazd Urodzinowy"
+  },
+  {
+   "id": "DA_Elise19_HeroAugment",
+   "name": "Bite Marks"
+  },
+  {
+   "id": "DA_VIPAccess",
+   "name": "Blind Box",
+   "name_pl": "Pudełko-zagadka"
+  },
+  {
+   "id": "DA_VIPAccessPlus",
+   "name": "Blind Box",
+   "name_pl": "Pudełko-zagadka"
+  },
+  {
+   "id": "DA_VIPAccessPlusPlus",
+   "name": "Blind Box",
+   "name_pl": "Pudełko-Zagadka"
+  },
+  {
+   "id": "DA_VIPAccessII",
+   "name": "Blind Box II",
+   "name_pl": "Pudełko-Zagadka II"
+  },
+  {
+   "id": "DA_VIPAccessIIPlus",
+   "name": "Blind Box II",
+   "name_pl": "Pudełko-Zagadka II"
+  },
+  {
+   "id": "DA_BodyguardTraining",
+   "name": "Bodyguard Training",
+   "name_pl": "Trening Ochroniarza"
+  },
+  {
+   "id": "DA_BonusGift",
+   "name": "Bonus Gifts",
+   "name_pl": "Dodatkowe prezenty"
+  },
+  {
+   "id": "DA_BonusGiftPlus",
+   "name": "Bonus Gifts+",
+   "name_pl": "Dodatkowe Prezenty+"
+  },
+  {
+   "id": "DA_BoosterBox",
+   "name": "Booster Box",
+   "name_pl": "Skrzynia z Boosterem"
+  },
+  {
+   "id": "DA_BoosterPack",
+   "name": "Booster Pack",
+   "name_pl": "Boostery"
+  },
+  {
+   "id": "DA_BoosterPackPlus",
+   "name": "Booster Pack+",
+   "name_pl": "Boostery+",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_BoosterPackPlusPlus",
+   "name": "Booster Pack++",
+   "name_pl": "Boostery++",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_BoxingLessons",
+   "name": "Boxing Lessons",
+   "name_pl": "Podstawy Boksu"
+  },
+  {
+   "id": "DA_BranchingOut",
+   "name": "Branching Out",
+   "name_pl": "Rozgałęzienie",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_BranchingOutPlus",
+   "name": "Branching Out+",
+   "name_pl": "Rozgałęzienie+",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_BuildABud",
+   "name": "Build A Bud",
+   "name_pl": "Stwórz Sobie Kumpla"
+  },
+  {
+   "id": "DA_BundleOShrooms",
+   "name": "Bundle o' Shrooms II",
+   "name_pl": "Paczka Grzybków II"
+  },
+  {
+   "id": "DA_BuriedTreasuresIII",
+   "name": "Buried Treasures III",
+   "name_pl": "Zakopane Skarby III"
+  },
+  {
+   "id": "DA_CalculatedLoss",
+   "name": "Calculated Loss",
+   "name_pl": "Wkalkulowana Strata"
+  },
+  {
+   "id": "DA_CallToChaos",
+   "name": "Call To Chaos",
+   "name_pl": "Wezwanie Chaosu"
+  },
+  {
+   "id": "DA_CalledShot",
+   "name": "Called Shot",
+   "name_pl": "Przewidziany Strzał"
+  },
+  {
+   "id": "DA_CapitalGainsI",
+   "name": "Capital Gains",
+   "name_pl": "Zyski Kapitałowe"
+  },
+  {
+   "id": "DA_CapitalGainsII",
+   "name": "Capital Gains II",
+   "name_pl": "Zyski Kapitałowe II"
+  },
+  {
+   "id": "DA_CaretakersAlly",
+   "name": "Caretaker's Ally",
+   "name_pl": "Sojusznik Opiekuna"
+  },
+  {
+   "id": "DA_CaretakersFavor",
+   "name": "Caretaker's Favor",
+   "name_pl": "Łaska Opiekuna"
+  },
+  {
+   "id": "DA_CarveAPath",
+   "name": "Carve a Path",
+   "name_pl": "Wytnij Sobie Drogę"
+  },
+  {
+   "id": "DA_CasterApprentice",
+   "name": "Caster Apprentice",
+   "name_pl": "Początkujący Czarodziej"
+  },
+  {
+   "id": "DA_CelestialBlessingI",
+   "name": "Celestial Blessing",
+   "name_pl": "Astralne Błogosławieństwo"
+  },
+  {
+   "id": "DA_CelestialBlessingII",
+   "name": "Celestial Blessing II",
+   "name_pl": "Astralne Błogosławieństwo II"
+  },
+  {
+   "id": "DA_CelestialBlessingIII",
+   "name": "Celestial Blessing III",
+   "name_pl": "Astralne Błogosławieństwo III"
+  },
+  {
+   "id": "DA_ChaliceOfPowerAugment",
+   "name": "Chalice of Power",
+   "name_pl": "Puchar Potęgi"
+  },
+  {
+   "id": "DA_ChampDelivery",
+   "name": "Champ Delivery",
+   "name_pl": "Dostawa Bohaterów"
+  },
+  {
+   "id": "DA_ChampDeliveryPlus",
+   "name": "Champ Delivery+",
+   "name_pl": "Dostawa Bohaterów+"
+  },
+  {
+   "id": "DA_ChampDeliveryPlusPlus",
+   "name": "Champ Delivery++",
+   "name_pl": "Dostawa Bohaterów++"
+  },
+  {
+   "id": "DA_ChampionAirdrop",
+   "name": "Champion Airdrop",
+   "name_pl": "Zrzut Bohaterów"
+  },
+  {
+   "id": "DA_CheatCode",
+   "name": "Cheat Code",
+   "name_pl": "Kod"
+  },
+  {
+   "id": "DA_CheatCodeGold",
+   "name": "Cheat Code II",
+   "name_pl": "Kod II"
+  },
+  {
+   "id": "DA_CheatCodePrismatic",
+   "name": "Cheat Code III",
+   "name_pl": "Kod III"
+  },
+  {
+   "id": "DA_19_ChoreographerCirclet",
+   "name": "Choreographer Circlet",
+   "name_pl": "Diadem Choreografa",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_ChoreographerCrown",
+   "name": "Choreographer Crown",
+   "name_pl": "Korona Choreografa",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_19_VirtuososCirclet",
+   "name": "Classical Circlet",
+   "name_pl": "Diadem Klasycznego"
+  },
+  {
+   "id": "DA_19_VirtuososCrown",
+   "name": "Classical Crown",
+   "name_pl": "Korona Klasycznego"
+  },
+  {
+   "id": "DA_ClearMind",
+   "name": "Clear Mind",
+   "name_pl": "Czysty Umysł"
+  },
+  {
+   "id": "DA_Cloning",
+   "name": "Cloning",
+   "name_pl": "Klonowanie"
+  },
+  {
+   "id": "DA_ClutteredMind",
+   "name": "Cluttered Mind",
+   "name_pl": "Zagracony Umysł"
+  },
+  {
+   "id": "DA_CognitiveOverload",
+   "name": "Cognitive Overload",
+   "name_pl": "Poznawcze Przeciążenie"
+  },
+  {
+   "id": "DA_ComebackStory",
+   "name": "Comeback Story",
+   "name_pl": "Historia Powrotu do Chwały"
+  },
+  {
+   "id": "DA_CommerceCore",
+   "name": "Commerce Core",
+   "name_pl": "Rdzeń Handlu"
+  },
+  {
+   "id": "DA_ComponentQuest",
+   "name": "Component Quest",
+   "name_pl": "Zadanie Składników"
+  },
+  {
+   "id": "DA_ConstructACompanion",
+   "name": "Construct a Companion",
+   "name_pl": "Stwórz Towarzysza"
+  },
+  {
+   "id": "DA_CookingPot",
+   "name": "Cooking Pot",
+   "name_pl": "Wielkie Gotowanie"
+  },
+  {
+   "id": "DA_Corrosion",
+   "name": "Corrosion",
+   "name_pl": "Korozja"
+  },
+  {
+   "id": "DA_CraftedCrafting",
+   "name": "Crafted Crafting",
+   "name_pl": "Twórcze Tworzenie"
+  },
+  {
+   "id": "DA_CritQuintessence",
+   "name": "Crit Rune+",
+   "name_pl": "Runa+ bazująca na trafieniach krytycznych"
+  },
+  {
+   "id": "DA_CryMeARiver",
+   "name": "Cry Me A River",
+   "name_pl": "Rzeka Łez"
+  },
+  {
+   "id": "DA_CursedCrown",
+   "name": "Cursed Crown",
+   "name_pl": "Przeklęta Korona"
+  },
+  {
+   "id": "DA_CyberneticImplants_Gold",
+   "name": "Cybernetic Implants",
+   "name_pl": "Implanty Cybernetyczne"
+  },
+  {
+   "id": "DA_CyberneticUplink_Gold",
+   "name": "Cybernetic Uplink",
+   "name_pl": "Łącze Cybernetyczne"
+  },
+  {
+   "id": "DA_Choreographer19_DanceParty",
+   "name": "Dance Party",
+   "name_pl": "Potańcówka"
+  },
+  {
+   "id": "DA_Lillia19_HeroAugment",
+   "name": "Dancin' n' Prancin'",
+   "name_pl": "Tańce i Swawole"
+  },
+  {
+   "id": "DA_DeadlierBlades",
+   "name": "Deadlier Blades",
+   "name_pl": "Groźniejsze Ostrza"
+  },
+  {
+   "id": "DA_DeadlierCaps",
+   "name": "Deadlier Caps",
+   "name_pl": "Kapelusze Zabójcze jak Nigdy"
+  },
+  {
+   "id": "DA_Swiftstriker19_DeathByAThousandCuts",
+   "name": "Death by a Thousand Cuts",
+   "name_pl": "Śmierć tysiąca cięć"
+  },
+  {
+   "id": "DA_DemonVision19_Deathbringer",
+   "name": "Deathbringer",
+   "name_pl": "Siewca Śmierci"
+  },
+  {
+   "id": "DA_Jazz19_DigOnThis",
+   "name": "Dig on This",
+   "name_pl": "Wczuj się w To"
+  },
+  {
+   "id": "DA_DoubleTrouble",
+   "name": "Double Trouble",
+   "name_pl": "Podwójne Kłopoty"
+  },
+  {
+   "id": "DA_Dummify",
+   "name": "Dummify",
+   "name_pl": "Wykuklenie"
+  },
+  {
+   "id": "DA_DuoQueue",
+   "name": "Duo Queue",
+   "name_pl": "Kolejka Duo"
+  },
+  {
+   "id": "DA_DuplicatorDeal",
+   "name": "Duplicator Deal",
+   "name_pl": "Okazja na Powielacz"
+  },
+  {
+   "id": "DA_EarlyLearnings",
+   "name": "Early Learnings",
+   "name_pl": "Wczesna Nauka"
+  },
+  {
+   "id": "DA_ElectrochargeI",
+   "name": "Electrocharge",
+   "name_pl": "Ładunek Elektryczny"
+  },
+  {
+   "id": "DA_ElectrochargeII",
+   "name": "Electrocharge II",
+   "name_pl": "Ładunek Elektryczny II"
+  },
+  {
+   "id": "DA_EpicRolldown",
+   "name": "Epic Rolldown",
+   "name_pl": "Epickie Przelosowanie",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_Epoch",
+   "name": "Epoch",
+   "name_pl": "Epoka"
+  },
+  {
+   "id": "DA_EpochPlus",
+   "name": "Epoch+",
+   "name_pl": "Epoka+"
+  },
+  {
+   "id": "DA_ThatsThatEspresso",
+   "name": "Espresso"
+  },
+  {
+   "id": "DA_ExclusiveCustomization",
+   "name": "Exclusive Customization",
+   "name_pl": "Ekskluzywna Personalizacja"
+  },
+  {
+   "id": "DA_ExpectedUnexpectedness",
+   "name": "Expected Unexpectedness",
+   "name_pl": "Oczekiwane Nieoczekiwanie"
+  },
+  {
+   "id": "DA_Expedition",
+   "name": "Expedition",
+   "name_pl": "Ekspedycja"
+  },
+  {
+   "id": "DA_ExtraBuckles",
+   "name": "Extra Buckles",
+   "name_pl": "Dodatkowe Sprzączki"
+  },
+  {
+   "id": "DA_18_FOURcing",
+   "name": "FOURcing",
+   "name_pl": "CZWÓRsowanie",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_FeelingLucky",
+   "name": "Feeling Lucky+",
+   "name_pl": "Łut Szczęścia+"
+  },
+  {
+   "id": "DA_FighterApprentice",
+   "name": "Fighter Apprentice",
+   "name_pl": "Początkujący Wojownik"
+  },
+  {
+   "id": "DA_FighterFlight",
+   "name": "Fighter Flight",
+   "name_pl": "Walcz albo Wiej"
+  },
+  {
+   "id": "DA_FighterFlightII",
+   "name": "Fighter Flight II",
+   "name_pl": "Walcz albo Wiej II"
+  },
+  {
+   "id": "DA_FindYourCenter",
+   "name": "Find Your Center",
+   "name_pl": "Odnajdź Równowagę"
+  },
+  {
+   "id": "DA_Flexible",
+   "name": "Flexible",
+   "name_pl": "Elastyczność"
+  },
+  {
+   "id": "DA_FlowingTears",
+   "name": "Flowing Tears",
+   "name_pl": "Płynące Łzy"
+  },
+  {
+   "id": "DA_FocusedFire",
+   "name": "Focused Fire",
+   "name_pl": "Skupiony Ogień"
+  },
+  {
+   "id": "DA_IonicSpark19_ForeverBurningBrighter",
+   "name": "Forever Burning Brighter",
+   "name_pl": "Wieczna Paląca Jasność"
+  },
+  {
+   "id": "DA_ForgeAFriend",
+   "name": "Forge A Friend",
+   "name_pl": "Wykuj Znajomego"
+  },
+  {
+   "id": "DA_ForgedInStrength",
+   "name": "Forged In Strength",
+   "name_pl": "Wykuto w Sile"
+  },
+  {
+   "id": "DA_FrontlineFoundation",
+   "name": "Frontline Foundation",
+   "name_pl": "Zapora Przedniej Formacji",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_FutureFocused",
+   "name": "Future Focused",
+   "name_pl": "Skupienie na Przyszłości"
+  },
+  {
+   "id": "DA_Pentakill19_GatheringStorm",
+   "name": "Gathering Storm",
+   "name_pl": "Nadchodząca Burza"
+  },
+  {
+   "id": "DA_GiantAndMighty",
+   "name": "Giant and Mighty",
+   "name_pl": "Wielkość i Potęga"
+  },
+  {
+   "id": "DA_GildedSteel",
+   "name": "Gilded Steel",
+   "name_pl": "Pozłacana Stal"
+  },
+  {
+   "id": "DA_GlassCannon_Silver",
+   "name": "Glass Cannon",
+   "name_pl": "Porcelanowe Działo"
+  },
+  {
+   "id": "DA_GlassCannon_Gold",
+   "name": "Glass Cannon II",
+   "name_pl": "Porcelanowe Działo II"
+  },
+  {
+   "id": "DA_GoldDestiny",
+   "name": "Gold Destiny",
+   "name_pl": "Złote Przeznaczenie"
+  },
+  {
+   "id": "DA_GoldDestinyPlus",
+   "name": "Gold Destiny+",
+   "name_pl": "Złote Przeznaczenie+"
+  },
+  {
+   "id": "DA_GoldenGamble",
+   "name": "Golden Gamble",
+   "name_pl": "Złote Ryzyko"
+  },
+  {
+   "id": "DA_GoldenGamblePlus",
+   "name": "Golden Gamble+",
+   "name_pl": "Złote Ryzyko+"
+  },
+  {
+   "id": "DA_GoldenGamblePlusPlus",
+   "name": "Golden Gamble++",
+   "name_pl": "Złote Ryzyko++"
+  },
+  {
+   "id": "DA_GoodFOURtune",
+   "name": "Good FOURtune",
+   "name_pl": "Szczęśliwa Czwórka"
+  },
+  {
+   "id": "DA_GoodForSomethingI",
+   "name": "Good For Something",
+   "name_pl": "Nada Się"
+  },
+  {
+   "id": "DA_GroupHugI",
+   "name": "Group Hug",
+   "name_pl": "Grupowy Przytulas"
+  },
+  {
+   "id": "DA_GroupHugII",
+   "name": "Group Hug II",
+   "name_pl": "Grupowy Przytulas II"
+  },
+  {
+   "id": "DA_HardBargain",
+   "name": "Hard Bargain",
+   "name_pl": "Twarde Negocjacje"
+  },
+  {
+   "id": "DA_Kennen19_HeroAugment",
+   "name": "He's Electric",
+   "name_pl": "Jest Elektryzujący"
+  },
+  {
+   "id": "DA_HealingOrbsI",
+   "name": "Healing Orbs",
+   "name_pl": "Leczące Kule"
+  },
+  {
+   "id": "DA_HealingOrbsII",
+   "name": "Healing Orbs II",
+   "name_pl": "Leczące Kule II"
+  },
+  {
+   "id": "DA_HeartOfSteel",
+   "name": "Heart of Steel",
+   "name_pl": "Serce ze Stali"
+  },
+  {
+   "id": "DA_19_HeartsteelCirclet",
+   "name": "Heartsteel Circlet",
+   "name_pl": "Diadem Heartsteel",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_HeartsteelCrown",
+   "name": "Heartsteel Crown",
+   "name_pl": "Korona Heartsteel",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_19_HeartsteelPrismaticTour",
+   "name": "Heartsteel Prismatic Tour",
+   "name_pl": "Heartsteel: Pryzmatyczne Tournee",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_19_HeartsteelPrismaticTourPlus",
+   "name": "Heartsteel Prismatic Tour+",
+   "name_pl": "Pryzmatyczne Tournee HEARTSTEEL+",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_HedgeFund",
+   "name": "Hedge Fund",
+   "name_pl": "Fundusz Inwestycyjny"
+  },
+  {
+   "id": "DA_HeroicGrabBag",
+   "name": "Heroic Grab Bag",
+   "name_pl": "Heroiczna Torba z Różnościami"
+  },
+  {
+   "id": "DA_HeroicGrabBagPlus",
+   "name": "Heroic Grab Bag+",
+   "name_pl": "Heroiczna Torba z Różnościami+"
+  },
+  {
+   "id": "DA_HeroicGrabBagPlusPlus",
+   "name": "Heroic Grab Bag++",
+   "name_pl": "Heroiczna Torba z Różnościami++"
+  },
+  {
+   "id": "DA_Renegade19_HighRolling",
+   "name": "High Rolling",
+   "name_pl": "Szczęście"
+  },
+  {
+   "id": "DA_19_HitmakerCirclet",
+   "name": "Hitmaker Circlet",
+   "name_pl": "Diadem Hitmakera",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_HitmakerCrown",
+   "name": "Hitmaker Crown",
+   "name_pl": "Korona Hitmakera",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_HoldTheLine",
+   "name": "Hold the Line",
+   "name_pl": "Trzymać Szyk"
+  },
+  {
+   "id": "DA_Hustler",
+   "name": "Hustler",
+   "name_pl": "Kanciarz"
+  },
+  {
+   "id": "DA_19_IllBeatsCirclet",
+   "name": "Illbeats Circlet",
+   "name_pl": "Diadem Illbeats",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_IllBeatsCrown",
+   "name": "Illbeats Crown",
+   "name_pl": "Korona Illbeats",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_Classical19_CombatAugment",
+   "name": "Immortalized in Theater",
+   "name_pl": "Uwiecznienie w Teatrze"
+  },
+  {
+   "id": "DA_InfinityProtection",
+   "name": "Infinity Protection",
+   "name_pl": "Ochrona Nieskończoności"
+  },
+  {
+   "id": "DA_InvestedPlus",
+   "name": "Invested+",
+   "name_pl": "Inwestycja+"
+  },
+  {
+   "id": "DA_InvestedPlusPlus",
+   "name": "Invested++",
+   "name_pl": "Inwestycja++"
+  },
+  {
+   "id": "DA_InvestmentStrategyI",
+   "name": "Investment Strategy",
+   "name_pl": "Strategia Inwestycyjna"
+  },
+  {
+   "id": "DA_InvestmentStrategy",
+   "name": "Investment Strategy II",
+   "name_pl": "Strategia Inwestycyjna II"
+  },
+  {
+   "id": "DA_19_IonicSparkCirclet",
+   "name": "Ionic Spark Circlet",
+   "name_pl": "Diadem Ionic Spark",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_IonicSparkCrown",
+   "name": "Ionic Spark Crown",
+   "name_pl": "Korona Ionic Spark"
+  },
+  {
+   "id": "DA_19_IonicSparkPrismaticTour",
+   "name": "Ionic Spark Prismatic Tour",
+   "name_pl": "Pryzmatyczne Tournee Ionic Spark",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_19_IonicSparkPrismaticTourPlus",
+   "name": "Ionic Spark Prismatic Tour+",
+   "name_pl": "Pryzmatyczne Tournee Ionic Spark+",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_IronAssets",
+   "name": "Iron Assets",
+   "name_pl": "Żelazne Zasoby"
+  },
+  {
+   "id": "DA_ItsMeBaby",
+   "name": "It's Me, Baby",
+   "name_pl": "To Ja, Skarbie"
+  },
+  {
+   "id": "DA_ItemGrabBag",
+   "name": "Item Grab Bag",
+   "name_pl": "Torba z Przedmiotami"
+  },
+  {
+   "id": "DA_19_JazzCirclet",
+   "name": "Jazz Circlet",
+   "name_pl": "Diadem Jazzu"
+  },
+  {
+   "id": "DA_19_JazzCrown",
+   "name": "Jazz Crown",
+   "name_pl": "Korona Jazzu"
+  },
+  {
+   "id": "DA_JeweledLotus_I",
+   "name": "Jeweled Lotus",
+   "name_pl": "Brylantowy Lotos"
+  },
+  {
+   "id": "DA_JeweledLotus_II",
+   "name": "Jeweled Lotus II",
+   "name_pl": "Brylantowy Lotos II"
+  },
+  {
+   "id": "DA_19_KDACirclet",
+   "name": "K/DA Circlet",
+   "name_pl": "Diadem K/DA"
+  },
+  {
+   "id": "DA_19_KDACrown",
+   "name": "K/DA Crown",
+   "name_pl": "Korona K/DA"
+  },
+  {
+   "id": "DA_19_KDAPrismaticTour",
+   "name": "K/DA Prismatic Tour",
+   "name_pl": "Pryzmatyczne Tournee K/DA",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_19_KDAPrismaticTourPlus",
+   "name": "K/DA Prismatic Tour+",
+   "name_pl": "Pryzmatyczne Tournee K/DA+",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_Steamroll",
+   "name": "Keeping Tempo",
+   "name_pl": "Utrzymanie Tempa"
+  },
+  {
+   "id": "DA_KickStart",
+   "name": "Kick Start",
+   "name_pl": "Rozruch"
+  },
+  {
+   "id": "DA_Kingslayer",
+   "name": "Kingslayer",
+   "name_pl": "Królobójca"
+  },
+  {
+   "id": "DA_KnowledgeDownload",
+   "name": "Knowledge Download",
+   "name_pl": "Pobranie Wiedzy"
+  },
+  {
+   "id": "DA_GainGold",
+   "name": "Knowledge Download II",
+   "name_pl": "Pobranie Wiedzy II"
+  },
+  {
+   "id": "DA_LateGameScaling",
+   "name": "Late Game Scaling",
+   "name_pl": "Skalowanie w Późnej Fazie Gry"
+  },
+  {
+   "id": "DA_LateGameSpecialist",
+   "name": "Late Game Specialist",
+   "name_pl": "Specjalista od Końcówki"
+  },
+  {
+   "id": "DA_LatentForge",
+   "name": "Latent Forge",
+   "name_pl": "Opóźniona Kuźnia",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_LegionOfThrees",
+   "name": "Legion Of Threes",
+   "name_pl": "Legion Trójek"
+  },
+  {
+   "id": "DA_LevelUp",
+   "name": "Level Up!",
+   "name_pl": "Awansujesz!",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_Renekton19_HeroAugment",
+   "name": "Lifeguard on Duty",
+   "name_pl": "Czujny Ratownik"
+  },
+  {
+   "id": "DA_IonicSpark19_LightUpTheSky",
+   "name": "Light up the Sky",
+   "name_pl": "Rozświetl Niebo!"
+  },
+  {
+   "id": "DA_LivingForge",
+   "name": "Living Forge",
+   "name_pl": "Żywa Kuźnia"
+  },
+  {
+   "id": "DA_LuckyGloves",
+   "name": "Lucky Gloves",
+   "name_pl": "Szczęśliwe Rękawice"
+  },
+  {
+   "id": "DA_LuckyGlovesPlus",
+   "name": "Lucky Gloves+",
+   "name_pl": "Szczęśliwe Rękawice+"
+  },
+  {
+   "id": "DA_LuxurySubscription",
+   "name": "Luxury Subscription",
+   "name_pl": "Luksusowa Subskrypcja"
+  },
+  {
+   "id": "DA_MadScience",
+   "name": "Mad Science",
+   "name_pl": "Szalona Nauka"
+  },
+  {
+   "id": "DA_MagicRoll",
+   "name": "Magic Roll",
+   "name_pl": "Magiczny Rzut",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_MakeshiftArmorI",
+   "name": "Makeshift Armor",
+   "name_pl": "Improwizowana Zbroja"
+  },
+  {
+   "id": "DA_MakeshiftArmorII",
+   "name": "Makeshift Armor II",
+   "name_pl": "Improwizowana Zbroja II"
+  },
+  {
+   "id": "DA_Augment19_Manager_ManagementTrack",
+   "name": "Management Track",
+   "name_pl": "Ścieżka Zarządzania"
+  },
+  {
+   "id": "DA_Augment19_Manager_ManagementTrackPlus",
+   "name": "Management Track+",
+   "name_pl": "Ścieżka Zarządzania+"
+  },
+  {
+   "id": "DA_MarksmanApprentice",
+   "name": "Marksman Apprentice",
+   "name_pl": "Początkujący Strzelec"
+  },
+  {
+   "id": "DA_MaxBuild",
+   "name": "Max Build",
+   "name_pl": "Gotowy Komplet"
+  },
+  {
+   "id": "DA_Min_Max",
+   "name": "Min-Max",
+   "name_pl": "Optymalnie"
+  },
+  {
+   "id": "DA_MissedConnections",
+   "name": "Missed Connections",
+   "name_pl": "Zaprzepaszczona Znajomość"
+  },
+  {
+   "id": "DA_MoneyHungry_NotBroken",
+   "name": "Money Hungry",
+   "name_pl": "Chciwość"
+  },
+  {
+   "id": "DA_MoneyHungryPlus",
+   "name": "Money Hungry+",
+   "name_pl": "Chciwość+"
+  },
+  {
+   "id": "DA_MoneyMonsoon",
+   "name": "Money Monsoon",
+   "name_pl": "Deszcz Pieniędzy"
+  },
+  {
+   "id": "DA_NoScoutNoPivot",
+   "name": "NO SCOUT NO PIVOT",
+   "name_pl": "BEZ ZWIADU, BEZ ZMIAN"
+  },
+  {
+   "id": "DA_NestingAnvils",
+   "name": "Nesting Anvils",
+   "name_pl": "Zagnieżdżone Kowadła"
+  },
+  {
+   "id": "DA_NestingAnvilsPlus",
+   "name": "Nesting Anvils+",
+   "name_pl": "Zagnieżdżone Kowadła+"
+  },
+  {
+   "id": "DA_OneBuffTwoBuff",
+   "name": "One Buff Two Buff",
+   "name_pl": "Wzmocnienie Raz i Dwa"
+  },
+  {
+   "id": "DA_OneTwosThree",
+   "name": "One Twos Three",
+   "name_pl": "Raz, Dwa, Trzy"
+  },
+  {
+   "id": "DA_OneTwoFive",
+   "name": "One, Two, Five!",
+   "name_pl": "Raz, Dwa, Pięć!"
+  },
+  {
+   "id": "DA_IonicSpark19_OurHeartsAligned",
+   "name": "Our Hearts Aligned",
+   "name_pl": "Wszystkie Serca Razem"
+  },
+  {
+   "id": "DA_TrueDamage19_PainIntoPassion",
+   "name": "Pain into Passion",
+   "name_pl": "Przykrości w Pasję"
+  },
+  {
+   "id": "DA_PandorasBench",
+   "name": "Pandora's Bench",
+   "name_pl": "Ławka Pandory"
+  },
+  {
+   "id": "DA_PandorasItemsI",
+   "name": "Pandora's Items",
+   "name_pl": "Przedmioty Pandory"
+  },
+  {
+   "id": "DA_PandorasItemsIIMinus",
+   "name": "Pandora's Items II",
+   "name_pl": "Przedmioty Pandory II"
+  },
+  {
+   "id": "DA_PandorasItemsIIPlus",
+   "name": "Pandora's Items II+",
+   "name_pl": "Przedmioty Pandory II+"
+  },
+  {
+   "id": "DA_PandorasItemsIIPlusPlus",
+   "name": "Pandora's Items II++",
+   "name_pl": "Przedmioty Pandory II++"
+  },
+  {
+   "id": "DA_PandorasItemsIII",
+   "name": "Pandora's Items III",
+   "name_pl": "Przedmioty Pandory III"
+  },
+  {
+   "id": "DA_PartialAscension",
+   "name": "Partial Ascension",
+   "name_pl": "Częściowe Wyniesienie"
+  },
+  {
+   "id": "DA_PatienceIsAVirtue",
+   "name": "Patience Is A Virtue",
+   "name_pl": "Cierpliwość Jest Cnotą"
+  },
+  {
+   "id": "DA_PatientStudy",
+   "name": "Patient Study",
+   "name_pl": "Cierpliwa Nauka"
+  },
+  {
+   "id": "DA_19_PentakillCirclet",
+   "name": "Pentakill Circlet",
+   "name_pl": "Diadem Pentakill"
+  },
+  {
+   "id": "DA_19_PentakillCrown",
+   "name": "Pentakill Crown",
+   "name_pl": "Korona Pentakill"
+  },
+  {
+   "id": "DA_19_PentakillPrismaticTour",
+   "name": "Pentakill Prismatic Tour",
+   "name_pl": "Pryzmatyczne Tournee Pentakill",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_19_PentakillPrismaticTourPlus",
+   "name": "Pentakill Prismatic Tour+",
+   "name_pl": "Pryzmatyczne Tournee Pentakill+",
+   "ranked": "A"
+  },
+  {
+   "id": "DA_Pilfer",
+   "name": "Pilfer",
+   "name_pl": "Grabież"
+  },
+  {
+   "id": "DA_Pinata",
+   "name": "Piñata",
+   "name_pl": "Piniata"
+  },
+  {
+   "id": "DA_PlotArmor",
+   "name": "Plot Armor",
+   "name_pl": "Protagonista Nigdy Nie Umiera"
+  },
+  {
+   "id": "DA_PortableForge",
+   "name": "Portable Forge",
+   "name_pl": "Przenośna Kuźnia",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_PrismaticDestiny",
+   "name": "Prismatic Destiny",
+   "name_pl": "Pryzmatyczne Przeznaczenie"
+  },
+  {
+   "id": "DA_PrismaticDestinyPlus",
+   "name": "Prismatic Destiny+",
+   "name_pl": "Pryzmatyczne Przeznaczenie+"
+  },
+  {
+   "id": "DA_PrismaticTicket",
+   "name": "Prismatic Ticket",
+   "name_pl": "Pryzmatyczny Bilet"
+  },
+  {
+   "id": "DA_PromisedProtection",
+   "name": "Promised Protection",
+   "name_pl": "Obiecana Ochrona"
+  },
+  {
+   "id": "DA_Sett19_HeroAugment",
+   "name": "Punch Line",
+   "name_pl": "Puenta"
+  },
+  {
+   "id": "DA_19_PyramidScheme",
+   "name": "Pyramid Scheme",
+   "name_pl": "Piramida Finansowa"
+  },
+  {
+   "id": "DA_QuickStreaks",
+   "name": "Quick Streaks",
+   "name_pl": "Szybkie Serie"
+  },
+  {
+   "id": "DA_RadiantRascal",
+   "name": "Radiant Rascal",
+   "name_pl": "Świetlisty Szelma"
+  },
+  {
+   "id": "DA_RadiantRelic",
+   "name": "Radiant Relics",
+   "name_pl": "Świetliste Relikty"
+  },
+  {
+   "id": "DA_RanduinsOmenAugment",
+   "name": "Randuin's Omen",
+   "name_pl": "Omen Randuina"
+  },
+  {
+   "id": "DA_19_RareCollection",
+   "name": "Rare Collection",
+   "name_pl": "Rzadka Kolekcja"
+  },
+  {
+   "id": "DA_Recombobulator",
+   "name": "Recombobulator",
+   "name_pl": "Rekombobulator"
+  },
+  {
+   "id": "DA_19_RenegadeCirclet",
+   "name": "Renegade Circlet",
+   "name_pl": "Diadem Renegata"
+  },
+  {
+   "id": "DA_19_RenegadeCrown",
+   "name": "Renegade Crown",
+   "name_pl": "Korona Renegata"
+  },
+  {
+   "id": "DA_Replication",
+   "name": "Replication",
+   "name_pl": "Replikacja"
+  },
+  {
+   "id": "DA_ReunionShowI",
+   "name": "Reunion Show",
+   "name_pl": "Pokaz Zjednoczenia"
+  },
+  {
+   "id": "DA_ReunionShowII",
+   "name": "Reunion Show II",
+   "name_pl": "Pokaz Zjednoczenia II"
+  },
+  {
+   "id": "DA_DemonVision19_RockAllNite",
+   "name": "Rock All Nite",
+   "name_pl": "Dawaj Czadu Całą Noc"
+  },
+  {
+   "id": "DA_19_DemonVisionCirclet",
+   "name": "Rock Circlet",
+   "name_pl": "Kamienny Diadem",
+   "ranked": "C"
+  },
+  {
+   "id": "DA_19_DemonVisionCrown",
+   "name": "Rock Crown",
+   "name_pl": "Korona Rocka",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_RollingForDays",
+   "name": "Rolling For Days",
+   "name_pl": "Odświeżanie na Zapas",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_Royalties",
+   "name": "Royalties",
+   "name_pl": "Tantiemy"
+  },
+  {
+   "id": "DA_KDA19_RunningWild",
+   "name": "Running Wild",
+   "name_pl": "Dziki Galop"
+  },
+  {
+   "id": "DA_Omelas",
+   "name": "Sacrificial Dummy",
+   "name_pl": "Kukła Ofiarna"
+  },
+  {
+   "id": "DA_SalvageBin",
+   "name": "Salvage Bin",
+   "name_pl": "Pojemnik na Złom"
+  },
+  {
+   "id": "DA_SalvageBinPlus",
+   "name": "Salvage Bin+",
+   "name_pl": "Pojemnik na Złom+"
+  },
+  {
+   "id": "DA_SeraphimsStaff",
+   "name": "Seraphim's Staff",
+   "name_pl": "Kostur Serafina"
+  },
+  {
+   "id": "DA_ShimmerscaleEssence",
+   "name": "Shimmerscale Essence",
+   "name_pl": "Esencja Migoczącej Łuski"
+  },
+  {
+   "id": "DA_ShoppingSpree",
+   "name": "Shopping Spree",
+   "name_pl": "Szaleństwo Zakupów"
+  },
+  {
+   "id": "DA_SilverDestiny",
+   "name": "Silver Destiny",
+   "name_pl": "Srebrne Przeznaczenie"
+  },
+  {
+   "id": "DA_SilverDestinyPlus",
+   "name": "Silver Destiny+",
+   "name_pl": "Srebrne Przeznaczenie+"
+  },
+  {
+   "id": "DA_SilverDestinyPlusPlus",
+   "name": "Silver Destiny++",
+   "name_pl": "Srebrne Przeznaczenie++"
+  },
+  {
+   "id": "DA_SilverSpoon",
+   "name": "Silver Spoon",
+   "name_pl": "Żywe Srebro"
+  },
+  {
+   "id": "DA_Slammin",
+   "name": "Slammin'",
+   "name_pl": "Trzask-Prask"
+  },
+  {
+   "id": "DA_SlamminPlus",
+   "name": "Slammin'+",
+   "name_pl": "Trzask-Prask+"
+  },
+  {
+   "id": "DA_19_MosherCirclet",
+   "name": "Slayer Circlet",
+   "name_pl": "Diadem Pogromcy"
+  },
+  {
+   "id": "DA_19_MosherCrown",
+   "name": "Slayer Crown",
+   "name_pl": "Korona Pogromcy"
+  },
+  {
+   "id": "DA_SliceOfLife",
+   "name": "Slice of Life",
+   "name_pl": "Obyczajówka"
+  },
+  {
+   "id": "DA_SlightlyMagicRoll",
+   "name": "Slightly Magic Roll",
+   "name_pl": "Lekko Magiczny Rzut"
+  },
+  {
+   "id": "DA_SmallGrabBag",
+   "name": "Small Grab Bag",
+   "name_pl": "Mała Torba z Różnościami"
+  },
+  {
+   "id": "DA_Augment19_Heartsteel_SmallSquad",
+   "name": "Small Squad",
+   "name_pl": "Mały Oddział"
+  },
+  {
+   "id": "DA_SoloLeveling",
+   "name": "Solo Leveling",
+   "name_pl": "Ja Gram Solo"
+  },
+  {
+   "id": "DA_SoloPlate",
+   "name": "Solo Plate",
+   "name_pl": "Solowa Płyta"
+  },
+  {
+   "id": "DA_SoulAwakening",
+   "name": "Soul Awakening",
+   "name_pl": "Przebudzenie Duszy"
+  },
+  {
+   "id": "DA_SpeedyDoubleKill",
+   "name": "Speedy Double Kill",
+   "name_pl": "Szybkie Dwa Trupy"
+  },
+  {
+   "id": "DA_SpiritOfRedemption",
+   "name": "Spirit Of Redemption",
+   "name_pl": "Duch Odkupienia"
+  },
+  {
+   "id": "DA_SpreadingRoots",
+   "name": "Spreading Roots",
+   "name_pl": "Zapuszczanie Korzeni",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_SpreadingRootsPlus",
+   "name": "Spreading Roots+",
+   "name_pl": "Zapuszczanie Korzeni+",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_StaffSmith1",
+   "name": "Staffsmith",
+   "name_pl": "Kosturnik"
+  },
+  {
+   "id": "DA_Staffsmith",
+   "name": "Staffsmith II",
+   "name_pl": "Kosturnik II"
+  },
+  {
+   "id": "DA_Augment19_Manager_StakeholderMeeting",
+   "name": "Stakeholder Management",
+   "name_pl": "Zarządzanie Interesariuszami"
+  },
+  {
+   "id": "DA_Augment19_Manager_StakeholderMeetingLate",
+   "name": "Stakeholder Management+",
+   "name_pl": "Zarządzanie Interesariuszami+"
+  },
+  {
+   "id": "DA_KDA19_StarPower",
+   "name": "Star Power",
+   "name_pl": "Gwiezdna Moc"
+  },
+  {
+   "id": "DA_StarOfTheShow",
+   "name": "Star of the Show",
+   "name_pl": "Gwiazda Programu"
+  },
+  {
+   "id": "DA_StatsOnStats",
+   "name": "Stats On Stats",
+   "name_pl": "Statystyki Statystyk!"
+  },
+  {
+   "id": "DA_StatsOnStatsII",
+   "name": "Stats On Stats II",
+   "name_pl": "Statystyki Statystyk II"
+  },
+  {
+   "id": "DA_DangerousDuet",
+   "name": "Strange Duet",
+   "name_pl": "Dziwny Duet"
+  },
+  {
+   "id": "DA_DangerousDuetII",
+   "name": "Strange Duet II",
+   "name_pl": "Dziwny Duet II"
+  },
+  {
+   "id": "DA_DangerousDuetIII",
+   "name": "Strange Duet III",
+   "name_pl": "Dziwny Duet III"
+  },
+  {
+   "id": "DA_SubmitToThePit",
+   "name": "Submit to the Pit",
+   "name_pl": "Dawaj pod Scenę"
+  },
+  {
+   "id": "DA_PandorasBox",
+   "name": "Supercombobulator",
+   "name_pl": "Superkombobulator"
+  },
+  {
+   "id": "DA_SweetTreats",
+   "name": "Sweet Treats",
+   "name_pl": "Słodkie Przysmaki"
+  },
+  {
+   "id": "DA_19_SwiftstrikerCirclet",
+   "name": "Swiftstriker Circlet",
+   "name_pl": "Diadem Napastnika"
+  },
+  {
+   "id": "DA_19_SwiftstrikerCrown",
+   "name": "Swiftstriker Crown",
+   "name_pl": "Korona Napastnika"
+  },
+  {
+   "id": "DA_SwordOverflow",
+   "name": "Sword Overflow",
+   "name_pl": "Mieczowy Przesyt"
+  },
+  {
+   "id": "DA_SwordSmith1",
+   "name": "Swordsmith",
+   "name_pl": "Miecznik"
+  },
+  {
+   "id": "DA_Swordsmith",
+   "name": "Swordsmith II",
+   "name_pl": "Miecznik II"
+  },
+  {
+   "id": "DA_TonsOfStatsII",
+   "name": "TONS of Stats!",
+   "name_pl": "TONY Statystyk!"
+  },
+  {
+   "id": "DA_TacticiansKitchen",
+   "name": "Tactician's Kitchen",
+   "name_pl": "Kuchnia Taktyka",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_TankApprentice",
+   "name": "Tank Apprentice",
+   "name_pl": "Początkujący Obrońca"
+  },
+  {
+   "id": "DA_TeamBuilding",
+   "name": "Team Building",
+   "name_pl": "Tworzenie Drużyny"
+  },
+  {
+   "id": "DA_TheDrop",
+   "name": "The Drop",
+   "name_pl": "Mocne Wejście"
+  },
+  {
+   "id": "DA_TheDropGold",
+   "name": "The Drop II",
+   "name_pl": "Mocne Wejście II"
+  },
+  {
+   "id": "DA_TheGoldenDragon",
+   "name": "The Golden Dragon",
+   "name_pl": "Złoty Smok"
+  },
+  {
+   "id": "DA_GoldenEgg",
+   "name": "The Golden Egg",
+   "name_pl": "Złote Jajo"
+  },
+  {
+   "id": "DA_Heavenscale19_TheImmortalJourney",
+   "name": "The Immortal Journey",
+   "name_pl": "Nieśmiertelna Podróż"
+  },
+  {
+   "id": "DA_TheTower",
+   "name": "The Tower",
+   "name_pl": "Wieża"
+  },
+  {
+   "id": "DA_TheTraitTree",
+   "name": "The Trait Tree",
+   "name_pl": "Drzewo Cech",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_TheTraitTreePlus",
+   "name": "The Trait Tree+",
+   "name_pl": "Drzewo Cech+",
+   "ranked": "S"
+  },
+  {
+   "id": "DA_ThreeStepsAhead",
+   "name": "Three Steps Ahead",
+   "name_pl": "O Trzy Kroki przed Wami"
+  },
+  {
+   "id": "DA_Annie19_HeroAugment",
+   "name": "Tibbers! I Can't See the Stage",
+   "name_pl": "Tibbers! Nie Widać Sceny"
+  },
+  {
+   "id": "DA_TimeSkip",
+   "name": "Time Skip",
+   "name_pl": "Skok w Czasie"
+  },
+  {
+   "id": "DA_TonsOfStatsI",
+   "name": "Tons of Stats!",
+   "name_pl": "Tony Statystyk!"
+  },
+  {
+   "id": "DA_TradeSector",
+   "name": "Trade Sector",
+   "name_pl": "Sektor Wymiany"
+  },
+  {
+   "id": "DA_TradeSectorPlus",
+   "name": "Trade Sector+",
+   "name_pl": "Sektor Wymiany+"
+  },
+  {
+   "id": "DA_TraitLadder",
+   "name": "Trait Ladder",
+   "name_pl": "Drabinka Cech"
+  },
+  {
+   "id": "DA_19_TrueDamageCirclet",
+   "name": "True Damage Circlet",
+   "name_pl": "Diadem True Damage"
+  },
+  {
+   "id": "DA_19_TrueDamageCrown",
+   "name": "True Damage Crown",
+   "name_pl": "Korona True Damage"
+  },
+  {
+   "id": "DA_19_TrueDamagePrismaticTour",
+   "name": "True Damage Prismatic Tour",
+   "name_pl": "Pryzmatyczne Tournee True Damage"
+  },
+  {
+   "id": "DA_TwinGuardians",
+   "name": "Twin Guardians",
+   "name_pl": "Bliźniaczy Strażnicy"
+  },
+  {
+   "id": "DA_URF",
+   "name": "U.R.F",
+   "name_pl": "U.R.F."
+  },
+  {
+   "id": "DA_Oceansong19_EconAugment",
+   "name": "Unearthed Treasure",
+   "name_pl": "Odkryty Skarb"
+  },
+  {
+   "id": "DA_UpwardMobility",
+   "name": "Upward Mobility",
+   "name_pl": "Awans"
+  },
+  {
+   "id": "DA_UrfsGrabBag",
+   "name": "Urf's Grab Bag",
+   "name_pl": "Torba z Przedmiotami Urfa"
+  },
+  {
+   "id": "DA_VerticalityI",
+   "name": "Verticality",
+   "name_pl": "Wertykalność"
+  },
+  {
+   "id": "DA_VerticalityII",
+   "name": "Verticality II",
+   "name_pl": "Wertykalność II"
+  },
+  {
+   "id": "DA_VerticalityIII",
+   "name": "Verticality III",
+   "name_pl": "Wertykalność III"
+  },
+  {
+   "id": "DA_WandOverflow",
+   "name": "Wand Overflow",
+   "name_pl": "Różdżkowy Przesyt"
+  },
+  {
+   "id": "DA_Warpath",
+   "name": "Warpath",
+   "name_pl": "Wojenna Ścieżka"
+  },
+  {
+   "id": "DA_WeStickTogether",
+   "name": "We Stick Together",
+   "name_pl": "Ramię w Ramię"
+  },
+  {
+   "id": "DA_18_WeightTheWorth",
+   "name": "Weight The Worth",
+   "name_pl": "Zważ Wagę",
+   "ranked": "B"
+  },
+  {
+   "id": "DA_WorldTour",
+   "name": "World Tour",
+   "name_pl": "Światowa trasa"
+  },
+  {
+   "id": "DA_WorththeWait",
+   "name": "Worth the Wait",
+   "name_pl": "Warto Poczekać"
+  },
+  {
+   "id": "DA_WorththeWaitII",
+   "name": "Worth the Wait II",
+   "name_pl": "Warto Poczekać II"
+  },
+  {
+   "id": "DA_WovenMagic",
+   "name": "Woven Magic",
+   "name_pl": "Tkanie Czarów"
+  },
+  {
+   "id": "DA_YoungAndWildAndFree",
+   "name": "Young and Wild and Free",
+   "name_pl": "Młodzi, Dzicy i Wolni"
+  },
+  {
+   "id": "DA_ZekesHeraldAugment",
+   "name": "Zeke's Herald",
+   "name_pl": "Herold Zeke’a"
+  },
+  {
+   "id": "DA_ZZRotAugment",
+   "name": "Zz'Rot Portal",
+   "name_pl": "Portal Zz’rot"
+  },
+  {
+   "id": "DA_Glitterbomb19_RerollExe",
+   "name": "reroll.exe",
+   "name_pl": "wymiana.exe"
+  }
+ ],
+ "champions": [
+  {
+   "id": "DA_19_Ahri",
+   "name": "Ahri",
+   "cost": 4
+  },
+  {
+   "id": "DA_AkaliKDA19",
+   "name": "Akali",
+   "cost": 5
+  },
+  {
+   "id": "DA_Akali_TrueDamage19",
+   "name": "Akali",
+   "cost": 5
+  },
+  {
+   "id": "DA_Alistar19",
+   "name": "Alistar",
+   "cost": 4
+  },
+  {
+   "id": "DA_Alune19",
+   "name": "Alune",
+   "cost": 4
+  },
+  {
+   "id": "DA_Amumu19",
+   "name": "Amumu",
+   "cost": 3
+  },
+  {
+   "id": "DA_Annie19",
+   "name": "Annie",
+   "cost": 2
+  },
+  {
+   "id": "DA_Aphelios19",
+   "name": "Aphelios",
+   "cost": 5
+  },
+  {
+   "id": "DA_Ashe19",
+   "name": "Ashe",
+   "cost": 2
+  },
+  {
+   "id": "DA_Aurora19",
+   "name": "Aurora",
+   "cost": 4
+  },
+  {
+   "id": "DA_Bard19",
+   "name": "Bard",
+   "cost": 3
+  },
+  {
+   "id": "DA_BaronNashor19",
+   "name": "Baron Nashor",
+   "cost": 7
+  },
+  {
+   "id": "DA_Braum19",
+   "name": "Braum",
+   "cost": 3
+  },
+  {
+   "id": "DA_Briar19",
+   "name": "Briar",
+   "cost": 3
+  },
+  {
+   "id": "DA_Camille19",
+   "name": "Camille",
+   "cost": 2
+  },
+  {
+   "id": "DA_DrMundo19",
+   "name": "Dr. Mundo",
+   "name_pl": "Dr Mundo",
+   "cost": 5
+  },
+  {
+   "id": "DA_Draven19",
+   "name": "Draven",
+   "cost": 3
+  },
+  {
+   "id": "DA_Ekko19",
+   "name": "Ekko",
+   "cost": 3
+  },
+  {
+   "id": "DA_Elise19",
+   "name": "Elise",
+   "cost": 1
+  },
+  {
+   "id": "DA_Evelynn19",
+   "name": "Evelynn",
+   "cost": 3
+  },
+  {
+   "id": "DA_Ezreal19",
+   "name": "Ezreal",
+   "cost": 2
+  },
+  {
+   "id": "DA_Galio19",
+   "name": "Galio",
+   "cost": 3
+  },
+  {
+   "id": "DA_Garen19",
+   "name": "Garen",
+   "cost": 4
+  },
+  {
+   "id": "DA_Gnar19",
+   "name": "Gnar",
+   "cost": 1
+  },
+  {
+   "id": "DA_Gragas19",
+   "name": "Gragas",
+   "cost": 2
+  },
+  {
+   "id": "DA_Graves19",
+   "name": "Graves",
+   "cost": 4
+  },
+  {
+   "id": "DA_Gwen19",
+   "name": "Gwen",
+   "cost": 5
+  },
+  {
+   "id": "DA_Illaoi19",
+   "name": "Illaoi",
+   "cost": 2
+  },
+  {
+   "id": "DA_Janna19",
+   "name": "Janna",
+   "cost": 5
+  },
+  {
+   "id": "DA_Jax19",
+   "name": "Jax",
+   "cost": 2
+  },
+  {
+   "id": "DA_Jhin19",
+   "name": "Jhin",
+   "cost": 4
+  },
+  {
+   "id": "DA_Jinx19",
+   "name": "Jinx",
+   "cost": 4
+  },
+  {
+   "id": "DA_KSante19",
+   "name": "K'Sante",
+   "name_pl": "K’Sante",
+   "cost": 3
+  },
+  {
+   "id": "DA_Kaisa19",
+   "name": "Kai'Sa",
+   "name_pl": "Kai’Sa",
+   "cost": 3
+  },
+  {
+   "id": "DA_Karthus19",
+   "name": "Karthus",
+   "cost": 2
+  },
+  {
+   "id": "DA_Katarina19",
+   "name": "Katarina",
+   "cost": 1
+  },
+  {
+   "id": "DA_Kayle19",
+   "name": "Kayle",
+   "cost": 4
+  },
+  {
+   "id": "DA_Kayn19",
+   "name": "Kayn",
+   "cost": 1
+  },
+  {
+   "id": "DA_Kennen19",
+   "name": "Kennen",
+   "cost": 1
+  },
+  {
+   "id": "DA_Kobuko19",
+   "name": "Kobuko",
+   "cost": 1
+  },
+  {
+   "id": "DA_LeeSin19",
+   "name": "Lee Sin",
+   "cost": 5
+  },
+  {
+   "id": "DA_Leona19",
+   "name": "Leona",
+   "cost": 4
+  },
+  {
+   "id": "DA_Lillia19",
+   "name": "Lillia",
+   "cost": 1
+  },
+  {
+   "id": "DA_Locke19",
+   "name": "Locke",
+   "cost": 4
+  },
+  {
+   "id": "DA_Lucian19",
+   "name": "Lucian",
+   "cost": 2
+  },
+  {
+   "id": "DA_Lulu19",
+   "name": "Lulu",
+   "cost": 2
+  },
+  {
+   "id": "DA_Lux19",
+   "name": "Lux",
+   "cost": 2
+  },
+  {
+   "id": "DA_Malzahar19",
+   "name": "Malzahar",
+   "cost": 3
+  },
+  {
+   "id": "DA_Mel19",
+   "name": "Mel",
+   "cost": 4
+  },
+  {
+   "id": "DA_MissFortune19",
+   "name": "Miss Fortune",
+   "cost": 5
+  },
+  {
+   "id": "DA_Mordekaiser19",
+   "name": "Mordekaiser",
+   "cost": 5
+  },
+  {
+   "id": "DA_Nasus19",
+   "name": "Nasus",
+   "cost": 2
+  },
+  {
+   "id": "DA_Neeko19",
+   "name": "Neeko",
+   "cost": 1
+  },
+  {
+   "id": "DA_Nidalee19",
+   "name": "Nidalee",
+   "cost": 5
+  },
+  {
+   "id": "DA_Nunu19",
+   "name": "Nunu & Willump",
+   "name_pl": "Nunu i Willump",
+   "cost": 5
+  },
+  {
+   "id": "DA_Olaf19",
+   "name": "Olaf",
+   "cost": 1
+  },
+  {
+   "id": "DA_Pyke19",
+   "name": "Pyke",
+   "cost": 5
+  },
+  {
+   "id": "DA_Qiyana19",
+   "name": "Qiyana",
+   "cost": 2
+  },
+  {
+   "id": "DA_Rakan19",
+   "name": "Rakan",
+   "cost": 7
+  },
+  {
+   "id": "DA_Rell19",
+   "name": "Rell",
+   "cost": 5
+  },
+  {
+   "id": "DA_RenataGlasc19",
+   "name": "Renata Glasc",
+   "cost": 2
+  },
+  {
+   "id": "DA_Renekton19",
+   "name": "Renekton",
+   "cost": 2
+  },
+  {
+   "id": "DA_Samira19",
+   "name": "Samira",
+   "cost": 2
+  },
+  {
+   "id": "DA_Senna19",
+   "name": "Senna",
+   "cost": 3
+  },
+  {
+   "id": "DA_Seraphine19_Indie",
+   "name": "Seraphine",
+   "cost": 2
+  },
+  {
+   "id": "DA_Sett19",
+   "name": "Sett",
+   "cost": 1
+  },
+  {
+   "id": "DA_Shyvana19",
+   "name": "Shyvana",
+   "cost": 4
+  },
+  {
+   "id": "DA_Smeech19",
+   "name": "Smeech",
+   "cost": 7
+  },
+  {
+   "id": "DA_Sona19",
+   "name": "Sona",
+   "cost": 7
+  },
+  {
+   "id": "DA_Swain19",
+   "name": "Swain",
+   "cost": 3
+  },
+  {
+   "id": "DA_Syndra19",
+   "name": "Syndra",
+   "cost": 3
+  },
+  {
+   "id": "DA_Taliyah19",
+   "name": "Taliyah",
+   "cost": 5
+  },
+  {
+   "id": "DA_Taric19",
+   "name": "Taric",
+   "cost": 1
+  },
+  {
+   "id": "DA_Teemo19",
+   "name": "Teemo",
+   "cost": 5
+  },
+  {
+   "id": "DA_Thresh19",
+   "name": "Thresh",
+   "cost": 4
+  },
+  {
+   "id": "DA_Tibbers19",
+   "name": "Tibbers",
+   "cost": 3
+  },
+  {
+   "id": "DA_Tristana19",
+   "name": "Tristana",
+   "cost": 2
+  },
+  {
+   "id": "DA_TwistedFate19",
+   "name": "Twisted Fate",
+   "cost": 5
+  },
+  {
+   "id": "DA_Varus19",
+   "name": "Varus",
+   "cost": 1
+  },
+  {
+   "id": "DA_Vayne19",
+   "name": "Vayne",
+   "cost": 4
+  },
+  {
+   "id": "DA_Vi19",
+   "name": "Vi",
+   "cost": 5
+  },
+  {
+   "id": "DA_Viego19",
+   "name": "Viego",
+   "cost": 3
+  },
+  {
+   "id": "DA_Vladimir19",
+   "name": "Vladimir",
+   "cost": 5
+  },
+  {
+   "id": "DA_Wukong19",
+   "name": "Wukong",
+   "cost": 4
+  },
+  {
+   "id": "DA_Xayah19",
+   "name": "Xayah",
+   "cost": 4
+  },
+  {
+   "id": "DA_Yasuo19",
+   "name": "Yasuo",
+   "cost": 4
+  },
+  {
+   "id": "DA_Yone19",
+   "name": "Yone",
+   "cost": 4
+  },
+  {
+   "id": "DA_Yorick19",
+   "name": "Yorick",
+   "cost": 4
+  },
+  {
+   "id": "DA_Yunara19",
+   "name": "Yunara",
+   "cost": 1
+  },
+  {
+   "id": "DA_Yuumi19",
+   "name": "Yuumi",
+   "cost": 4
+  },
+  {
+   "id": "DA_Zac19",
+   "name": "Zac",
+   "cost": 4
+  },
+  {
+   "id": "DA_Zeri19",
+   "name": "Zeri",
+   "cost": 5
+  },
+  {
+   "id": "DA_Ziggs19",
+   "name": "Ziggs",
+   "cost": 1
+  },
+  {
+   "id": "DA_Zoe19",
+   "name": "Zoe",
+   "cost": 1
+  }
+ ],
+ "traits": [
+  {
+   "id": "DA_MissFortune19_UniqueTrait",
+   "name": "8-Bit",
+   "name_pl": "8-bit"
+  },
+  {
+   "id": "DA_Arcanist19",
+   "name": "Arcanist",
+   "name_pl": "Adept Arkanów"
+  },
+  {
+   "id": "DA_OceanSong19",
+   "name": "Beach Pop",
+   "name_pl": "Plażowy Pop"
+  },
+  {
+   "id": "DA_Rell19_UniqueTrait",
+   "name": "Beat Master",
+   "name_pl": "Mistrzyni Rytmu"
+  },
+  {
+   "id": "DA_Bodyguard19",
+   "name": "Bodyguard",
+   "name_pl": "Ochroniarz"
+  },
+  {
+   "id": "DA_Rakan19_UniqueTrait",
+   "name": "Boy Band",
+   "name_pl": "Boysband"
+  },
+  {
+   "id": "DA_Choreographer19",
+   "name": "Choreographer",
+   "name_pl": "Choreograf"
+  },
+  {
+   "id": "DA_Virtuosos19",
+   "name": "Classical",
+   "name_pl": "Klasyczny"
+  },
+  {
+   "id": "DA_Collab19",
+   "name": "Collab",
+   "name_pl": "Współpraca"
+  },
+  {
+   "id": "DA_Malzahar19_UniqueTrait",
+   "name": "Composer",
+   "name_pl": "Kompozytor"
+  },
+  {
+   "id": "DA_Alistar19_UniqueTrait",
+   "name": "Country"
+  },
+  {
+   "id": "DA_Nunu19_UniqueTrait",
+   "name": "Disco"
+  },
+  {
+   "id": "DA_EDM19",
+   "name": "EDM"
+  },
+  {
+   "id": "DA_Amumu19_UniqueTrait",
+   "name": "Emo"
+  },
+  {
+   "id": "DA_Encore19",
+   "name": "Encore",
+   "name_pl": "Bis"
+  },
+  {
+   "id": "DA_Akali_TrueDamage19_UniqueTrait",
+   "name": "Freestyle"
+  },
+  {
+   "id": "DA_Frontman19",
+   "name": "Frontman"
+  },
+  {
+   "id": "DA_Zeri19_UniqueTrait",
+   "name": "Goth",
+   "name_pl": "Gotyk"
+  },
+  {
+   "id": "DA_Heavenscale19",
+   "name": "Gu Feng"
+  },
+  {
+   "id": "DA_Heartsteel19",
+   "name": "Heartsteel",
+   "name_pl": "HEARTSTEEL"
+  },
+  {
+   "id": "DA_Hitmaker19",
+   "name": "Hitmaker"
+  },
+  {
+   "id": "DA_Teemo19_UniqueTrait",
+   "name": "Hype Man",
+   "name_pl": "Nakręcacz"
+  },
+  {
+   "id": "DA_GlitterBomb19",
+   "name": "Hyperpop",
+   "name_pl": "Hiperpop"
+  },
+  {
+   "id": "DA_Illbeats19",
+   "name": "Illbeats"
+  },
+  {
+   "id": "DA_Seraphine19_IndieTrait",
+   "name": "Indie"
+  },
+  {
+   "id": "DA_IonicSpark19",
+   "name": "Ionic Spark"
+  },
+  {
+   "id": "DA_Jazz19",
+   "name": "Jazz"
+  },
+  {
+   "id": "DA_Juggernaut19",
+   "name": "Juggernaut",
+   "name_pl": "Moloch"
+  },
+  {
+   "id": "DA_KDA19",
+   "name": "K/DA"
+  },
+  {
+   "id": "DA_Manager19",
+   "name": "Manager",
+   "name_pl": "Menedżer"
+  },
+  {
+   "id": "DA_Nidalee19_UniqueTrait",
+   "name": "Mariachi"
+  },
+  {
+   "id": "DA_Gwen19_UniqueTrait",
+   "name": "Melodic Heart",
+   "name_pl": "Melodyjne Serce"
+  },
+  {
+   "id": "DA_MysticInstrument19",
+   "name": "Mystical Instrument",
+   "name_pl": "Mistyczny Instrument"
+  },
+  {
+   "id": "DA_BaronNashor19_UniqueTrait",
+   "name": "One Monster Band",
+   "name_pl": "Orkiestra Jednego Potwora"
+  },
+  {
+   "id": "DA_Pentakill19",
+   "name": "Pentakill"
+  },
+  {
+   "id": "DA_Prodigy19",
+   "name": "Prodigy",
+   "name_pl": "Geniusz"
+  },
+  {
+   "id": "DA_Sona19_UniqueTrait",
+   "name": "Producer",
+   "name_pl": "Producent"
+  },
+  {
+   "id": "DA_RnB19",
+   "name": "R&B"
+  },
+  {
+   "id": "DA_DrMundo19_UniqueTrait",
+   "name": "Record Mogul",
+   "name_pl": "Nagraniowy Mogul"
+  },
+  {
+   "id": "DA_Renegade19",
+   "name": "Renegade",
+   "name_pl": "Renegat"
+  },
+  {
+   "id": "DA_Seraphine19_RisingStarTrait",
+   "name": "Rising Star",
+   "name_pl": "Wschodząca Gwiazda"
+  },
+  {
+   "id": "DA_DemonVision19",
+   "name": "Rock"
+  },
+  {
+   "id": "DA_Mosher19",
+   "name": "Slayer",
+   "name_pl": "Pogromca"
+  },
+  {
+   "id": "DA_Seraphine19_SuperstarTrait",
+   "name": "Superstar",
+   "name_pl": "Supergwiazda"
+  },
+  {
+   "id": "DA_Swiftstriker19",
+   "name": "Swiftstriker",
+   "name_pl": "Napastnik"
+  },
+  {
+   "id": "DA_Garen19_UniqueTrait",
+   "name": "Synthwave"
+  },
+  {
+   "id": "DA_TwistedFate19_UniqueTrait",
+   "name": "Tango"
+  },
+  {
+   "id": "DA_Trickshot19",
+   "name": "Trickshot",
+   "name_pl": "Giwera"
+  },
+  {
+   "id": "DA_TrueDamage19",
+   "name": "True Damage"
+  },
+  {
+   "id": "DA_Janna19_UniqueTrait",
+   "name": "Windblessed",
+   "name_pl": "Błogosławieństwo Wiatru"
+  }
+ ],
+ "comps": [
+  {
+   "name": "Qiyana Evelynn Reroll",
+   "tier": "S",
+   "source": "https://bunnymuffins.lol/meta/#qiyana-evelynn-reroll",
+   "tempo": "reroll2",
+   "traits": [
+    "K/DA",
+    "Renegade",
+    "True Damage",
+    "Bodyguard",
+    "Juggernaut"
+   ],
+   "board": [
+    {
+     "name": "Qiyana",
+     "row": 0,
+     "col": 0,
+     "items": [
+      "Deathblade",
+      "Edge of Night",
+      "Hand Of Justice"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "Gragas",
+     "row": 0,
+     "col": 1,
+     "items": [
+      "Gargoyle Stoneplate",
+      "Warmog's Armor",
+      "Crownguard"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "K'Sante",
+     "row": 0,
+     "col": 6
+    },
+    {
+     "name": "Ekko",
+     "row": 1,
+     "col": 6
+    },
+    {
+     "name": "Evelynn",
+     "row": 2,
+     "col": 0,
+     "items": [
+      "Rabadon's Deathcap",
+      "Jeweled Gauntlet",
+      "Hand Of Justice"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "Kennen",
+     "row": 2,
+     "col": 6
+    },
+    {
+     "name": "Graves",
+     "row": 3,
+     "col": 0,
+     "items": [
+      "Last Whisper"
+     ],
+     "alternatives": [
+      "Pyke"
+     ]
+    },
+    {
+     "name": "Aurora",
+     "row": 3,
+     "col": 1,
+     "items": [
+      "Morellonomicon",
+      "Void Staff"
+     ],
+     "alternatives": [
+      "Pyke"
+     ]
+    }
+   ],
+   "notes": [
+    "Odblokowanie Evelynn: 3 różne jednostki K/DA lub Renegade na planszy.",
+    "Roll na Qiyanę i Gragasa na 6 poziomie, każdą Evelynn trzymaj."
+   ]
+  },
+  {
+   "name": "Jazz Kayle",
+   "tier": "S",
+   "source": "https://bunnymuffins.lol/meta/#jazz-kayle",
+   "tempo": "fast",
+   "traits": [
+    "Jazz",
+    "Swiftstriker",
+    "Pentakill",
+    "Rock",
+    "Arcanist",
+    "Frontman",
+    "Juggernaut",
+    "R&B"
+   ],
+   "board": [
+    {
+     "name": "Yorick",
+     "row": 0,
+     "col": 1,
+     "items": [
+      "Crownguard",
+      "Warmog's Armor",
+      "Gargoyle Stoneplate"
+     ]
+    },
+    {
+     "name": "Locke",
+     "row": 0,
+     "col": 2,
+     "alternatives": [
+      "Camille"
+     ]
+    },
+    {
+     "name": "Swain",
+     "row": 0,
+     "col": 4
+    },
+    {
+     "name": "Olaf",
+     "row": 0,
+     "col": 5
+    },
+    {
+     "name": "Galio",
+     "row": 0,
+     "col": 6
+    },
+    {
+     "name": "Smeech",
+     "row": 2,
+     "col": 0
+    },
+    {
+     "name": "Kayle",
+     "row": 3,
+     "col": 0,
+     "items": [
+      "Jeweled Gauntlet",
+      "Guinsoo's Rageblade",
+      "Striker's Flail"
+     ]
+    },
+    {
+     "name": "Bard",
+     "row": 3,
+     "col": 1
+    },
+    {
+     "name": "Mel",
+     "row": 3,
+     "col": 3,
+     "items": [
+      "Morellonomicon",
+      "Void Staff"
+     ]
+    }
+   ],
+   "notes": [
+    "Odblokowanie Kayle: 4 różne jednostki Pentakill lub Swiftstriker.",
+    "Smeech: 9 aktywnych nieunikalnych traitów na 9 poziomie.",
+    "Itemy trzymają wcześniej: Gnar, Yunara, Karthus."
+   ]
+  },
+  {
+   "name": "Bodyguard Reroll",
+   "tier": "A",
+   "source": "https://bunnymuffins.lol/meta/#bodyguard-reroll",
+   "tempo": "reroll2",
+   "traits": [
+    "Bodyguard",
+    "EDM",
+    "Indie",
+    "Heartsteel"
+   ],
+   "board": [
+    {
+     "name": "Nasus",
+     "row": 0,
+     "col": 2,
+     "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+     ],
+     "alternatives": [
+      "Renata Glasc"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "Leona",
+     "row": 0,
+     "col": 3
+    },
+    {
+     "name": "K'Sante",
+     "row": 0,
+     "col": 4
+    },
+    {
+     "name": "Lillia",
+     "row": 0,
+     "col": 5
+    },
+    {
+     "name": "Kennen",
+     "row": 0,
+     "col": 6
+    },
+    {
+     "name": "Vi",
+     "row": 1,
+     "col": 1,
+     "alternatives": [
+      "Mel",
+      "Rell"
+     ]
+    },
+    {
+     "name": "Jax",
+     "row": 2,
+     "col": 0,
+     "items": [
+      "Spear of Shojin",
+      "Titan's Resolve",
+      "Bloodthirster"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "Seraphine",
+     "row": 3,
+     "col": 0,
+     "items": [
+      "Blue Buff",
+      "Morellonomicon",
+      "Void Staff"
+     ],
+     "stars": 3
+    }
+   ],
+   "notes": [
+    "Seraphine potrzebuje czterech jednostek 3-gwiazdkowych, czwartą najłatwiej zrobić z Kennena.",
+    "Nie leveluj dalej, dopóki Jax nie ma 3 gwiazdek."
+   ]
+  },
+  {
+   "name": "Trickshot Vayne",
+   "tier": "A",
+   "source": "https://bunnymuffins.lol/meta/#4-trickshot-vayne",
+   "tempo": "fast",
+   "traits": [
+    "Trickshot",
+    "Juggernaut",
+    "Pentakill",
+    "Rock",
+    "Illbeats"
+   ],
+   "board": [
+    {
+     "name": "Yorick",
+     "row": 0,
+     "col": 1,
+     "items": [
+      "Crownguard",
+      "Warmog's Armor",
+      "Gargoyle Stoneplate"
+     ]
+    },
+    {
+     "name": "Braum",
+     "row": 0,
+     "col": 2
+    },
+    {
+     "name": "Zac",
+     "row": 0,
+     "col": 3
+    },
+    {
+     "name": "Olaf",
+     "row": 0,
+     "col": 5
+    },
+    {
+     "name": "Pyke",
+     "row": 1,
+     "col": 0,
+     "items": [
+      "Edge of Night"
+     ]
+    },
+    {
+     "name": "Twisted Fate",
+     "row": 3,
+     "col": 0,
+     "items": [
+      "Guinsoo's Rageblade",
+      "Jeweled Gauntlet"
+     ]
+    },
+    {
+     "name": "Vayne",
+     "row": 3,
+     "col": 1,
+     "items": [
+      "Kraken's Fury",
+      "Last Whisper",
+      "Guinsoo's Rageblade"
+     ]
+    },
+    {
+     "name": "Draven",
+     "row": 3,
+     "col": 3,
+     "items": [
+      "Last Whisper"
+     ]
+    },
+    {
+     "name": "Gnar",
+     "row": 3,
+     "col": 6
+    }
+   ],
+   "notes": [
+    "Odblokowanie Vayne: 5 różnych poziomów gwiazdek jednostek Rock lub Trickshot.",
+    "Zac: 5 różnych jednostek Beach Pop lub Juggernaut.",
+    "Pyke: 85+ golda na koniec walki od 7 poziomu. Przy utknięciu na 8 rozważ wariant z Gravesem."
+   ]
+  },
+  {
+   "name": "Kai'Sa Draven Reroll",
+   "tier": "A",
+   "source": "https://bunnymuffins.lol/meta/#kaisa-draven-reroll",
+   "tempo": "reroll3",
+   "traits": [
+    "Trickshot",
+    "Illbeats",
+    "K/DA",
+    "Rock",
+    "Frontman",
+    "Juggernaut"
+   ],
+   "board": [
+    {
+     "name": "Braum",
+     "row": 0,
+     "col": 4,
+     "items": [
+      "Warmog's Armor",
+      "Spirit Visage",
+      "Gargoyle Stoneplate"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "Swain",
+     "row": 1,
+     "col": 0
+    },
+    {
+     "name": "Olaf",
+     "row": 1,
+     "col": 2
+    },
+    {
+     "name": "Illaoi",
+     "row": 1,
+     "col": 3
+    },
+    {
+     "name": "Vayne",
+     "row": 3,
+     "col": 0
+    },
+    {
+     "name": "Twisted Fate",
+     "row": 3,
+     "col": 4
+    },
+    {
+     "name": "Kai'Sa",
+     "row": 3,
+     "col": 5,
+     "items": [
+      "Kraken's Fury",
+      "Last Whisper",
+      "Deathblade"
+     ],
+     "stars": 3
+    },
+    {
+     "name": "Draven",
+     "row": 3,
+     "col": 6,
+     "items": [
+      "Infinity Edge",
+      "Spear of Shojin",
+      "Deathblade"
+     ],
+     "stars": 3
+    }
+   ],
+   "notes": [
+    "Linia warunkowa: Illbeats Emblem albo Titanic Hydra na Kai'Sie.",
+    "Na 7: 4 Juggernaut + 3 Trickshot. Na 8: 4 Trickshot."
+   ]
+  }
+ ],
+ "tempo": [
+  {
+   "id": "reroll2",
+   "name": "Reroll 2-kosztowych",
+   "lines": [
+    {
+     "name": "Seria porażek",
+     "steps": [
+      {
+       "round": "2-3",
+       "level": 4
+      },
+      {
+       "round": "2-7",
+       "level": 5
+      },
+      {
+       "round": "3-2",
+       "level": 6
+      },
+      {
+       "round": "4+",
+       "level": 7
+      },
+      {
+       "round": "5+",
+       "level": 8
+      },
+      {
+       "round": "6+",
+       "level": 9
+      }
+     ]
+    },
+    {
+     "name": "Standard",
+     "steps": [
+      {
+       "round": "2-1",
+       "level": 4
+      },
+      {
+       "round": "2-5",
+       "level": 5
+      },
+      {
+       "round": "3-2",
+       "level": 6
+      },
+      {
+       "round": "4+",
+       "level": 7
+      },
+      {
+       "round": "5+",
+       "level": 8
+      },
+      {
+       "round": "6+",
+       "level": 9
+      }
+     ]
+    }
+   ],
+   "roll": [
+    "3-2: wejdź na 6 i roll do ustabilizowania planszy.",
+    "Potem slowroll na 6 po trzygwiazdkowe jednostki.",
+    "7 poziom około 4-5, dopiero po trafieniu 3 gwiazdek. 8 poziom od 5-2."
+   ],
+   "reset": [
+    "Na 2-5 słaba plansza: nie leveluj, zbieraj ekonomię (20 g)."
+   ],
+   "source": "https://bunnymuffins.lol/meta/"
+  },
+  {
+   "id": "reroll3",
+   "name": "Reroll 3-kosztowych",
+   "lines": [
+    {
+     "name": "Seria porażek",
+     "steps": [
+      {
+       "round": "2-3",
+       "level": 4
+      },
+      {
+       "round": "2-7",
+       "level": 5
+      },
+      {
+       "round": "3-2",
+       "level": 6
+      },
+      {
+       "round": "3-5 (40g+)",
+       "level": 7
+      },
+      {
+       "round": "5+",
+       "level": 8
+      },
+      {
+       "round": "6+",
+       "level": 9
+      }
+     ]
+    },
+    {
+     "name": "Standard",
+     "steps": [
+      {
+       "round": "2-1",
+       "level": 4
+      },
+      {
+       "round": "2-5",
+       "level": 5
+      },
+      {
+       "round": "3-2",
+       "level": 6
+      },
+      {
+       "round": "3-5 / 4-1",
+       "level": 7
+      },
+      {
+       "round": "5+",
+       "level": 8
+      },
+      {
+       "round": "6+",
+       "level": 9
+      }
+     ]
+    }
+   ],
+   "roll": [
+    "3-5: 7 poziom, jeśli masz augment ekonomiczny.",
+    "4-1: 7 poziom i roll po carry na 2 gwiazdki, potem slowroll."
+   ],
+   "reset": [
+    "Brak warunku na 3-2: zagraj standardową linię z Vayne."
+   ],
+   "source": "https://bunnymuffins.lol/meta/"
+  },
+  {
+   "id": "fast",
+   "name": "Fast 8/9",
+   "lines": [
+    {
+     "name": "Seria zwycięstw",
+     "steps": [
+      {
+       "round": "2-1",
+       "level": 4
+      },
+      {
+       "round": "2-5",
+       "level": 5
+      },
+      {
+       "round": "3-1",
+       "level": 6
+      },
+      {
+       "round": "3-5",
+       "level": 7
+      },
+      {
+       "round": "4-2",
+       "level": 8
+      },
+      {
+       "round": "5-2",
+       "level": 9
+      }
+     ]
+    },
+    {
+     "name": "Seria porażek",
+     "steps": [
+      {
+       "round": "2-3",
+       "level": 4
+      },
+      {
+       "round": "2-7",
+       "level": 5
+      },
+      {
+       "round": "3-2",
+       "level": 6
+      },
+      {
+       "round": "3-5 (40g+)",
+       "level": 7
+      },
+      {
+       "round": "4-1",
+       "level": 8
+      },
+      {
+       "round": "5-5",
+       "level": 9
+      }
+     ]
+    }
+   ],
+   "roll": [
+    "8 poziom (4-1 / 4-2): roll po carry na 2 gwiazdki i frontline.",
+    "Potem zbieraj na 9 poziom."
+   ],
+   "reset": [
+    "Słabe tempo na 3 etapie: 7 poziom wcześniej, żeby odblokować carry."
+   ],
+   "source": "https://bunnymuffins.lol/meta/"
+  }
+ ]
+}

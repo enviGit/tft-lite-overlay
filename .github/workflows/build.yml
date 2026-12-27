@@ -1,0 +1,89 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TARGET: x86_64-pc-windows-msvc
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal -c clippy -c rustfmt -t $env:TARGET && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked -- --nocapture
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal -t $env:TARGET && rustup default stable
+      - run: cargo build --locked --release
+      - name: Package
+        run: |
+          New-Item -ItemType Directory dist/data | Out-Null
+          Copy-Item "target/$env:TARGET/release/tft-lite-overlay.exe" dist/
+          Copy-Item data/set19.json dist/data/
+          Copy-Item README.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tft-lite-overlay-x64
+          path: dist/
+
+  # Starts the real .exe. Runners have no GPU, so Mesa provides software OpenGL.
+  smoke:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: tft-lite-overlay-x64
+          path: dist/
+      - name: Software OpenGL (CI only, never shipped)
+        run: |
+          $url = "https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z"
+          Invoke-WebRequest $url -OutFile mesa.7z
+          $hash = (Get-FileHash mesa.7z -Algorithm SHA256).Hash
+          if ($hash -ne "13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c") { throw "Mesa hash mismatch: $hash" }
+          7z x mesa.7z -omesa | Out-Null
+          Copy-Item mesa/x64/*.dll dist/
+      - name: Run
+        run: ./tools/smoke.ps1 -Exe dist/tft-lite-overlay.exe -Out screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, build, smoke]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tft-lite-overlay-x64
+          path: dist/
+      - run: |
+          Compress-Archive dist/* tft-lite-overlay-x64.zip
+          gh release create $env:GITHUB_REF_NAME tft-lite-overlay-x64.zip --repo $env:GITHUB_REPOSITORY --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
