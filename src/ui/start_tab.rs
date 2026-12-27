@@ -42,6 +42,7 @@ pub fn show(
             .color(MUTED),
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.add_space(10.0); // clear of the scroll bar, like the cards
             // Always there, so the first click does not move the icons.
             let clear = Button::new(tr("Wyczyść", "Clear")).small();
             if ui.add_enabled(!opener.is_empty(), clear).clicked() {
