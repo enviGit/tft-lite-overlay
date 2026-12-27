@@ -1,36 +1,47 @@
 # TFT Lite Overlay
 
-A lightweight native overlay for Teamfight Tactics, written in Rust with egui. No Overwolf, no WebView, no background work: 0% CPU when idle.
+A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: no Overwolf, no browser engine, and 0% CPU while it sits idle.
 
-- **Start** - click the components and units from the first rounds to see which comps fit
-- **Augments** - tiers from TFTAcademy and MetaTFT, side by side or averaged, plus your own ratings
-- **Board** - positioning, carousel priority, first items, best in slot, 3-star targets, swaps
+<p>
+  <img src="docs/start.png" width="49%" alt="Comp suggestions from the first drops">
+  <img src="docs/board.png" width="49%" alt="Board with positioning and items">
+</p>
+
+## Features
+
+- **Start** - click what the first rounds dropped and see which comps fit, with the items you can craft right away
+- **Augments** - press one key to see tiers for the three offered augments; rerolls update on their own
+- **Board** - positioning, carousel priority, first items, best in slot, 3-star targets and late game swaps
 - **Tempo** - when to level and when to roll
-- Ranked and Double Up results per comp, Polish and English interface
+- **Your call** - switch or average the ratings, or set your own
+- Ranked and Double Up, English and Polish
 
-![Board tab](docs/board.png)
+## Getting started
 
-## Usage
+1. Download the zip from [Releases](https://github.com/enviGit/tft-lite-overlay/releases) and unpack it.
+2. Set the game to **Borderless**.
+3. Run `tft-lite-overlay.exe`.
 
-Download the zip from [Releases](https://github.com/enviGit/tft-lite-overlay/releases), unpack it, run `tft-lite-overlay.exe` and set the game to **Borderless**. Tier lists are refreshed on start when older than 12 hours, small icons once per patch.
+Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 
 | Key | Action |
 |---|---|
 | F7 | Show / hide |
-| F8 | Toggle click-through |
-| F9 | Read the three offered augments and follow rerolls until you pick |
+| F8 | Let clicks through to the game |
+| F9 | Read the offered augments and follow rerolls |
 | F10 | Read traits and shop, suggest comps |
 
-If F9 or F10 misses, adjust the screen regions in the last tab. Settings live in `%APPDATA%\tft-lite-overlay`.
+If F9 or F10 misses, adjust the scan regions in Options. Keep the overlay off the augment names, because it cannot read what it covers.
 
-## Development
+## Building
 
 Requires Rust and the MSVC build tools.
 
 ```sh
 cargo build --release
 cargo test
-python tools/update_data.py   # refresh names after a patch
 ```
 
-Not affiliated with Riot Games or the sites above.
+## Disclaimer
+
+This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Riot Games or any of the companies behind the data it uses.

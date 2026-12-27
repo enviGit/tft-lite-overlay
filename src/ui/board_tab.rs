@@ -166,7 +166,7 @@ fn carry_components<'a>(store: &'a Store, comp: &Comp) -> Vec<&'a str> {
 
 fn hex_board(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
     // Odd rows are shifted by half a hex, so the board is 7.5 hexes wide.
-    let width = ui.available_width().min(520.0);
+    let width = (ui.available_width() - 10.0).min(520.0);
     let hex_w = width / (BOARD_COLS as f32 + 0.5);
     let radius = hex_w / 3f32.sqrt();
     let height = radius * (1.5 * (BOARD_ROWS as f32 - 1.0) + 2.0);
