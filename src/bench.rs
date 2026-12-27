@@ -274,8 +274,8 @@ mod tests {
     fn noise(seed: u32, x: usize, y: usize) -> u8 {
         let mut value = seed
             .wrapping_mul(0x9E37_79B9)
-            .wrapping_add(x as u32 * 73_856_093)
-            .wrapping_add(y as u32 * 19_349_663);
+            .wrapping_add((x as u32).wrapping_mul(73_856_093))
+            .wrapping_add((y as u32).wrapping_mul(19_349_663));
         value ^= value >> 15;
         value = value.wrapping_mul(0x85EB_CA6B);
         (value ^ (value >> 13)) as u8

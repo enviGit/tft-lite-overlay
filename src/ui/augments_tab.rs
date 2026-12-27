@@ -45,6 +45,8 @@ pub fn show(
         }
     });
     ui.horizontal(|ui| {
+        // All five tiers have to fit next to the sources.
+        ui.spacing_mut().item_spacing.x = 2.0;
         for (source, name) in [
             (RatingSource::Average, tr("Średnia", "Average")),
             (RatingSource::TftAcademy, "TFTAcademy"),

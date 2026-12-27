@@ -13,6 +13,7 @@ public static class Native {
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string type, string title);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int ht, uint flags);
 }
 "@
@@ -130,12 +131,14 @@ foreach ($shot in @(
 Remove-Item $settings
 
 $process = Start-Overlay "augments"
-$window = $process.MainWindowHandle
+# By title: MainWindowHandle may pick a helper window of the same process.
+$window = [Native]::FindWindowW([NullString]::Value, "TFT Lite Overlay")
+"Window by title: $window, by process: $($process.MainWindowHandle)"
 try {
     Save-Screen "augments"
 
     $style = [int64][Native]::GetWindowLongPtr($window, -20)
-    if (-not ($style -band 0x8)) { throw "Window is not topmost" }
+    if (-not ($style -band 0x8)) { throw "Window is not topmost: style $style" }
     if ($style -band 0x20) { throw "Click-through is on at start" }
     Send-Key 0x77 # F8
     $style = [int64][Native]::GetWindowLongPtr($window, -20)
