@@ -2,7 +2,7 @@
 
 Native Windows overlay, meant to stay light on an i5-4460 with Windows 10 x64.
 
-- Repaint only on input, capture only on a hotkey. No timers, polling, keyboard hooks or game memory access.
+- Repaint only on input, capture only on a hotkey. The one exception is following augment rerolls after F9, which ends by itself. No other timers, no keyboard hooks or game memory access.
 - Target is always `x86_64-pc-windows-msvc`. Prefer pure Rust or `windows` crate APIs over C/C++ dependencies.
 - `data/set19.json` holds names and the built-in comps. `tools/update_data.py` refreshes names and keeps comps and tempo.
 - Tier lists are downloaded by the app (`src/sources.rs`). Do not commit copies of them.

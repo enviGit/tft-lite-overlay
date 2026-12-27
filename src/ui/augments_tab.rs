@@ -19,6 +19,8 @@ pub struct State {
     query: String,
     tier: Option<Tier>,
     pub scanned: Option<[Option<usize>; 3]>,
+    /// The scan is still being refreshed.
+    pub live: bool,
 }
 
 /// Returns true when settings changed and should be saved.
@@ -67,10 +69,11 @@ pub fn show(
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(tr(
-                        "Odczyt F9 (kolejność z ekranu)",
-                        "F9 scan (screen order)",
-                    ))
+                    RichText::new(if state.live {
+                        tr("Odczyt F9 na żywo", "F9 scan, live")
+                    } else {
+                        tr("Odczyt F9", "F9 scan")
+                    })
                     .color(ACCENT),
                 );
                 if ui.small_button(tr("wyczyść", "clear")).clicked() {
@@ -82,8 +85,11 @@ pub fn show(
                     Some(index) => changed |= row(ui, store, icons, index),
                     None => {
                         ui.label(
-                            RichText::new(tr("?  nie rozpoznano", "?  not recognised"))
-                                .color(MUTED),
+                            RichText::new(tr(
+                                "?  nie rozpoznano albo zasłonięte tym oknem",
+                                "?  not recognised or covered by this window",
+                            ))
+                            .color(MUTED),
                         );
                     }
                 }

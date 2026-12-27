@@ -21,7 +21,7 @@ fn main() -> eframe::Result {
     let tab = ui::Tab::from_args(std::env::args().skip(1));
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
-            .with_title("TFT Lite Overlay")
+            .with_title(capture::WINDOW_TITLE)
             .with_inner_size(vec2(460.0, 620.0))
             .with_min_inner_size(vec2(380.0, 300.0))
             .with_decorations(false)

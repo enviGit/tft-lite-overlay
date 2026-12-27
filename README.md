@@ -18,7 +18,7 @@ Download the zip from [Releases](https://github.com/enviGit/tft-lite-overlay/rel
 |---|---|
 | F7 | Show / hide |
 | F8 | Toggle click-through |
-| F9 | Read the three offered augments |
+| F9 | Read the three offered augments and follow rerolls until you pick |
 | F10 | Read traits and shop, suggest comps |
 
 If F9 or F10 misses, adjust the screen regions in the last tab. Settings live in `%APPDATA%\tft-lite-overlay`.

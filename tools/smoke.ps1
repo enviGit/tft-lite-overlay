@@ -173,7 +173,16 @@ try {
     Send-Key 0x78 # F9
     Wait-Pumping 2000
     Save-Screen "f9"
+    # A reroll: the middle card changes, no key is pressed.
+    $process.Refresh()
+    $before = $process.TotalProcessorTime.TotalMilliseconds
+    $form.Controls[1].Text = "Cheat Code"
+    Wait-Pumping 5000
+    $process.Refresh()
+    "Following rerolls: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
+    Save-Screen "f9-reroll"
     $form.Close()
+    Start-Sleep 7 # following ends by itself
 
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Width - 1), ($area.Height - 1)
     Start-Sleep 2

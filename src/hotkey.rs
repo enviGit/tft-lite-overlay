@@ -5,6 +5,7 @@ use std::{
     collections::BTreeSet,
     sync::{Arc, Mutex, mpsc::Sender},
     thread,
+    time::{Duration, Instant},
 };
 
 use eframe::egui;
@@ -15,7 +16,7 @@ use windows::Win32::{
     },
     UI::{
         Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, VK_F7, VK_F8, VK_F9, VK_F10},
-        WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY},
+        WindowsAndMessaging::{GetMessageW, KillTimer, MSG, SetTimer, WM_HOTKEY, WM_TIMER},
     },
 };
 
@@ -34,6 +35,56 @@ const CLICK_THROUGH: i32 = 2;
 const AUGMENTS: i32 = 3;
 const STATE: i32 = 4;
 
+/// After F9 the choice is read again, so that rerolls show up on their own.
+const FOLLOW_EVERY_MS: u32 = 1200;
+const FOLLOW_AT_MOST: Duration = Duration::from_secs(90);
+/// Reads without any augment after which the choice counts as closed.
+const FOLLOW_MISSES: u8 = 3;
+
+type Cards = [Option<usize>; 3];
+
+/// Keeps the shown cards steady while OCR misses one during an animation.
+struct Follow {
+    timer: usize,
+    until: Instant,
+    shown: Cards,
+    misses: [u8; 3],
+}
+
+impl Follow {
+    fn new(shown: Cards) -> Self {
+        Self {
+            timer: 0,
+            until: Instant::now() + FOLLOW_AT_MOST,
+            shown,
+            misses: [0; 3],
+        }
+    }
+
+    /// Takes a new read; returns true when a card changed.
+    fn update(&mut self, found: Cards) -> bool {
+        let before = self.shown;
+        let closed = found.iter().all(Option::is_none);
+        for (slot, card) in found.into_iter().enumerate() {
+            if card.is_some() {
+                self.shown[slot] = card;
+                self.misses[slot] = 0;
+            } else {
+                self.misses[slot] = self.misses[slot].saturating_add(1);
+                // Better "not recognised" than the augment from before a reroll.
+                if self.misses[slot] >= 2 && !closed {
+                    self.shown[slot] = None;
+                }
+            }
+        }
+        self.shown != before
+    }
+
+    fn is_over(&self) -> bool {
+        self.misses.iter().all(|misses| *misses >= FOLLOW_MISSES) || Instant::now() >= self.until
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct StateScan {
     pub traits: BTreeSet<usize>,
@@ -43,7 +94,12 @@ pub struct StateScan {
 pub enum Event {
     ToggleVisible,
     ToggleClickThrough,
-    Augments(Result<[Option<usize>; 3], String>),
+    Augments(Result<Cards, String>),
+    /// Cards that changed after F9; `live` is false once following ends.
+    AugmentsUpdate {
+        cards: Cards,
+        live: bool,
+    },
     State(Result<StateScan, String>),
     Synced(Box<SyncResult>),
     Icons(Result<Pack, String>),
@@ -65,6 +121,7 @@ struct Worker {
     augments: NameIndex,
     traits: NameIndex,
     champions: NameIndex,
+    follow: Option<Follow>,
 }
 
 pub fn spawn(
@@ -79,6 +136,7 @@ pub fn spawn(
         augments: NameIndex::augments(data),
         traits: NameIndex::traits(data),
         champions: NameIndex::champions(data),
+        follow: None,
     };
     let thread_sender = sender.clone();
     let spawned = thread::Builder::new()
@@ -119,14 +177,24 @@ impl Worker {
         let mut message = MSG::default();
         // SAFETY: `message` is a valid, writable MSG. -1 means error, 0 WM_QUIT.
         while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
-            if message.message != WM_HOTKEY {
-                continue;
-            }
-            let event = match message.wParam.0 as i32 {
-                SHOW_HIDE => Event::ToggleVisible,
-                CLICK_THROUGH => Event::ToggleClickThrough,
-                AUGMENTS => Event::Augments(self.scan_augments()),
-                STATE => Event::State(self.scan_state()),
+            let event = match (message.message, message.wParam.0 as i32) {
+                (WM_TIMER, _) => match self.follow_up() {
+                    Some(event) => event,
+                    None => continue,
+                },
+                (WM_HOTKEY, SHOW_HIDE) => Event::ToggleVisible,
+                (WM_HOTKEY, CLICK_THROUGH) => Event::ToggleClickThrough,
+                (WM_HOTKEY, AUGMENTS) => {
+                    let cards = self.scan_augments();
+                    self.stop_following();
+                    if let Ok(cards) = &cards
+                        && cards.iter().any(Option::is_some)
+                    {
+                        self.start_following(*cards);
+                    }
+                    Event::Augments(cards)
+                }
+                (WM_HOTKEY, STATE) => Event::State(self.scan_state()),
                 _ => continue,
             };
             if sender.send(event).is_err() {
@@ -134,6 +202,33 @@ impl Worker {
             }
             ctx.request_repaint();
         }
+    }
+
+    fn start_following(&mut self, cards: Cards) {
+        let mut follow = Follow::new(cards);
+        // SAFETY: no window and no callback; WM_TIMER lands in this queue.
+        follow.timer = unsafe { SetTimer(None, 0, FOLLOW_EVERY_MS, None) };
+        self.follow = Some(follow);
+    }
+
+    fn stop_following(&mut self) {
+        if let Some(follow) = self.follow.take() {
+            // SAFETY: the timer was created by this thread.
+            let _ = unsafe { KillTimer(None, follow.timer) };
+        }
+    }
+
+    /// One more read of the augment choice. None when nothing changed.
+    fn follow_up(&mut self) -> Option<Event> {
+        self.follow.as_ref()?;
+        let found = self.scan_augments().unwrap_or_default();
+        let follow = self.follow.as_mut()?;
+        let changed = follow.update(found);
+        let (cards, live) = (follow.shown, !follow.is_over());
+        if !live {
+            self.stop_following();
+        }
+        (changed || !live).then_some(Event::AugmentsUpdate { cards, live })
     }
 
     fn config(&self) -> ScanConfig {
@@ -149,7 +244,7 @@ impl Worker {
             .ok_or_else(|| tr("brak OCR", "no OCR").into())
     }
 
-    fn scan_augments(&mut self) -> Result<[Option<usize>; 3], String> {
+    fn scan_augments(&mut self) -> Result<Cards, String> {
         let roi = self.config().augments;
         let ocr = self.ocr()?;
         let lines = ocr.read(&capture(roi, 2, ocr.max_side)?)?;
@@ -165,5 +260,31 @@ impl Worker {
             traits: find_names(&traits, &self.traits),
             champions: find_names(&shop, &self.champions),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn follows_rerolls_and_ends_when_the_choice_closes() {
+        let mut follow = Follow::new([Some(1), Some(2), Some(3)]);
+        assert!(!follow.update([Some(1), Some(2), Some(3)]));
+        // One missed read during the animation, then the new card.
+        assert!(!follow.update([Some(1), None, Some(3)]));
+        assert!(follow.update([Some(1), Some(9), Some(3)]));
+        assert_eq!(follow.shown, [Some(1), Some(9), Some(3)]);
+        // A card that stays unreadable must not keep its old name.
+        assert!(!follow.update([None, Some(9), Some(3)]));
+        assert!(follow.update([None, Some(9), Some(3)]));
+        assert_eq!(follow.shown[0], None);
+        // Closed: the last cards stay visible.
+        for _ in 0..FOLLOW_MISSES {
+            assert!(!follow.is_over());
+            assert!(!follow.update([None; 3]));
+        }
+        assert!(follow.is_over());
+        assert_eq!(follow.shown, [None, Some(9), Some(3)]);
     }
 }

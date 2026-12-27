@@ -8,9 +8,17 @@ use windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromWindow, ReleaseDC, SRCCOPY, SelectObject,
     SetStretchBltMode, StretchBlt,
 };
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::{
+    Win32::{
+        Foundation::RECT,
+        UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, GetWindowRect},
+    },
+    core::{HSTRING, PCWSTR},
+};
 
 use crate::{lang::tr, model::Roi};
+
+pub const WINDOW_TITLE: &str = "TFT Lite Overlay";
 
 /// Top-down BGRA pixels.
 pub struct Image {
@@ -111,16 +119,76 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
     for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel[3] = 255;
     }
-    Ok(Image {
+    let mut image = Image {
         width: out_w as u32,
         height: out_h as u32,
         pixels,
-    })
+    };
+    // Otherwise the overlay would read the names it shows itself.
+    if let Some(own) = own_window() {
+        let column = |at: i32| (at - x) as f32 / w as f32;
+        let row = |at: i32| (at - y) as f32 / h as f32;
+        image.blank(
+            [column(own.left), row(own.top)],
+            [column(own.right), row(own.bottom)],
+        );
+    }
+    Ok(image)
+}
+
+fn own_window() -> Option<RECT> {
+    let title = HSTRING::from(WINDOW_TITLE);
+    let mut rect = RECT::default();
+    // SAFETY: `title` and `rect` outlive both calls.
+    unsafe {
+        let window = FindWindowW(PCWSTR::null(), &title).ok()?;
+        GetWindowRect(window, &mut rect).ok()?;
+    }
+    Some(rect)
+}
+
+impl Image {
+    /// Blackens a rectangle given as fractions of the image size.
+    fn blank(&mut self, min: [f32; 2], max: [f32; 2]) {
+        let (width, height) = (self.width as usize, self.height as usize);
+        let clamp = |at: f32, size: usize| (at.clamp(0.0, 1.0) * size as f32) as usize;
+        let (left, right) = (clamp(min[0], width), clamp(max[0], width));
+        if left >= right {
+            return;
+        }
+        for y in clamp(min[1], height)..clamp(max[1], height) {
+            let row = &mut self.pixels[y * width * 4..][..width * 4];
+            row.as_chunks_mut::<4>().0[left..right].fill([0, 0, 0, 255]);
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blanks_only_the_covered_part() {
+        let mut image = Image {
+            width: 4,
+            height: 2,
+            pixels: vec![255; 32],
+        };
+        image.blank([-1.0, 0.5], [0.5, 9.0]);
+        let black: Vec<bool> = image
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|p| p[0] == 0)
+            .collect();
+        assert_eq!(
+            black,
+            [false, false, false, false, true, true, false, false]
+        );
+        image.blank([2.0, 2.0], [3.0, 3.0]); // off the image
+        assert_eq!(image.pixels.iter().filter(|p| **p == 0).count(), 6);
+    }
 
     #[test]
     fn captures_and_respects_the_size_limit() {

@@ -181,9 +181,17 @@ impl App {
                     )
                     .into()
                 });
+                self.augments.live = found.iter().any(Option::is_some);
                 self.augments.scanned = Some(found);
                 self.tab = Tab::Augments;
                 self.set_visible(true, ctx);
+            }
+            Event::AugmentsUpdate { cards, live } => {
+                self.augments.live = live;
+                // Not after "clear".
+                if self.augments.scanned.is_some() {
+                    self.augments.scanned = Some(cards);
+                }
             }
             Event::State(Ok(scan)) => {
                 self.status = (scan.traits.is_empty() && scan.champions.is_empty()).then(|| {
