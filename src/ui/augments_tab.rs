@@ -1,8 +1,10 @@
 //! Augment ratings, search, and the result of an F9 scan.
 
-use eframe::egui::{self, Align, Label, Layout, RichText, ScrollArea, Sense, TextEdit, vec2};
+use eframe::egui::{
+    self, Align, Align2, FontId, Label, Layout, RichText, ScrollArea, Sense, TextEdit, pos2, vec2,
+};
 
-use super::{ACCENT, MUTED, mode_label, mode_switch, tier_text};
+use super::{ACCENT, MUTED, mode_label, mode_switch, tier_color, tier_text};
 use crate::{
     icons::Icons,
     lang::{is_english, tr},
@@ -149,6 +151,7 @@ fn row(ui: &mut egui::Ui, store: &mut Store, icons: Option<&Icons>, index: usize
         polish => (augment.name.clone(), polish.clone()),
     };
     let id = &augment.id;
+    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 16.0;
 
     let response = ui
         .horizontal(|ui| {
@@ -163,27 +166,31 @@ fn row(ui: &mut egui::Ui, store: &mut Store, icons: Option<&Icons>, index: usize
             } else {
                 ""
             };
-            let name_width = ui.available_width() - 44.0;
-            let label = ui
-                .allocate_ui_with_layout(
-                    vec2(name_width, ROW),
-                    Layout::left_to_right(Align::Center),
-                    |ui| {
-                        ui.set_min_width(name_width);
-                        ui.add(
-                            Label::new(format!("{name}{own}"))
-                                .truncate()
-                                .sense(Sense::click()),
-                        )
-                    },
-                )
-                .inner;
-            for tier in sites {
-                ui.label(tier_text(tier));
-            }
-            label
+            let name_width = (right - ui.cursor().left() - 28.0).max(40.0);
+            ui.allocate_ui_with_layout(
+                vec2(name_width, ROW),
+                Layout::left_to_right(Align::Center),
+                |ui| {
+                    ui.add(
+                        Label::new(format!("{name}{own}"))
+                            .truncate()
+                            .sense(Sense::click()),
+                    )
+                },
+            )
+            .inner
         })
         .inner;
+    // Fixed columns, clear of the scroll bar.
+    for (column, tier) in sites.into_iter().enumerate() {
+        ui.painter().text(
+            pos2(right - 16.0 * (1 - column) as f32, response.rect.center().y),
+            Align2::CENTER_CENTER,
+            tier.map_or("-", Tier::label),
+            FontId::monospace(13.0),
+            tier.map_or(MUTED, tier_color),
+        );
+    }
     let response = match other {
         Some(other) => response.on_hover_text(other),
         None => response,
