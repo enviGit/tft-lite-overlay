@@ -5,11 +5,10 @@ use eframe::egui::{self, Grid, RichText};
 use super::{ACCENT, MUTED, comp_header, comp_notes, heading};
 use crate::{lang::tr, store::Store};
 
-/// Returns true when settings changed and should be saved.
-pub fn show(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool {
-    let changed = comp_header(ui, store, selected);
+pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
+    comp_header(ui, store, selected);
     let Some(comp) = store.comps.get(*selected) else {
-        return changed;
+        return;
     };
     if !comp.style.is_empty() {
         ui.label(RichText::new(&comp.style).strong());
@@ -27,7 +26,7 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool 
             ))
             .color(MUTED),
         );
-        return changed;
+        return;
     };
 
     heading(ui, plan.name.get());
@@ -59,5 +58,4 @@ pub fn show(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool 
         }
     }
     ui.label(RichText::new(&plan.source).small().color(MUTED));
-    changed
 }

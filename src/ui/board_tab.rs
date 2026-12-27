@@ -13,18 +13,17 @@ use crate::{
 
 const STAR: Color32 = Color32::from_rgb(255, 214, 110);
 
-/// Returns true when settings changed and should be saved.
 pub fn show(
     ui: &mut egui::Ui,
-    store: &mut Store,
+    store: &Store,
     icons: Option<&Icons>,
     selected: &mut usize,
     opener: &Opener,
-) -> bool {
-    let changed = comp_header(ui, store, selected);
+) {
+    comp_header(ui, store, selected);
     let view = View { store, icons };
     let Some(comp) = store.comps.get(*selected) else {
-        return changed;
+        return;
     };
 
     ui.horizontal_wrapped(|ui| {
@@ -109,7 +108,6 @@ pub fn show(
 
     comp_notes(ui, comp);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
-    changed
 }
 
 fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) {

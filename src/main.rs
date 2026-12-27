@@ -29,7 +29,7 @@ fn main() -> eframe::Result {
             .with_icon(icon)
             // Wide enough for all 16 champions of cost 3 in one row.
             .with_inner_size(vec2(530.0, 620.0))
-            .with_min_inner_size(vec2(380.0, 300.0))
+            .with_min_inner_size(vec2(500.0, 300.0))
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top(),

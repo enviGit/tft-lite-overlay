@@ -313,17 +313,19 @@ impl App {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
-                if ui.add(Button::new("X").frame(false)).clicked() {
+                let hint = format!(
+                    "{} ({} {})",
+                    tr("Zamknij", "Close"),
+                    self.store.settings.keys.show.label(),
+                    tr("tylko ukrywa", "only hides")
+                );
+                let close = ui.add(Button::new("X").frame(false)).on_hover_text(hint);
+                if close.clicked() {
                     ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                 }
-                let hint = format!(
-                    "{} {}",
-                    self.store.settings.keys.show.label(),
-                    tr("ukryj", "hide")
-                );
-                ui.add(
-                    egui::Label::new(RichText::new(hint).small().color(MUTED)).selectable(false),
-                );
+                // Applies to every tab, so it lives next to them.
+                ui.spacing_mut().item_spacing.x = 2.0;
+                self.settings_dirty |= mode_switch(ui, &mut self.store);
             });
         });
     }
@@ -501,30 +503,28 @@ impl eframe::App for App {
                                 .auto_shrink(false)
                                 .show(ui, |ui| match tab {
                                     Tab::Start => {
-                                        let output = start_tab::show(
+                                        let open = start_tab::show(
                                             ui,
-                                            &mut self.store,
+                                            &self.store,
                                             self.icons.as_ref(),
                                             &mut self.opener,
                                             &mut self.comp,
                                         );
-                                        self.settings_dirty |= output.settings_changed;
-                                        if output.open {
+                                        if open {
                                             self.tab = Tab::Board;
                                         }
                                     }
                                     Tab::Board => {
-                                        self.settings_dirty |= board_tab::show(
+                                        board_tab::show(
                                             ui,
-                                            &mut self.store,
+                                            &self.store,
                                             self.icons.as_ref(),
                                             &mut self.comp,
                                             &self.opener,
                                         );
                                     }
                                     Tab::Tempo => {
-                                        self.settings_dirty |=
-                                            tempo_tab::show(ui, &mut self.store, &mut self.comp);
+                                        tempo_tab::show(ui, &self.store, &mut self.comp);
                                     }
                                     _ => self.settings_tab(ui),
                                 });
@@ -627,7 +627,8 @@ fn mode_label(mode: Mode) -> &'static str {
 /// Returns true when the mode changed.
 fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
     let mut changed = false;
-    for mode in [Mode::Ranked, Mode::DoubleUp] {
+    // Drawn from the right edge of the title bar.
+    for mode in [Mode::DoubleUp, Mode::Ranked] {
         changed |= ui
             .selectable_value(&mut store.settings.mode, mode, mode_label(mode))
             .changed();
@@ -646,12 +647,10 @@ fn comp_title(store: &Store, index: usize) -> String {
     }
 }
 
-/// Mode switch, comp picker and results, shared by the board and tempo tabs.
-fn comp_header(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bool {
-    let changed = ui.horizontal(|ui| mode_switch(ui, store)).inner;
-    let store = &*store;
+/// Comp picker and results, shared by the board and tempo tabs.
+fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
     let Some(current) = store.comps.get(*selected) else {
-        return changed;
+        return;
     };
     ui.horizontal(|ui| {
         badge(ui, 20.0, current.tier);
@@ -687,7 +686,6 @@ fn comp_header(ui: &mut egui::Ui, store: &mut Store, selected: &mut usize) -> bo
         ),
     };
     ui.label(RichText::new(text).small().color(MUTED));
-    changed
 }
 
 fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {

@@ -5,9 +5,7 @@ use eframe::egui::{
     pos2, vec2,
 };
 
-use super::{
-    ACCENT, MUTED, card, mode_label, mode_switch, theme::paint_badge, tier_color, tier_text,
-};
+use super::{ACCENT, MUTED, card, mode_label, theme::paint_badge, tier_color, tier_text};
 use crate::{
     icons::Icons,
     lang::{is_english, tr},
@@ -34,16 +32,13 @@ pub fn show(
     state: &mut State,
 ) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
-        changed |= mode_switch(ui, store);
-        if store.settings.mode == Mode::DoubleUp {
-            let text = tr(
-                "tier listy pro są pod Ranked",
-                "pro tier lists are made for Ranked",
-            );
-            ui.label(RichText::new(text).small().color(MUTED));
-        }
-    });
+    if store.settings.mode == Mode::DoubleUp {
+        let text = tr(
+            "Tier listy pro są pod Ranked.",
+            "Pro tier lists are made for Ranked.",
+        );
+        ui.label(RichText::new(text).small().color(MUTED));
+    }
     ui.horizontal(|ui| {
         // All five tiers have to fit next to the sources.
         ui.spacing_mut().item_spacing.x = 2.0;

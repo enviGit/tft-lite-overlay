@@ -1,12 +1,12 @@
 //! Comp suggestions from the first drops: items, units and scanned traits.
 
 use eframe::egui::{
-    self, Align, Align2, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind, UiBuilder,
-    vec2,
+    self, Align, Align2, Button, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind,
+    UiBuilder, vec2,
 };
 
 use super::{
-    ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading, mode_switch,
+    ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading,
     theme::{EMPTY, bold},
 };
 use crate::{
@@ -22,37 +22,33 @@ const CARD_HEIGHT: f32 = 38.0;
 const REASONS: usize = 3;
 const REASON_HEIGHT: f32 = 22.0;
 
-#[derive(Default)]
-pub struct Output {
-    pub settings_changed: bool,
-    /// A suggestion was clicked; show it on the board tab.
-    pub open: bool,
-}
-
+/// Returns true when a suggestion was clicked and the board should open.
 pub fn show(
     ui: &mut egui::Ui,
-    store: &mut Store,
+    store: &Store,
     icons: Option<&crate::icons::Icons>,
     opener: &mut Opener,
     selected: &mut usize,
-) -> Output {
-    let mut output = Output::default();
-    ui.horizontal(|ui| {
-        output.settings_changed = mode_switch(ui, store);
-        if !opener.is_empty() && ui.button(tr("Wyczyść", "Clear")).clicked() {
-            *opener = Opener::default();
-        }
-    });
+) -> bool {
+    let mut open = false;
     let view = View { store, icons };
-
-    ui.label(
-        RichText::new(tr(
-            "Kliknij, co wypadło z mobków. Prawy klik odejmuje.",
-            "Click what the first rounds dropped. Right click removes.",
-        ))
-        .small()
-        .color(MUTED),
-    );
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(tr(
+                "Kliknij, co wypadło z mobków. Prawy klik odejmuje.",
+                "Click what the first rounds dropped. Right click removes.",
+            ))
+            .small()
+            .color(MUTED),
+        );
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            // Always there, so the first click does not move the icons.
+            let clear = Button::new(tr("Wyczyść", "Clear")).small();
+            if ui.add_enabled(!opener.is_empty(), clear).clicked() {
+                *opener = Opener::default();
+            }
+        });
+    });
     // Components are always there to click, anything else once it is held.
     item_row(ui, &view, opener, 34.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
@@ -130,7 +126,7 @@ pub fn show(
             tr("Nic nie pasuje.", "Nothing matches.")
         };
         ui.label(RichText::new(text).color(MUTED));
-        return output;
+        return open;
     }
     let best = suggestions[0].score;
     for suggestion in suggestions.iter().take(SHOWN) {
@@ -203,7 +199,7 @@ pub fn show(
             .line_segment([start, start + vec2(width, 0.0)], Stroke::new(2.0, ACCENT));
         if clicked {
             *selected = suggestion.comp;
-            output.open = true;
+            open = true;
         }
     }
     ui.label(
@@ -214,7 +210,7 @@ pub fn show(
         .small()
         .color(MUTED),
     );
-    output
+    open
 }
 
 /// Icons of the chosen items: left click adds one, right click takes one away.
