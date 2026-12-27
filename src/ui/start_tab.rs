@@ -1,14 +1,12 @@
 //! Comp suggestions from the first drops: components, units and scanned traits.
 
-use std::collections::BTreeSet;
-
 use eframe::egui::{
     self, Align, Align2, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind, UiBuilder,
     vec2,
 };
 
 use super::{
-    ACCENT, MUTED, View, badge, card, cost_color, heading, mode_switch,
+    ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading, mode_switch,
     theme::{EMPTY, bold},
 };
 use crate::{
@@ -87,9 +85,9 @@ pub fn show(
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
             for champion in store.data.champions.iter().filter(|c| c.cost == cost) {
-                let held = opener.units.contains(&champion.name);
+                let held = opener.has(&champion.name);
                 if view.icon(ui, &champion.name, 26.0, held).clicked() {
-                    toggle(&mut opener.units, &champion.name);
+                    opener.toggle(&champion.name);
                 }
             }
         });
@@ -100,6 +98,18 @@ pub fn show(
             RichText::new(format!("{}: {}", tr("Traity", "Traits"), names.join(", ")))
                 .small()
                 .color(ACCENT),
+        );
+    }
+    if !opener.board.is_empty() {
+        let names: Vec<&str> = opener.board.iter().map(|name| store.local(name)).collect();
+        ui.label(
+            RichText::new(format!(
+                "{}: {}",
+                tr("Na planszy (z traitów)", "On the board (from traits)"),
+                names.join(", ")
+            ))
+            .small()
+            .color(ACCENT),
         );
     }
     heading(ui, tr("Pasujące kompozycje", "Matching comps"));
@@ -145,11 +155,18 @@ pub fn show(
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 3.0;
-                for unit in &suggestion.units {
-                    clicked |= view.icon(ui, unit, 24.0, true).clicked();
-                }
-                for item in &suggestion.craft {
+                for item in suggestion.craft.iter().take(3) {
                     clicked |= view.icon(ui, item, 24.0, false).clicked();
+                }
+                for unit in suggestion.buy.iter().take(3) {
+                    let icon = view.icon(ui, unit, 24.0, false);
+                    let frame = Stroke::new(2.0, GOLD);
+                    ui.painter()
+                        .rect_stroke(icon.rect, 4.0, frame, StrokeKind::Inside);
+                    clicked |= icon.clicked();
+                }
+                for unit in suggestion.units.iter().take(3) {
+                    clicked |= view.icon(ui, unit, 24.0, true).clicked();
                 }
             });
         });
@@ -165,19 +182,13 @@ pub fn show(
     }
     ui.label(
         RichText::new(tr(
-            "Ikony obok nazwy: itemy, które złożysz od razu, i pasujące jednostki.",
-            "Icons by the name: items you can craft now and matching units.",
+            "Ikony: itemy do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",
+            "Icons: items to craft, gold frame - buy from the shop now, blue - you have it.",
         ))
         .small()
         .color(MUTED),
     );
     output
-}
-
-fn toggle(set: &mut BTreeSet<String>, name: &str) {
-    if !set.remove(name) {
-        set.insert(name.to_owned());
-    }
 }
 
 impl View<'_> {

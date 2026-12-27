@@ -16,6 +16,8 @@ pub struct Word {
     pub text: String,
     /// Horizontal centre as a fraction of the image width.
     pub x: f32,
+    /// Left edge, in the same unit.
+    pub left: f32,
 }
 
 pub type Line = Vec<Word>;
@@ -66,6 +68,7 @@ impl Ocr {
                 words.push(Word {
                     text: word.Text()?.to_string_lossy(),
                     x: (rect.X + rect.Width / 2.0) / image.width as f32,
+                    left: rect.X / image.width as f32,
                 });
             }
             lines.push(words);
@@ -105,10 +108,23 @@ pub fn find_augments(lines: &[Line], index: &NameIndex) -> [Option<usize>; 3] {
 
 /// All names present in the lines, trying runs of up to three words.
 pub fn find_names(lines: &[Line], index: &NameIndex) -> BTreeSet<usize> {
-    let mut found = BTreeSet::new();
+    find_placed(lines, index)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect()
+}
+
+/// Like `find_names`, with the left edge of each name. No name repeats.
+pub fn find_placed(lines: &[Line], index: &NameIndex) -> Vec<(usize, f32)> {
+    let mut found: Vec<(usize, f32)> = Vec::new();
     for line in lines {
         let mut start = 0;
         while start < line.len() {
+            // A count in front of a name is not a part of it.
+            if !line[start].text.chars().any(char::is_alphabetic) {
+                start += 1;
+                continue;
+            }
             let longest = (line.len() - start).min(3);
             let hit = (1..=longest).rev().find_map(|count| {
                 let text = line[start..start + count]
@@ -120,7 +136,9 @@ pub fn find_names(lines: &[Line], index: &NameIndex) -> BTreeSet<usize> {
             });
             match hit {
                 Some((name, count)) => {
-                    found.insert(name);
+                    if found.iter().all(|(other, _)| *other != name) {
+                        found.push((name, line[start].left));
+                    }
                     start += count;
                 }
                 None => start += 1,
@@ -140,6 +158,7 @@ mod tests {
             .map(|(text, x)| Word {
                 text: (*text).to_owned(),
                 x: *x,
+                left: *x,
             })
             .collect()
     }
@@ -178,6 +197,7 @@ mod tests {
             ("Jax", 0.4),
         ])];
         assert_eq!(find_names(&lines, &index), BTreeSet::from([0, 2]));
+        assert_eq!(find_placed(&lines, &index), [(0, 0.1), (2, 0.4)]);
     }
 
     /// Draws text with GDI and reads it back through the real Windows engine.

@@ -536,11 +536,22 @@ impl NameIndex {
     }
 
     pub fn traits(data: &DataSet) -> Self {
-        Self::new(
+        let mut index = Self::new(
             data.traits
                 .iter()
                 .map(|t| (t.name.as_str(), t.name_pl.as_deref())),
-        )
+        );
+        // OCR reads the slash in K/DA as a letter or drops it.
+        for (at, name) in data.traits.iter().map(|t| &t.name).enumerate() {
+            if name.contains('/') {
+                for slash in ["", "i", "l", "1"] {
+                    index
+                        .entries
+                        .push((at, normalize(&name.replace('/', slash))));
+                }
+            }
+        }
+        index
     }
 
     /// Best entry for OCR text, with its similarity.
@@ -592,6 +603,18 @@ mod tests {
         let data = data();
         let (index, _) = NameIndex::augments(&data).best(text)?;
         Some(data.augments[index].name.clone())
+    }
+
+    #[test]
+    fn a_misread_slash_is_still_a_trait() {
+        let data = data();
+        let index = NameIndex::traits(&data);
+        for text in ["K/DA", "KIDA", "KlDA", "KDA"] {
+            let found = index
+                .best(text)
+                .map(|(at, _)| data.traits[at].name.as_str());
+            assert_eq!(found, Some("K/DA"), "{text}");
+        }
     }
 
     #[test]

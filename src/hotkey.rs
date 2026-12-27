@@ -30,11 +30,12 @@ use windows::Win32::{
 
 use crate::{
     bench::{self, Component},
+    board::{SeenTrait, read_panel},
     capture::{capture, keep_on_top},
     icons::Pack,
     lang::tr,
     model::{DataSet, Keys, Roi},
-    ocr::{Ocr, find_augments, find_names},
+    ocr::{Ocr, find_augments, find_names, find_placed},
     sources::SyncResult,
     store::NameIndex,
 };
@@ -99,7 +100,8 @@ impl Follow {
 
 #[derive(Debug, Clone, Default)]
 pub struct StateScan {
-    pub traits: BTreeSet<usize>,
+    pub traits: Vec<SeenTrait>,
+    /// Champions on sale in the shop.
     pub champions: BTreeSet<usize>,
     /// Component name to the number on the item bench.
     pub components: BTreeMap<String, u8>,
@@ -317,7 +319,8 @@ impl Worker {
     fn scan_state(&mut self) -> Result<StateScan, String> {
         let config = self.config();
         let ocr = self.ocr()?;
-        let traits = ocr.read(&capture(config.traits, 2, ocr.max_side)?)?;
+        let panel = capture(config.traits, 2, ocr.max_side)?;
+        let trait_lines = ocr.read(&panel)?;
         let shop = ocr.read(&capture(config.shop, 2, ocr.max_side)?)?;
         let components = match config.items {
             Some(roi) if !config.components.is_empty() => {
@@ -327,7 +330,7 @@ impl Worker {
         };
         Ok(StateScan {
             components,
-            traits: find_names(&traits, &self.traits),
+            traits: read_panel(&find_placed(&trait_lines, &self.traits), config.traits, (panel.width, panel.height)),
             champions: find_names(&shop, &self.champions),
         })
     }

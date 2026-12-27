@@ -28,7 +28,7 @@ Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 |---|---|
 | F8 | Show / hide the overlay |
 | F9 | Read the offered augments and follow rerolls |
-| F10 | Read traits, shop and item components, suggest comps |
+| F10 | Read traits, shop and item components, work out the board from the traits, suggest comps |
 
 The keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
 

@@ -7,18 +7,42 @@ use crate::{model::Comp, store::Store};
 const EARLY_ITEM: f32 = 3.0;
 const CARRY_ITEM: f32 = 2.5;
 const OTHER_ITEM: f32 = 1.5;
+const SHOP_UNIT: f32 = 0.2;
 
 #[derive(Debug, Clone, Default)]
 pub struct Opener {
     /// Component name to the number held.
     pub components: BTreeMap<String, u8>,
+    /// Champions clicked by hand.
     pub units: BTreeSet<String>,
+    /// Champions on the board, worked out from the traits.
+    pub board: BTreeSet<String>,
+    /// Champions on sale at the last scan.
+    pub shop: BTreeSet<String>,
     pub traits: BTreeSet<String>,
 }
 
 impl Opener {
     pub fn is_empty(&self) -> bool {
-        self.components.is_empty() && self.units.is_empty() && self.traits.is_empty()
+        self.components.is_empty()
+            && self.units.is_empty()
+            && self.board.is_empty()
+            && self.shop.is_empty()
+            && self.traits.is_empty()
+    }
+
+    pub fn has(&self, unit: &str) -> bool {
+        self.units.contains(unit) || self.board.contains(unit)
+    }
+
+    /// Adds a champion, or removes it wherever it came from.
+    pub fn toggle(&mut self, unit: &str) {
+        let held = self.has(unit);
+        self.units.remove(unit);
+        self.board.remove(unit);
+        if !held {
+            self.units.insert(unit.to_owned());
+        }
     }
 }
 
@@ -30,6 +54,8 @@ pub struct Suggestion {
     /// Items the held components make right now.
     pub craft: Vec<String>,
     pub units: Vec<String>,
+    /// Champions of this comp to buy from the shop now.
+    pub buy: Vec<String>,
 }
 
 pub fn suggest(store: &Store, opener: &Opener) -> Vec<Suggestion> {
@@ -42,12 +68,21 @@ pub fn suggest(store: &Store, opener: &Opener) -> Vec<Suggestion> {
         .enumerate()
         .filter_map(|(index, comp)| {
             let (score, craft, units) = fit(store, comp, opener);
+            let buy: Vec<String> = opener
+                .shop
+                .iter()
+                .filter(|unit| plays(comp, unit).is_some())
+                .cloned()
+                .collect();
+            // Being able to buy a champion counts far less than having it.
+            let score = score + buy.len() as f32 * SHOP_UNIT;
             // Strength only separates comps that fit about equally well.
             (score > 0.0).then(|| Suggestion {
                 comp: index,
                 score: score + store.strength(index),
                 craft,
                 units,
+                buy,
             })
         })
         .collect();
@@ -90,15 +125,11 @@ fn fit(store: &Store, comp: &Comp, opener: &Opener) -> (f32, Vec<String>, Vec<St
     }
 
     let mut units = Vec::new();
-    for unit in &opener.units {
-        if comp.early.iter().any(|early| early.name == *unit) {
-            score += 1.5;
-        } else if comp.board.iter().any(|late| late.name == *unit) {
-            score += 1.0;
-        } else {
-            continue;
+    for unit in opener.units.union(&opener.board) {
+        if let Some(worth) = plays(comp, unit) {
+            score += worth;
+            units.push(unit.clone());
         }
-        units.push(unit.clone());
     }
     let shared = comp
         .traits
@@ -107,6 +138,17 @@ fn fit(store: &Store, comp: &Comp, opener: &Opener) -> (f32, Vec<String>, Vec<St
         .count();
     score += shared as f32 * 0.5;
     (score, craft, units)
+}
+
+/// What having `unit` is worth, if the comp plays it at all.
+fn plays(comp: &Comp, unit: &str) -> Option<f32> {
+    if comp.early.iter().any(|early| early.name == unit) {
+        Some(1.5)
+    } else if comp.board.iter().any(|late| late.name == unit) {
+        Some(1.0)
+    } else {
+        None
+    }
 }
 
 /// Items worth building, most important first. An early item that is also in
@@ -151,7 +193,7 @@ mod tests {
                 .map(|(name, count)| ((*name).to_owned(), *count))
                 .collect(),
             units: units.iter().map(|name| (*name).to_owned()).collect(),
-            traits: BTreeSet::new(),
+            ..Opener::default()
         }
     }
 
@@ -169,6 +211,23 @@ mod tests {
         assert_eq!(store.comps[best.comp].name, "Qiyana Evelynn Reroll");
         assert_eq!(best.craft, ["Deathblade"]);
         assert_eq!(best.units, ["Qiyana"]);
+    }
+
+    #[test]
+    fn the_shop_is_something_to_buy_not_something_held() {
+        let store = Store::for_tests();
+        let mut opener = opener(&[], &[]);
+        opener.shop.insert("Qiyana".into());
+        let found = suggest(&store, &opener);
+        assert_eq!(found[0].buy, ["Qiyana"]);
+        assert!(found[0].units.is_empty());
+        opener.board.insert("Qiyana".into());
+        assert_eq!(suggest(&store, &opener)[0].units, ["Qiyana"]);
+        // A click takes away a champion that was worked out wrongly.
+        opener.toggle("Qiyana");
+        assert!(!opener.has("Qiyana"));
+        opener.toggle("Qiyana");
+        assert!(opener.units.contains("Qiyana"));
     }
 
     #[test]

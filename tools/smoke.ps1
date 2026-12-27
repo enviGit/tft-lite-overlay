@@ -229,6 +229,24 @@ try {
         $box.SetBounds($area.Width * 0.007, $area.Height * 0.24 + $row * $area.Height * 0.05, $side, $side)
         $form.Controls.Add($box); $row++
     }
+    # The trait panel of a recorded game, plus three champions in the shop.
+    # Expected on the board: Evelynn, Gragas, Lillia, Neeko, Seraphine.
+    function Add-Text([string]$Text, [double]$X, [double]$Y) {
+        $label = New-Object System.Windows.Forms.Label
+        $label.Text = $Text; $label.AutoSize = $true
+        $label.ForeColor = [System.Drawing.Color]::White
+        $label.Font = New-Object System.Drawing.Font "Segoe UI", 10
+        $label.Location = New-Object System.Drawing.Point ([int]$X), ([int]$Y)
+        $label.Padding = 0; $label.Margin = 0
+        $form.Controls.Add($label)
+    }
+    $row = 0
+    foreach ($name in "Rising Star", "K/DA", "Encore", "Prodigy", "Juggernaut", "Bodyguard", "Renegade") {
+        $left = if ($row -lt 2) { 0.145 } else { 0.121 }
+        Add-Text $name ($area.Height * $left - 4) ($area.Height * (0.24 + 0.05 * $row)); $row++
+    }
+    $row = 0
+    foreach ($name in "Jax", "Kai'Sa", "Ezreal") { Add-Text $name ($area.Width * (0.27 + 0.12 * $row)) ($area.Height * 0.96); $row++ }
     [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 0, 0, 0, 0x15)
     Wait-Pumping 6000 # following the augments ends by itself
     $process.Refresh()

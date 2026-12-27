@@ -5,6 +5,7 @@
 compile_error!("tft-lite-overlay supports Windows only");
 
 mod bench;
+mod board;
 mod capture;
 mod hotkey;
 mod icons;

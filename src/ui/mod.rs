@@ -18,6 +18,7 @@ use eframe::egui::{
 
 use crate::{
     bench::Component,
+    board,
     capture::keep_on_top,
     hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
@@ -226,9 +227,11 @@ impl App {
                 self.opener.traits = scan
                     .traits
                     .iter()
-                    .filter_map(|i| Some(data.traits.get(*i)?.name.clone()))
+                    .filter_map(|seen| Some(data.traits.get(seen.index)?.name.clone()))
                     .collect();
-                self.opener.units = scan
+                self.opener.board = board::infer(data, &scan.traits);
+                // The shop is on sale, not owned; clicks by hand stay.
+                self.opener.shop = scan
                     .champions
                     .iter()
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))

@@ -144,6 +144,15 @@ pub struct Champion {
 pub struct Trait {
     pub name: String,
     pub name_pl: Option<String>,
+    /// Champions needed for each step. Empty when the panel counts stars or
+    /// something else.
+    #[serde(default)]
+    pub thresholds: Vec<u8>,
+    /// Given to different champions during a game.
+    #[serde(default)]
+    pub varies: bool,
+    /// Shown instead of this trait once its champion upgrades.
+    pub upgrade_of: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

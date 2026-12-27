@@ -14,6 +14,12 @@ BASE = "https://ddragon.leagueoflegends.com"
 ACADEMY = "https://tftacademy.com/api/assets"
 METATFT_TIERS = "https://api-hc.metatft.com/tft-stat-api/augments_tiers"
 METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_en_us.json"
+# The panel counts stars here, or the step is not a number of champions.
+UNCOUNTED = {"K/DA", "Beach Pop", "Mystical Instrument"}
+# Given to different champions during a game.
+VARIES = {"Collab", "Mystical Instrument"}
+# Seraphine's trait changes its name as she upgrades.
+UPGRADES = {"Rising Star": "Indie", "Superstar": "Indie"}
 FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "set19.json"
 
 
@@ -81,6 +87,14 @@ def main():
 
     traits = merged(version, "tft-trait")
     trait_names = {t["id"]: t["name"] for t in traits}
+    steps = {t["apiName"]: [e["minUnits"] for e in t["effects"]] for t in metatft["traits"]}
+    for trait in traits:
+        if trait["name"] in VARIES:
+            trait["varies"] = True
+        if trait["name"] in UPGRADES:
+            trait["upgrade_of"] = UPGRADES[trait["name"]]
+        elif trait["name"] not in UNCOUNTED:
+            trait["thresholds"] = sorted(set(steps.get(trait["id"], [])))
     champion_traits = {
         c["apiName"]: sorted(trait_names[t] for t in c["traitContributions"] or [] if t in trait_names)
         for c in get(f"{ACADEMY}/champions")["champions"]
