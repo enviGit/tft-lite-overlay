@@ -19,7 +19,7 @@ use crate::{
 const SHOWN: usize = 8;
 const CARD_HEIGHT: f32 = 38.0;
 /// Lines that explain a suggestion, and the height of one.
-const REASONS: usize = 2;
+const REASONS: usize = 3;
 const REASON_HEIGHT: f32 = 22.0;
 
 #[derive(Default)]
@@ -137,7 +137,9 @@ pub fn show(
             .layout(Layout::left_to_right(Align::Center));
         // Icons lie on top of the card, so their clicks count too.
         let mut clicked = row.clicked();
-        ui.scope_builder(content, |ui| {
+        // A child does not move the cursor, the card already did.
+        {
+            let ui = &mut ui.new_child(content);
             badge(ui, 20.0, comp.tier);
             if let Some(carry) = &comp.carry {
                 clicked |= view.icon(ui, carry, 30.0, false).clicked();
@@ -167,7 +169,7 @@ pub fn show(
                     clicked |= view.icon(ui, unit, 24.0, true).clicked();
                 }
             });
-        });
+        }
         for (index, reason) in reasons.iter().enumerate() {
             let top = line.bottom() - 4.0 + index as f32 * REASON_HEIGHT;
             let icon = egui::Rect::from_min_size(
@@ -214,7 +216,13 @@ fn item_row(
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-        for item in &view.store.data.items {
+        let (components, others): (Vec<&Item>, Vec<&Item>) = view
+            .store
+            .data
+            .items
+            .iter()
+            .partition(|item| item.is_component());
+        for item in components.into_iter().chain(others) {
             let held = opener.items.get(&item.name).copied().unwrap_or(0);
             if !shown(item, held > 0) {
                 continue;
