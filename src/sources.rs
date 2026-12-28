@@ -41,6 +41,8 @@ const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items
 /// The data file of this project, so names can change without a new release.
 const GAME_DATA: &str =
     "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
+/// Raised when more is kept, so that older copies are downloaded again.
+pub const FORMAT: u32 = 1;
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -53,6 +55,7 @@ pub type ItemFits = BTreeMap<String, Vec<ItemFit>>;
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Synced {
+    pub format: u32,
     pub set: u32,
     /// Unix time of the last attempt that brought anything.
     pub fetched: u64,
@@ -64,16 +67,12 @@ pub struct Synced {
     pub item_fits: ItemFits,
     /// Patch of the statistics, with the letter of a hotfix: 19.2b.
     pub patch: String,
-    /// Day of the last change to the pro ratings.
-    pub rated: String,
 }
 
 impl Synced {
     pub fn is_stale(&self, set: u32) -> bool {
         self.set != set
-            || self.item_fits.is_empty()
-            || self.patch.is_empty()
-            || self.comps.iter().all(|comp| comp.augments.is_empty())
+            || self.format != FORMAT
             || now().saturating_sub(self.fetched) > MAX_AGE_SECS
     }
 }
@@ -92,7 +91,6 @@ pub struct SyncResult {
     pub double_up: Result<Vec<CompStat>, String>,
     pub item_fits: Result<ItemFits, String>,
     pub patch: Result<String, String>,
-    pub rated: Option<String>,
     /// Text of the data file, not checked yet.
     pub game_data: Result<String, String>,
 }
@@ -161,13 +159,8 @@ pub fn download(lookup: &Lookup) -> SyncResult {
     let stats = |queue: u32| {
         get(&format!("{METATFT_COMPS}{queue}")).and_then(|raw| metatft_comps(&raw, queue, lookup))
     };
-    let augments = get(ACADEMY_AUGMENTS);
     SyncResult {
-        rated: augments
-            .as_ref()
-            .ok()
-            .and_then(|raw| academy_date(raw, lookup.set)),
-        academy: augments.and_then(|raw| academy_augments(&raw, lookup)),
+        academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
         patch: get(METATFT_PATCH).and_then(|raw| metatft_patch(&raw)),
         game_data: get(GAME_DATA)
             .and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
@@ -378,26 +371,6 @@ fn metatft_patch(raw: &[u8]) -> Result<String, String> {
         .region_patch_adjustment
         .selected_patch;
     Ok(patch.patch + &patch.b_patch_version.unwrap_or_default())
-}
-
-/// Day on which the tier lists of this set last changed.
-fn academy_date(raw: &[u8], set: u32) -> Option<String> {
-    #[derive(Deserialize)]
-    struct Response {
-        augments_tierlists: Vec<List>,
-    }
-    #[derive(Deserialize)]
-    struct List {
-        set: u32,
-        updated: Option<String>,
-    }
-    let response: Response = decode(raw).ok()?;
-    let lists = response.augments_tierlists.into_iter();
-    let last = lists
-        .filter(|list| list.set == set)
-        .filter_map(|list| list.updated)
-        .max()?;
-    last.get(..10).map(str::to_owned)
 }
 
 fn metatft_items(raw: &[u8], lookup: &Lookup) -> Result<ItemFits, String> {
@@ -679,11 +652,6 @@ mod tests {
         };
         assert_eq!(metatft_patch(raw("\"b\"").as_bytes()).unwrap(), "19.2b");
         assert_eq!(metatft_patch(raw("null").as_bytes()).unwrap(), "19.2");
-        let raw = br#"{"augments_tierlists":[
-            {"set":19,"updated":"2026-12-24 06:00:28.033Z"},
-            {"set":19,"updated":"2026-12-27 06:00:28.033Z"},
-            {"set":18,"updated":"2027-01-01 06:00:28.033Z"},{"set":19}]}"#;
-        assert_eq!(academy_date(raw, 19).as_deref(), Some("2026-12-27"));
     }
 
     #[test]

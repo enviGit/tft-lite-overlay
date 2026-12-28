@@ -26,14 +26,14 @@ use crate::{
     capture::keep_on_top,
     hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
-    lang::{Lang, is_english, tr},
+    lang::{Lang, tr},
     model::{Comp, Key, KeyOf, Keys, Mode, Round, Tier, UserSettings},
     sources::{self, Lookup},
     store::Store,
     suggest::Opener,
 };
 
-use theme::{ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, tier_color};
+use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, tier_color};
 
 /// Wide enough for all 16 champions of cost 3 in one row.
 pub const SIZE: Vec2 = vec2(530.0, 620.0);
@@ -464,19 +464,14 @@ impl App {
             if button.clicked() {
                 self.start_sync(&ui.ctx().clone());
             }
-            let synced = &self.store.synced;
+            if let Some(patch) = self.store.patch() {
+                ui.label(RichText::new(patch).font(bold(13.5)).color(GOLD));
+            }
             let text = if self.syncing {
-                tr("pobieram...", "downloading...").to_owned()
-            } else if synced.fetched == 0 {
-                tr("jeszcze nic nie pobrano", "nothing downloaded yet").to_owned()
+                tr("sprawdzam...", "checking...").to_owned()
             } else {
-                let hours = sources::now().saturating_sub(synced.fetched) / 3600;
-                let age = self.store.data_age().unwrap_or_default();
-                match hours {
-                    0 => format!("{age}, {}", tr("pobrane przed chwilą", "downloaded just now")),
-_ if is_english() => format!("{age}, downloaded {hours} h ago"),
-                    _ => format!("{age}, pobrane {hours} h temu"),
-                }
+                let checked = tr("Ostatnie sprawdzenie", "Last checked");
+                format!("{checked}: {}", self.store.last_check())
             };
             ui.label(RichText::new(text).small().color(MUTED));
         });
@@ -543,20 +538,6 @@ _ if is_english() => format!("{age}, downloaded {hours} h ago"),
             settings.roi_shop = default.roi_shop;
             settings.roi_items = default.roi_items;
             self.settings_dirty = true;
-        }
-        ui.separator();
-        let data = &self.store.data;
-        ui.label(format!(
-            "Set {} | patch {} | Data Dragon {} | {}",
-            data.set, data.patch, data.data_version, data.updated
-        ));
-        for source in &data.sources {
-            ui.label(
-                RichText::new(format!("{}: {}", source.name, source.used_for.get()))
-                    .small()
-                    .color(MUTED),
-            )
-            .on_hover_text(&source.url);
         }
     }
 }
@@ -828,7 +809,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
             )
         ),
     };
-    let age = store.data_age().map(|age| format!(" | {age}"));
+    let age = store.patch().map(|age| format!(" | {age}"));
     let text = text + &age.unwrap_or_default();
     ui.label(RichText::new(text).small().color(MUTED));
     pin

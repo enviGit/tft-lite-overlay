@@ -14,7 +14,7 @@ use crate::{
         BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Item, Mode, RatingSource, Tier,
         UserSettings, grade,
     },
-    sources::{SyncResult, Synced, now},
+    sources::{FORMAT, SyncResult, Synced, now},
 };
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
@@ -44,6 +44,16 @@ impl Rating {
 /// Share of the pro tier list in the overall rating; the rest is MetaTFT. More
 /// than a half also settles which way a split between two tiers goes.
 const PRO_SHARE: f32 = 0.6;
+
+fn ago(minutes: u64) -> String {
+    let (count, pl, en) = match minutes {
+        0 => return tr("przed chwilą", "just now").into(),
+        1..60 => (minutes, "min temu", "min ago"),
+        60..2880 => (minutes / 60, "h temu", "h ago"),
+        _ => (minutes / 1440, "dni temu", "days ago"),
+    };
+    format!("{count} {}", tr(pl, en))
+}
 
 /// Lookups by English name, which is how comps refer to things.
 struct Names {
@@ -247,9 +257,6 @@ impl Store {
             "MetaTFT (patch)",
             result.patch.map(|patch| synced.patch = patch),
         );
-        if let Some(rated) = result.rated {
-            synced.rated = rated;
-        }
         let path = self
             .synced_path
             .as_ref()
@@ -268,6 +275,7 @@ impl Store {
         }
         if updated {
             self.synced.set = self.data.set;
+            self.synced.format = FORMAT;
             self.synced.fetched = now();
             self.comps = all_comps(&self.data, &self.synced);
             self.stats = match_stats(&self.comps, &self.synced);
@@ -362,17 +370,18 @@ impl Store {
         }
     }
 
-    /// "Patch 19.2b, ratings from 2026-12-27", or None before a download.
-    pub fn data_age(&self) -> Option<String> {
-        let Synced { patch, rated, .. } = &self.synced;
-        if patch.is_empty() {
-            return None;
+    /// "Patch 19.2b", or None before the first download.
+    pub fn patch(&self) -> Option<String> {
+        let patch = &self.synced.patch;
+        (!patch.is_empty()).then(|| format!("Patch {patch}"))
+    }
+
+    /// When the downloaded data was last refreshed, in words.
+    pub fn last_check(&self) -> String {
+        if self.synced.fetched == 0 {
+            return tr("nigdy", "never").into();
         }
-        let mut text = format!("Patch {patch}");
-        if !rated.is_empty() {
-            text += &format!(", {} {rated}", tr("oceny z", "ratings from"));
-        }
-        Some(text)
+        ago(now().saturating_sub(self.synced.fetched) / 60)
     }
 
     pub fn set_own_rating(&mut self, index: usize, tier: Option<Tier>) {
@@ -801,7 +810,6 @@ mod tests {
             double_up: Ok(Vec::new()),
             item_fits: Ok(Default::default()),
             patch: Ok("19.3".into()),
-            rated: None,
             game_data: Ok(text),
         };
         assert!(store.apply_sync(sync("{}".into())).is_err());
@@ -812,6 +820,14 @@ mod tests {
         let next = Store::load_from(None, settings);
         assert_eq!(next.data.updated, "2999-01-01");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_last_check_is_told_in_words() {
+        assert!(ago(5).starts_with("5 min"));
+        assert!(ago(90).starts_with("1 h"));
+        assert!(ago(2879).starts_with("47 h"));
+        assert!(ago(2880).starts_with("2 d"));
     }
 
     #[test]
@@ -866,7 +882,6 @@ mod tests {
                 double_up: Ok(vec![stat]),
                 item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
                 patch: Ok("19.2b".into()),
-                rated: Some("2026-12-27".into()),
                 game_data: Ok(EMBEDDED.into()),
             })
             .map(|newer| assert!(!newer, "the same data is not an update"))
@@ -886,7 +901,6 @@ mod tests {
             double_up: Err("offline".into()),
             item_fits: Err("offline".into()),
             patch: Err("offline".into()),
-            rated: None,
             game_data: Err("offline".into()),
         });
         assert!(failed.is_err());

@@ -136,23 +136,14 @@ pub enum Mode {
 pub struct DataSet {
     pub schema: u32,
     pub set: u32,
-    pub patch: String,
     pub data_version: String,
     pub updated: String,
-    pub sources: Vec<Source>,
     pub augments: Vec<Augment>,
     pub champions: Vec<Champion>,
     pub traits: Vec<Trait>,
     pub items: Vec<Item>,
     pub comps: Vec<Comp>,
     pub tempo: Vec<TempoPlan>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Source {
-    pub name: String,
-    pub url: String,
-    pub used_for: Text,
 }
 
 #[derive(Debug, Clone, Deserialize)]

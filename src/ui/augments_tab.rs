@@ -214,7 +214,7 @@ pub fn show(
         "Hover: rating of each source. Right click: your own (*).",
     )
     .to_owned();
-    if let Some(age) = store.data_age() {
+    if let Some(age) = store.patch() {
         help += &format!(" {age}.");
     }
     ui.label(RichText::new(help).small().color(MUTED));
