@@ -74,7 +74,7 @@ pub const ARENA: Roi = Roi::new(0.15, 0.08, 0.70, 0.72);
 /// Longest side worth looking at, the size of `ARENA` on a 1080p screen.
 pub const ARENA_MAX_SIDE: u32 = 1344;
 /// Under a bar the place is known, so a small icon needs less of a match. In a
-/// recorded game real ones scored 0.73 and up, empty places up to 0.54.
+/// recorded game real ones scored 0.73 and up, empty places up to 0.56.
 const WORN: Limits = Limits {
     score: 0.66,
     lead: 0.2,
@@ -123,7 +123,7 @@ pub fn count(strip: &Image, components: &[Component]) -> BTreeMap<String, u8> {
 pub fn worn(arena: &Image, components: &[Component]) -> Option<BTreeMap<String, u8>> {
     // Everything here scales with the height of the screen.
     let screen = arena.height as f32 / ARENA.h;
-    let side = screen * 0.0261;
+    let side = screen * 0.0235;
     let inner = side * (1.0 - 2.0 * CROP);
     let bars = green_bars(arena, screen);
     if bars.is_empty() {
@@ -134,7 +134,7 @@ pub fn worn(arena: &Image, components: &[Component]) -> Option<BTreeMap<String, 
         // Up to three icons from the left, without gaps.
         for slot in 0..3_u8 {
             let x = left - screen * 0.0095 + f32::from(slot) * side;
-            let corner = [x + side * CROP, top + screen * 0.0105 + side * CROP];
+            let corner = [x + side * CROP, top + screen * 0.0095 + side * CROP];
             let Some(hit) = refine(arena, components, corner, inner, &WORN) else {
                 break;
             };
@@ -511,7 +511,7 @@ mod tests {
         let mut paint = |x: usize, y: usize, color: [u8; 3]| {
             pixels[(y * width + x) * 4..][..3].copy_from_slice(&color);
         };
-        let size = 28;
+        let size = 25;
         for (left, top, color, seeds) in [
             (300, 200, [60, 210, 70], &[2_u32, 5, 2][..]),
             (700, 420, [60, 210, 70], &[7]),
@@ -531,7 +531,7 @@ mod tests {
                     for x in 0..size {
                         let from = (y * SIDE / size * SIDE + x * SIDE / size) * 4;
                         let color = [art[from + 2], art[from + 1], art[from]];
-                        paint(left - 10 + slot * size + x, top + 11 + y, color);
+                        paint(left - 10 + slot * size + x, top + 10 + y, color);
                     }
                 }
             }

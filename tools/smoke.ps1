@@ -287,7 +287,7 @@ try {
     $row = 0
     foreach ($name in "Jax", "Kai'Sa", "Ezreal") { Add-Text $name ($area.Width * (0.27 + 0.12 * $row)) ($area.Height * 0.96); $row++ }
     # The round, at the top where the game shows it; the window stays below it.
-    Add-Text "3-3" ($area.Width * 0.39) ($area.Height * 0.008)
+    Add-Text "3-3" ($area.Width * 0.393) ($area.Height * 0.008)
     [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 50, 0, 0, 0x15)
     Wait-Pumping 6000 # following the augments ends by itself
     $process.Refresh()

@@ -74,11 +74,21 @@ type Found = (BTreeSet<usize>, u32);
 
 /// Names of the champions that have to be on the board. `before` is what was
 /// known to be there; it settles which of several explanations is right.
-pub fn infer(data: &DataSet, seen: &[SeenTrait], before: &BTreeSet<String>) -> BTreeSet<String> {
+/// `unread` are traits that were there but could not be read.
+pub fn infer(
+    data: &DataSet,
+    seen: &[SeenTrait],
+    unread: usize,
+    before: &BTreeSet<String>,
+) -> BTreeSet<String> {
     if seen.is_empty() {
         return BTreeSet::new();
     }
-    let mut found = explain(data, seen);
+    // With a trait known to be missing, an explanation without it is wrong.
+    let mut found = match unread {
+        0 => explain(data, seen),
+        _ => Vec::new(),
+    };
     if found.is_empty() {
         found = explain_with_one_mistake(data, seen);
     }
@@ -280,7 +290,7 @@ mod tests {
                 active: *active,
             })
             .collect();
-        infer(&data, &seen, &before).into_iter().collect()
+        infer(&data, &seen, 0, &before).into_iter().collect()
     }
 
     /// Both panels come from a recorded game of set 19.
@@ -378,7 +388,7 @@ mod tests {
                     })
                     .collect();
                 all += 1;
-                let board = infer(&data, &seen, &BTreeSet::new());
+                let board = infer(&data, &seen, 0, &BTreeSet::new());
                 right += usize::from(
                     board.len() == 2 && board.contains(&a.name) && board.contains(&b.name),
                 );

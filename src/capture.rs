@@ -212,6 +212,53 @@ fn own_window() -> Option<RECT> {
 }
 
 impl Image {
+    /// Dark text on white, enlarged, from a part of the image given as
+    /// fractions. Coloured text on a busy background becomes readable for OCR.
+    pub fn clear_text(&self, area: Roi, scale: u32, padding: u32) -> Self {
+        let (width, height) = (self.width as f32, self.height as f32);
+        let (left, top) = (area.x * width, area.y * height);
+        let wide = ((area.w * width) as u32 * scale).max(1);
+        let tall = ((area.h * height) as u32 * scale).max(1);
+        let bright = |x: usize, y: usize| {
+            let x = x.min(self.width as usize - 1);
+            let y = y.min(self.height as usize - 1);
+            let at = (y * self.width as usize + x) * 4;
+            let [b, g, r] = [0, 1, 2].map(|channel| self.pixels[at + channel]);
+            f32::from(b.max(g).max(r))
+        };
+        let mut light = Vec::with_capacity((wide * tall) as usize);
+        for y in 0..tall {
+            for x in 0..wide {
+                let place = |at: u32, start: f32| {
+                    (start + (at as f32 + 0.5) / scale as f32 - 0.5).max(0.0)
+                };
+                let (x, y) = (place(x, left), place(y, top));
+                let (column, row) = (x as usize, y as usize);
+                let (dx, dy) = (x.fract(), y.fract());
+                let upper = bright(column, row) * (1.0 - dx) + bright(column + 1, row) * dx;
+                let lower = bright(column, row + 1) * (1.0 - dx) + bright(column + 1, row + 1) * dx;
+                light.push(upper * (1.0 - dy) + lower * dy);
+            }
+        }
+        // The darkest fifth counts as the background.
+        let mut sorted = light.clone();
+        sorted.sort_by(f32::total_cmp);
+        let (low, high) = (sorted[sorted.len() / 5], sorted[sorted.len() - 1]);
+        let (full_w, full_h) = (wide + 2 * padding, tall + 2 * padding);
+        let mut pixels = vec![255; (full_w * full_h * 4) as usize];
+        for (index, value) in light.into_iter().enumerate() {
+            let (x, y) = (index as u32 % wide + padding, index as u32 / wide + padding);
+            let dark = ((value - low) / (high - low + 1.0)).clamp(0.0, 1.0);
+            let at = ((y * full_w + x) * 4) as usize;
+            pixels[at..at + 3].fill((255.0 * (1.0 - dark)) as u8);
+        }
+        Self {
+            width: full_w,
+            height: full_h,
+            pixels,
+        }
+    }
+
     /// Blackens a rectangle given as fractions of the image size.
     fn blank(&mut self, min: [f32; 2], max: [f32; 2]) {
         let (width, height) = (self.width as usize, self.height as usize);
@@ -252,6 +299,23 @@ mod tests {
         );
         image.blank([2.0, 2.0], [3.0, 3.0]); // off the image
         assert_eq!(image.pixels.iter().filter(|p| **p == 0).count(), 6);
+    }
+
+    #[test]
+    fn clear_text_turns_bright_letters_dark() {
+        // One purple dot on a dark ground.
+        let mut image = Image {
+            width: 10,
+            height: 10,
+            pixels: [20, 10, 15, 255].repeat(100),
+        };
+        image.pixels[(5 * 10 + 5) * 4..][..3].copy_from_slice(&[220, 60, 200]);
+        let clear = image.clear_text(Roi::new(0.0, 0.0, 1.0, 1.0), 3, 4);
+        assert_eq!((clear.width, clear.height), (38, 38));
+        let at = |x: usize, y: usize| clear.pixels[(y * 38 + x) * 4];
+        assert_eq!(at(0, 0), 255);
+        assert!(at(6, 6) > 240);
+        assert!(at(4 + 16, 4 + 16) < 40);
     }
 
     #[test]

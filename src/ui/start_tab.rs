@@ -100,7 +100,9 @@ pub fn show(
     }
     ui.add_space(4.0);
     if !opener.traits.is_empty() {
-        let names: Vec<&str> = opener.traits.iter().map(|name| store.local(name)).collect();
+        let mut names: Vec<&str> = opener.traits.iter().map(|name| store.local(name)).collect();
+        // Shown, so that a wrong board is no mystery.
+        names.extend(std::iter::repeat_n("?", opener.unread));
         ui.label(
             RichText::new(format!("{}: {}", tr("Traity", "Traits"), names.join(", ")))
                 .small()

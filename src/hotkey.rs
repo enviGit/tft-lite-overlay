@@ -32,6 +32,7 @@ use crate::{
     bench::{self, ARENA, ARENA_MAX_SIDE, Component},
     board::{SeenTrait, read_panel},
     capture::{SeeThrough, capture, keep_on_top},
+    hud::{self, ROUND, TRAIT_ROWS},
     icons::Pack,
     lang::tr,
     model::{DataSet, Keys, Roi, Round},
@@ -53,11 +54,6 @@ const FOLLOW_AT_MOST: Duration = Duration::from_secs(90);
 const FOLLOW_MISSES: u8 = 3;
 /// Tallest item strip worth comparing; more pixels only cost time.
 const ITEMS_MAX_SIDE: u32 = 750;
-/// Between two pictures of the trait panel.
-const PANEL_AGAIN: Duration = Duration::from_millis(80);
-
-/// Where the game shows the round. Small text, so it needs more enlarging.
-pub const ROUND: Roi = Roi::new(0.36, 0.0, 0.08, 0.045);
 
 type Cards = [Option<usize>; 3];
 
@@ -113,6 +109,8 @@ pub struct StateScan {
     /// The player's own board was in sight.
     pub board_seen: bool,
     pub round: Option<Round>,
+    /// Traits that were there but could not be read.
+    pub unread: usize,
 }
 
 pub enum Event {
@@ -329,11 +327,16 @@ impl Worker {
 
     fn scan_state(&mut self) -> Result<StateScan, String> {
         let config = self.config();
-        let ocr = self.ocr()?;
+        // Creates it on first use; borrowed as a field next to the names.
+        self.ocr()?;
+        let Some(ocr) = &self.ocr else {
+            return Err(tr("brak OCR", "no OCR").into());
+        };
         let see_through = SeeThrough::new();
         let panel = capture(config.traits, 2, ocr.max_side)?;
         let shop = capture(config.shop, 2, ocr.max_side)?;
-        let round = capture(ROUND, 4, ocr.max_side)?;
+        let round = capture(ROUND, 1, hud::ROUND_SIDE)?;
+        let rows = capture(TRAIT_ROWS, 1, hud::ROWS_SIDE)?;
         let bench = config
             .items
             .filter(|_| !config.components.is_empty())
@@ -344,34 +347,25 @@ impl Worker {
             .map(|_| capture(ARENA, 1, ARENA_MAX_SIDE))
             .transpose()?;
         let small_shop = capture(config.shop, 1, ocr.max_side)?;
-        // The game moves behind the half-transparent panel, so another moment
-        // and size bring out names that the first picture hides.
-        thread::sleep(PANEL_AGAIN);
-        let small = capture(config.traits, 1, ocr.max_side)?;
-        let large = capture(config.traits, 3, ocr.max_side)?;
         // All pictures are taken, so the overlay hides for the shortest time.
         drop(see_through);
-        let trait_lines = ocr.read(&panel)?;
-        let small_lines = ocr.read(&small)?;
         let mut shop = ocr.read(&shop)?;
         shop.extend(ocr.read(&small_shop)?);
-        let round = ocr.read(&round)?.iter().find_map(|line| {
-            let words: Vec<&str> = line.iter().map(|word| word.text.as_str()).collect();
-            Round::find(&words.join(" "))
-        });
-        let mut traits = find_placed(&trait_lines, &self.traits);
-        let mut others = find_placed(&small_lines, &self.traits);
-        let names = |found: &[(usize, f32)]| -> BTreeSet<usize> {
-            found.iter().map(|(name, _)| *name).collect()
-        };
-        // The large picture costs the most and is read only when in doubt.
-        if traits.is_empty() || names(&traits) != names(&others) {
-            let large_lines = self.ocr()?.read(&large)?;
-            others.extend(find_placed(&large_lines, &self.traits));
-        }
-        for (name, left) in others {
+        let round = hud::read_round(ocr, &round)?;
+
+        // Row by row finds nearly everything, but only where the usual
+        // interface has its rows. The whole panel follows the set region.
+        let rows = hud::read_traits(ocr, &rows, &self.traits)?;
+        let mut traits = find_placed(&ocr.read(&panel)?, &self.traits);
+        let extra = traits
+            .iter()
+            .filter(|(name, _)| rows.names.iter().all(|(other, _)| other != name))
+            .count();
+        let unread = rows.unread.saturating_sub(extra);
+        for (name, left) in rows.names {
             if traits.iter().all(|(known, _)| *known != name) {
-                traits.push((name, left));
+                let roi = config.traits;
+                traits.push((name, (left - roi.x) / roi.w));
             }
         }
         let mut items = bench
@@ -386,6 +380,7 @@ impl Worker {
             items,
             board_seen,
             round,
+            unread,
             traits: read_panel(&traits, config.traits, (panel.width, panel.height)),
             champions: find_names(&shop, &self.champions),
         })

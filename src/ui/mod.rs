@@ -24,7 +24,8 @@ use crate::{
     bench::Component,
     board,
     capture::keep_on_top,
-    hotkey::{self, Event, Hotkeys, ROUND, ScanConfig},
+    hotkey::{self, Event, Hotkeys, ScanConfig},
+    hud::ROUND,
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
     model::{Comp, Key, KeyOf, Keys, Mode, Round, Tier, UserSettings},
@@ -266,13 +267,14 @@ impl App {
                     self.status = Some(text.into());
                 }
                 let data = &self.store.data;
+                self.opener.unread = scan.unread;
                 self.opener.traits = scan
                     .traits
                     .iter()
                     .filter_map(|seen| Some(data.traits.get(seen.index)?.name.clone()))
                     .collect();
                 let before = &self.opener.board | &self.opener.units;
-                self.opener.board = board::infer(data, &scan.traits, &before);
+                self.opener.board = board::infer(data, &scan.traits, scan.unread, &before);
                 // The shop is on sale, not owned; clicks by hand stay.
                 self.opener.shop = scan
                     .champions

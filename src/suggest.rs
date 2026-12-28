@@ -33,6 +33,8 @@ pub struct Opener {
     /// Champions on sale at the last scan.
     pub shop: BTreeSet<String>,
     pub traits: BTreeSet<String>,
+    /// Traits on the panel that could not be read.
+    pub unread: usize,
     /// Id of the encounter of this game, picked by hand.
     pub encounter: Option<String>,
 }
