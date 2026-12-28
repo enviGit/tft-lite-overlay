@@ -235,9 +235,9 @@ pub enum ItemKind {
 }
 
 impl ItemKind {
-    /// Worth planning a game around, and never used up.
-    pub fn is_special(self) -> bool {
-        matches!(self, Self::Artifact | Self::Radiant | Self::Emblem)
+    /// Worn by a champion for the rest of the game, so it is never used up.
+    pub fn is_worn(self) -> bool {
+        !matches!(self, Self::Component | Self::Duplicator)
     }
 }
 

@@ -59,12 +59,13 @@ pub fn show(
         item.is_component() || (held && item.kind().is_some())
     });
     egui::CollapsingHeader::new(tr(
-        "Artefakty, radianty, emblematy, duplikatory",
-        "Artifacts, radiants, emblems, duplicators",
+        "Gotowe itemy, artefakty, radianty, emblematy, duplikatory",
+        "Finished items, artifacts, radiants, emblems, duplicators",
     ))
     .id_salt("special items")
     .show(ui, |ui| {
         for kind in [
+            ItemKind::Finished,
             ItemKind::Duplicator,
             ItemKind::Artifact,
             ItemKind::Radiant,
@@ -216,8 +217,8 @@ pub fn show(
     ui.set_opacity(1.0);
     ui.label(
         RichText::new(tr(
-            "Ikony: itemy gotowe lub do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",
-            "Icons: items ready or to craft, gold frame - buy from the shop now, blue - you have it.",
+            "Ikony: itemy do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",
+            "Icons: items to craft, gold frame - buy from the shop now, blue - you have it.",
         ))
         .small()
         .color(MUTED),

@@ -44,7 +44,7 @@ const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-stat-api/patch";
 const GAME_DATA: &str =
     "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
 /// Raised when more is kept, so that older copies are downloaded again.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -135,8 +135,8 @@ pub struct Lookup {
     augments: HashMap<String, String>,
     champions: HashMap<String, (String, Vec<String>)>,
     items: HashMap<String, String>,
-    /// Ids of artifacts, radiant items and emblems.
-    special: BTreeSet<String>,
+    /// Ids of everything a champion can wear, except components.
+    worn: BTreeSet<String>,
 }
 
 impl Lookup {
@@ -160,10 +160,10 @@ impl Lookup {
                 .iter()
                 .map(|i| (i.id.clone(), i.name.clone()))
                 .collect(),
-            special: data
+            worn: data
                 .items
                 .iter()
-                .filter(|i| i.kind().is_some_and(ItemKind::is_special))
+                .filter(|i| i.kind().is_some_and(ItemKind::is_worn))
                 .map(|i| i.id.clone())
                 .collect(),
         }
@@ -496,7 +496,7 @@ fn metatft_items(raw: &[u8], lookup: &Lookup) -> Result<ItemFits, String> {
         let (Some(unit), Some(item)) = (&row.unit, &row.item) else {
             continue;
         };
-        if row.count < ITEM_MIN_GAMES || !lookup.special.contains(item) {
+        if row.count < ITEM_MIN_GAMES || !lookup.worn.contains(item) {
             continue;
         }
         let (Some((name, _)), Some(item), Some(usual)) = (
@@ -725,10 +725,10 @@ mod tests {
             {"unit":"DA_Lulu19","itemName":"DA_Artifact_Dawncore","count":850,"place":3400},
             {"unit":"DA_Jax19","itemName":"DA_Artifact_Dawncore","count":10,"place":10},
             {"unit":"DA_Mel19","itemName":"DA_Artifact_Dawncore","count":850,"place":4250},
-            {"unit":"DA_Lulu19","itemName":"DA_BlueBuff","count":850,"place":3400}]}"#;
+            {"unit":"DA_Lulu19","itemName":"DA_Component_BFSword","count":850,"place":3400}]}"#;
         let lookup = Lookup::new(&embedded());
         let fits = metatft_items(raw, &lookup).unwrap();
-        // Too few games, a worse result and a plain item are left out.
+        // Too few games, a worse result and a component are left out.
         assert_eq!(fits.len(), 1);
         let fit = &fits["Dawncore"][..];
         assert_eq!(fit.len(), 1);

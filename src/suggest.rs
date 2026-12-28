@@ -66,24 +66,51 @@ impl Opener {
         *self = fresh;
     }
 
-    /// Takes over what a scan saw on the bench. Artifacts, radiant items and
-    /// emblems stay known, because they leave the bench once a champion wears
-    /// them. A scan that saw nothing keeps what was clicked by hand.
+    /// Takes over what a scan saw on the bench. Finished items stay known,
+    /// because they leave the bench once a champion wears them. A scan that saw
+    /// nothing keeps what was clicked by hand.
     pub fn update_items(&mut self, store: &Store, mut seen: BTreeMap<String, u8>) {
         if seen.is_empty() {
             return;
         }
+        if let Some(built) = self.built_since(store, &seen) {
+            *self.items.entry(built).or_insert(0) += 1;
+        }
         for (name, held) in &self.items {
-            let special = store
+            let worn = store
                 .item(name)
                 .and_then(|item| item.kind())
-                .is_some_and(ItemKind::is_special);
-            if special {
+                .is_some_and(ItemKind::is_worn);
+            if worn {
                 let count = seen.entry(name.clone()).or_insert(0);
                 *count = (*count).max(*held);
             }
         }
         self.items = seen;
+    }
+
+    /// Two components that are gone were made into an item right on a champion.
+    /// With more of them gone it is not clear which went together.
+    fn built_since(&self, store: &Store, seen: &BTreeMap<String, u8>) -> Option<String> {
+        let mut gone = Vec::new();
+        for (name, held) in &self.items {
+            if store.item(name)?.is_component() {
+                let left = seen.get(name).copied().unwrap_or(0);
+                gone.extend((left..*held).map(|_| name));
+            }
+        }
+        let [a, b] = gone[..] else {
+            return None;
+        };
+        let item = store.data.items.iter().find(|item| {
+            store.recipe(&item.name).is_some_and(|[x, y]| {
+                (x == a && y == b) || (x == b && y == a)
+            })
+        })?;
+        // Dropped on the bench instead, where the scan has already seen it.
+        let before = self.items.get(&item.name).copied().unwrap_or(0);
+        let now = seen.get(&item.name).copied().unwrap_or(0);
+        (now <= before).then(|| item.name.clone())
     }
 
     /// Adds a champion, or removes it wherever it came from.
@@ -136,7 +163,7 @@ pub struct Suggestion {
     /// Index into `store.comps`.
     pub comp: usize,
     pub score: f32,
-    /// Wanted items that are ready or that the held components make now.
+    /// Wanted items that the held components make now.
     pub craft: Vec<String>,
     pub units: Vec<String>,
     /// Champions of this comp to buy from the shop now.
@@ -313,7 +340,8 @@ fn reasons(store: &Store, comp: &Comp, opener: &Opener) -> Vec<Reason> {
         .iter()
         .filter_map(|(name, held)| {
             let (why, worth) = match store.item(name)?.kind()? {
-                ItemKind::Component | ItemKind::Finished => return None,
+                ItemKind::Component => return None,
+                ItemKind::Finished => finished_item(store, comp, name)?,
                 ItemKind::Artifact | ItemKind::Radiant => special_item(store, comp, name)?,
                 ItemKind::Emblem => emblem(comp, name)?,
                 ItemKind::Duplicator => duplicator(store, comp, name, *held)?,
@@ -410,14 +438,28 @@ fn reroll_cost(comp: &Comp) -> Option<u8> {
     cost?.to_digit(10).map(|cost| cost as u8)
 }
 
-/// Who in the comp wants an artifact or radiant item: the guide decides, then
-/// the results of the champions, then the plain version of a radiant item.
-fn special_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
-    let carry = |unit: &str| comp.carry.as_deref() == Some(unit);
+/// A finished item cannot be taken apart, so it speaks for comps that use it:
+/// those whose guide does, then those with a champion that does well with it.
+fn finished_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
     if let Some(unit) = guide_holder(comp, item) {
-        return Some((Why::Guide { unit }, GUIDE_ITEM));
+        let early = comp.early.iter().any(|unit| unit.items.iter().any(|i| i == item));
+        let worth = if early {
+            EARLY_ITEM
+        } else if comp.carry.as_ref() == Some(&unit) {
+            CARRY_ITEM
+        } else {
+            OTHER_ITEM
+        };
+        return Some((Why::Guide { unit }, worth));
     }
-    let measured = store
+    // Good enough, but not what the guide would build.
+    let (why, worth) = measured_holder(store, comp, item)?;
+    Some((why, worth / 2.0))
+}
+
+/// The champion of the comp with the best results with this item.
+fn measured_holder(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
+    store
         .synced
         .item_fits
         .get(item)
@@ -426,16 +468,29 @@ fn special_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
         .filter(|fit| comp.board.iter().any(|unit| unit.name == fit.unit))
         .map(|fit| {
             // An item is worth more on the champion the comp is built around.
-            let share = if carry(&fit.unit) { 1.0 } else { 0.6 };
+            let carry = comp.carry.as_deref() == Some(fit.unit.as_str());
+            let share = if carry { 1.0 } else { 0.6 };
             (fit, (1.0 + 3.0 * fit.gain).min(3.5) * share)
         })
-        .max_by(|a, b| a.1.total_cmp(&b.1));
-    if let Some((fit, worth)) = measured {
-        let why = Why::Stats {
-            unit: fit.unit.clone(),
-            average: fit.average,
-        };
-        return Some((why, worth));
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(fit, worth)| {
+            let why = Why::Stats {
+                unit: fit.unit.clone(),
+                average: fit.average,
+            };
+            (why, worth)
+        })
+}
+
+/// Who in the comp wants an artifact or radiant item: the guide decides, then
+/// the results of the champions, then the plain version of a radiant item.
+fn special_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
+    let carry = |unit: &str| comp.carry.as_deref() == Some(unit);
+    if let Some(unit) = guide_holder(comp, item) {
+        return Some((Why::Guide { unit }, GUIDE_ITEM));
+    }
+    if let Some(found) = measured_holder(store, comp, item) {
+        return Some(found);
     }
     let unit = guide_holder(comp, item.strip_prefix("Radiant ")?)?;
     let worth = if carry(&unit) { CARRY_ITEM } else { OTHER_ITEM };
@@ -532,19 +587,14 @@ fn fit(store: &Store, comp: &Comp, opener: &Opener) -> (f32, Vec<String>, Vec<St
         _ => false,
     };
     let mut score = 0.0;
-    let mut ready = Vec::new();
     let mut craft = Vec::new();
 
     let wanted = wanted_items(comp);
-    // Finished items first, so no components are spent on another copy.
+    // Items already made first, so no components are spent on another copy.
     let mut missing = Vec::new();
     for (item, weight) in wanted {
-        let emblem = store.item(item).and_then(|i| i.kind()) == Some(ItemKind::Emblem);
-        // Emblems count as reasons, see `emblem`.
-        if !emblem && take(item) {
-            score += weight;
-            ready.push(item.to_owned());
-        } else {
+        // Its worth is counted in `reasons`; here it only needs no components.
+        if !take(item) {
             missing.push((item, weight));
         }
     }
@@ -570,8 +620,6 @@ fn fit(store: &Store, comp: &Comp, opener: &Opener) -> (f32, Vec<String>, Vec<St
         }
     }
 
-    ready.append(&mut craft);
-
     let mut units = Vec::new();
     for unit in opener.units.union(&opener.board) {
         if let Some(worth) = plays(comp, unit) {
@@ -585,7 +633,7 @@ fn fit(store: &Store, comp: &Comp, opener: &Opener) -> (f32, Vec<String>, Vec<St
         .filter(|name| opener.traits.contains(*name))
         .count();
     score += shared as f32 * 0.5;
-    (score, ready, units)
+    (score, craft, units)
 }
 
 /// What having `unit` is worth, if the comp plays it at all.
@@ -691,7 +739,9 @@ mod tests {
     fn a_finished_item_counts_like_its_components() {
         let store = Store::for_tests();
         let found = suggest(&store, &opener(&[("Deathblade", 1)], &["Qiyana"]));
-        assert_eq!(found[0].craft, ["Deathblade"]);
+        assert!(found[0].craft.is_empty());
+        assert!(matches!(found[0].reasons[0].why, Why::Guide { .. }));
+        assert_eq!(store.comps[found[0].comp].name, "Qiyana Evelynn Reroll");
     }
 
     fn reason(found: &[Suggestion], comp: usize) -> Option<&Reason> {
@@ -922,6 +972,26 @@ mod tests {
         assert_eq!(now.items, [("Chain Vest".to_owned(), 1)].into());
         assert_eq!(now.units, ["Mel".to_owned()].into());
         assert_eq!(now.encounter.as_deref(), Some("new"));
+    }
+
+    #[test]
+    fn items_made_right_on_a_champion_are_noticed() {
+        let store = Store::for_tests();
+        let scan = |items: &[(&str, u8)]| opener(items, &[]).items;
+        // Two swords are gone: a Deathblade.
+        let mut held = opener(&[("B.F. Sword", 2), ("Chain Vest", 1)], &[]);
+        held.update_items(&store, scan(&[("Chain Vest", 1)]));
+        assert_eq!(held.items, scan(&[("Chain Vest", 1), ("Deathblade", 1)]));
+        // It stays known, and is not counted again from the bench.
+        held.update_items(&store, scan(&[("Chain Vest", 2)]));
+        assert_eq!(held.items, scan(&[("Chain Vest", 2), ("Deathblade", 1)]));
+        let mut held = opener(&[("B.F. Sword", 2)], &[]);
+        held.update_items(&store, scan(&[("Deathblade", 1)]));
+        assert_eq!(held.items, scan(&[("Deathblade", 1)]));
+        // Four gone could be several pairs.
+        let mut held = opener(&[("B.F. Sword", 2), ("Chain Vest", 2)], &[]);
+        held.update_items(&store, scan(&[("Giant's Belt", 1)]));
+        assert_eq!(held.items, scan(&[("Giant's Belt", 1)]));
     }
 
     #[test]
