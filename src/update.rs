@@ -199,7 +199,9 @@ mod tests {
                     {{"name":"{ARCHIVE}","browser_download_url":"b","digest":{digest}}}]}}"#
             )
         };
-        let release = read_release(raw("\"sha256:AB12\"").as_bytes()).unwrap().unwrap();
+        let release = read_release(raw("\"sha256:AB12\"").as_bytes())
+            .unwrap()
+            .unwrap();
         assert_eq!((&*release.version, &*release.archive), ("0.3.0", "b"));
         assert_eq!(release.sha256, "ab12");
         assert_eq!(read_release(raw("null").as_bytes()).unwrap(), None);
@@ -228,7 +230,10 @@ mod tests {
         fs::write(work.join(PROGRAM), "new").unwrap();
         replace(&exe, &folder, &work).unwrap();
         assert_eq!(fs::read_to_string(&exe).unwrap(), "new");
-        assert_eq!(fs::read_to_string(exe.with_extension("old")).unwrap(), "old");
+        assert_eq!(
+            fs::read_to_string(exe.with_extension("old")).unwrap(),
+            "old"
+        );
         fs::remove_dir_all(folder).unwrap();
     }
 }
