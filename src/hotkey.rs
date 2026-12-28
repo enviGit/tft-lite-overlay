@@ -386,11 +386,7 @@ impl Worker {
             items,
             board_seen,
             round,
-            traits: read_panel(
-                &traits,
-                config.traits,
-                (panel.width, panel.height),
-            ),
+            traits: read_panel(&traits, config.traits, (panel.width, panel.height)),
             champions: find_names(&shop, &self.champions),
         })
     }

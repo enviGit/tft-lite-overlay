@@ -82,29 +82,43 @@ pub fn infer(data: &DataSet, seen: &[SeenTrait], before: &BTreeSet<String>) -> B
     if found.is_empty() {
         found = explain_with_one_mistake(data, seen);
     }
-    certain(&found, |champion| before.contains(&data.champions[champion].name))
-        .into_iter()
-        .map(|champion| data.champions[champion].name.clone())
-        .collect()
+    certain(&found, |champion| {
+        before.contains(&data.champions[champion].name)
+    })
+    .into_iter()
+    .map(|champion| data.champions[champion].name.clone())
+    .collect()
 }
 
 /// One trait that OCR missed or put in the wrong column spoils the whole
-/// panel, so all such mistakes are tried.
+/// panel, so such mistakes are tried. Missed names are common; the column is
+/// rarely wrong, so it is blamed only when nothing is missing.
 fn explain_with_one_mistake(data: &DataSet, seen: &[SeenTrait]) -> Vec<Found> {
-    let mut found = Vec::new();
-    for index in 0..data.traits.len() {
-        let mut other = seen.to_vec();
-        match other.iter_mut().find(|trait_| trait_.index == index) {
-            Some(trait_) => trait_.active = !trait_.active,
-            None => other.push(SeenTrait {
+    let missed = (0..data.traits.len())
+        .filter(|index| seen.iter().all(|other| other.index != *index))
+        .map(|index| {
+            let mut panel = seen.to_vec();
+            panel.push(SeenTrait {
                 index,
                 active: false,
-            }),
-        }
-        found.extend(explain(data, &other));
+            });
+            panel
+        });
+    let found = smallest(missed.flat_map(|panel| explain(data, &panel)).collect());
+    if !found.is_empty() {
+        return found;
     }
-    let smallest = found.iter().map(|(board, _)| board.len()).min();
-    found.retain(|(board, _)| Some(board.len()) == smallest);
+    let misplaced = (0..seen.len()).map(|at| {
+        let mut panel = seen.to_vec();
+        panel[at].active = !panel[at].active;
+        panel
+    });
+    smallest(misplaced.flat_map(|panel| explain(data, &panel)).collect())
+}
+
+fn smallest(mut found: Vec<Found>) -> Vec<Found> {
+    let size = found.iter().map(|(board, _)| board.len()).min();
+    found.retain(|(board, _)| Some(board.len()) == size);
     found
 }
 
@@ -188,7 +202,12 @@ fn explain(data: &DataSet, seen: &[SeenTrait]) -> Vec<Found> {
     let Search { units, found, .. } = search;
     found
         .into_iter()
-        .map(|(board, cost)| (board.iter().map(|unit| units[*unit].champion).collect(), cost))
+        .map(|(board, cost)| {
+            (
+                board.iter().map(|unit| units[*unit].champion).collect(),
+                cost,
+            )
+        })
         .collect()
 }
 
@@ -312,7 +331,10 @@ mod tests {
             ("Bodyguard", false),
             ("Renegade", false),
         ];
-        let found = board_after(&missed, &["Evelynn", "Gragas", "Lillia", "Neeko", "Seraphine"]);
+        let found = board_after(
+            &missed,
+            &["Evelynn", "Gragas", "Lillia", "Neeko", "Seraphine"],
+        );
         assert!(found.len() >= 3, "{found:?}");
         // Yunara with Jax: Ionic Spark was not read.
         let yunara = [("Swiftstriker", true), ("Bodyguard", false), ("EDM", false)];

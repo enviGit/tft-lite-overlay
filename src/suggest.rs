@@ -436,7 +436,10 @@ fn reroll_cost(comp: &Comp) -> Option<u8> {
 /// those whose guide does, then those with a champion that does well with it.
 fn finished_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
     if let Some(unit) = guide_holder(comp, item) {
-        let early = comp.early.iter().any(|unit| unit.items.iter().any(|i| i == item));
+        let early = comp
+            .early
+            .iter()
+            .any(|unit| unit.items.iter().any(|i| i == item));
         let worth = if early {
             EARLY_ITEM
         } else if comp.carry.as_ref() == Some(&unit) {
