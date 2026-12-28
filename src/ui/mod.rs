@@ -157,6 +157,9 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, store: Store, tab: Tab) -> Self {
         let ctx = &cc.egui_ctx;
         theme::apply(ctx);
+        if let Some(window) = crate::capture::overlay() {
+            crate::frame::fill(window);
+        }
         let scan_config = Arc::new(Mutex::new(scan_config(&store.settings, Arc::default())));
         let (sender, events) = channel();
         let hotkeys = hotkey::spawn(
@@ -802,15 +805,8 @@ impl eframe::App for App {
             .fill(theme::background(alpha))
             .corner_radius(CornerRadius::same(8))
             .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.6)))
-            // Windows draws a line of its own over the left and right edge, and
-            // the last row of the window is out of sight. The top row is free;
-            // left empty, it shows up as a black line on Windows 10.
-            .outer_margin(Margin {
-                left: 1,
-                right: 1,
-                top: 0,
-                bottom: 2,
-            })
+            // Windows 11 draws a line of its own over the edge.
+            .outer_margin(Margin::same(1))
             .inner_margin(Margin::same(8));
         let compact = self.compact;
         let mut pin = false;

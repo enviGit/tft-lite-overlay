@@ -65,7 +65,7 @@ impl Drop for SeeThrough {
     }
 }
 
-fn overlay() -> Option<HWND> {
+pub fn overlay() -> Option<HWND> {
     let title = HSTRING::from(WINDOW_TITLE);
     // SAFETY: `title` outlives the call.
     unsafe { FindWindowW(PCWSTR::null(), &title) }.ok()

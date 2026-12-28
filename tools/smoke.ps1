@@ -10,6 +10,8 @@ using System; using System.Runtime.InteropServices;
 public static class Native {
   public struct Rect { public int Left, Top, Right, Bottom; }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")] public static extern int MapWindowPoints(IntPtr from, IntPtr to, ref Rect r, int count);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
@@ -116,6 +118,14 @@ $process = Start-Overlay "settings"
 [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 5, 760
 $rect = New-Object Native+Rect
 [void][Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+# A row or column outside the drawn area would show up as a black line.
+$drawn = New-Object Native+Rect
+[void][Native]::GetClientRect($process.MainWindowHandle, [ref]$drawn)
+[void][Native]::MapWindowPoints($process.MainWindowHandle, [IntPtr]::Zero, [ref]$drawn, 2)
+$edges = "$($rect.Left) $($rect.Top) $($rect.Right) $($rect.Bottom)"
+$inside = "$($drawn.Left) $($drawn.Top) $($drawn.Right) $($drawn.Bottom)"
+if ($edges -ne $inside) { throw "The window is $edges, but only $inside is drawn" }
+"Drawn area covers the window: $edges"
 [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($rect.Left + 245), ($rect.Top + 28)
 Start-Sleep -Milliseconds 300
 [Native]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40
