@@ -8,6 +8,9 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 </p>
 <p>
   <img src="docs/calculator.png" width="49%" alt="Roll calculator">
+  <img src="docs/extras.png" width="49%" alt="Payouts of traits and champions with their odds">
+</p>
+<p align="center">
   <img src="docs/bar.png" width="49%" alt="Small bar with a pinned comp">
 </p>
 
@@ -21,7 +24,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
 - **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
-- **Extras** - how to unlock champions, what trait payouts give and how likely, champion pool and shop odds, hidden tricks
+- **Extras** - how to unlock champions, what payouts like True Damage or Twisted Fate give and how likely, champion pool and shop odds, hidden tricks
 - Ranked and Double Up, switched with one icon; English and Polish
 
 ## Getting started
