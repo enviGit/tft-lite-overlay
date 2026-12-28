@@ -565,6 +565,11 @@ impl eframe::App for App {
             .inner_margin(Margin::same(8));
         let compact = self.compact;
         let mut pin = false;
+        let rarity = self
+            .opener
+            .encounter
+            .as_ref()
+            .and_then(|id| self.store.encounter(id)?.favours?.rarity());
         let before = self.comp;
         let shown = theme::progress(ui.ctx(), self.opened, 0.18);
         egui::CentralPanel::default()
@@ -595,12 +600,13 @@ impl eframe::App for App {
                         match self.tab {
                             // Owns its scroll area, because its list is virtualised.
                             Tab::Augments => {
-                                self.settings_dirty |= augments_tab::show(
+                                augments_tab::show(
                                     ui,
-                                    &mut self.store,
+                                    &self.store,
                                     self.icons.as_ref(),
                                     &mut self.augments,
                                     self.chosen.then_some(self.comp),
+                                    rarity,
                                 );
                             }
                             tab => {

@@ -1,7 +1,7 @@
 //! Loading and validating data, user settings, and fuzzy name lookup.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -9,12 +9,12 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    lang::{is_english, tr},
+    lang::{Text, is_english, tr},
     model::{
-        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Item, Mode, RatingSource, Tier,
+        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier,
         UserSettings, grade,
     },
-    sources::{FORMAT, SyncResult, Synced, now},
+    sources::{FORMAT, Scores, SyncResult, Synced, now},
 };
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
@@ -30,8 +30,6 @@ const MIN_SCORE: f64 = 0.80;
 pub struct Rating {
     pub tier: Tier,
     pub score: f32,
-    /// Set by the user rather than taken from a site.
-    pub own: bool,
 }
 
 impl Rating {
@@ -260,6 +258,10 @@ impl Store {
             "MetaTFT (patch)",
             result.patch.map(|patch| synced.patch = patch),
         );
+        keep(
+            tr("MetaTFT (porady)", "MetaTFT (guides)"),
+            result.pro.map(|pro| synced.pro = pro),
+        );
         let path = self
             .synced_path
             .as_ref()
@@ -293,49 +295,18 @@ impl Store {
         }
     }
 
-    /// Scores of the two sites: TFTAcademy, MetaTFT.
-    pub fn site_scores(&self, index: usize) -> [Option<f32>; 2] {
-        let Some(augment) = self.data.augments.get(index) else {
-            return [None; 2];
-        };
-        [&self.synced.academy, &self.synced.metatft].map(|scores| scores.get(&augment.id).copied())
-    }
-
-    /// Rating from the selected source. The user's own one wins, unless
-    /// a single site is selected.
+    /// Weighted average of both tier lists, or the only one that has it.
     pub fn rating(&self, index: usize) -> Option<Rating> {
-        let augment = self.data.augments.get(index)?;
-        let own = || {
-            let tier = self
-                .settings
-                .ratings
-                .get(&augment.id)?
-                .get(self.settings.mode)?;
-            Some(Rating {
-                tier,
-                score: tier.score(),
-                own: true,
-            })
+        let id = &self.data.augments.get(index)?.id;
+        let score = |scores: &Scores| scores.get(id).copied();
+        let score = match (score(&self.synced.academy), score(&self.synced.metatft)) {
+            (Some(pro), Some(other)) => pro * PRO_SHARE + other * (1.0 - PRO_SHARE),
+            (pro, other) => pro.or(other)?,
         };
-        let [academy, metatft] = self.site_scores(index);
-        let site = |score: Option<f32>| {
-            score.map(|score| Rating {
-                tier: Tier::from_score(score),
-                score,
-                own: false,
-            })
-        };
-        match self.settings.rating_source {
-            RatingSource::Own => own(),
-            RatingSource::TftAcademy => site(academy),
-            RatingSource::MetaTft => site(metatft),
-            RatingSource::Average => own().or_else(|| {
-                site(match (academy, metatft) {
-                    (Some(a), Some(b)) => Some(a * PRO_SHARE + b * (1.0 - PRO_SHARE)),
-                    (a, b) => a.or(b),
-                })
-            }),
-        }
+        Some(Rating {
+            tier: Tier::from_score(score),
+            score,
+        })
     }
 
     /// How strongly the guide of a comp recommends an augment, in tiers.
@@ -344,13 +315,17 @@ impl Store {
         else {
             return 0.0;
         };
-        if comp.augments.contains(&augment.id) {
+        let guide = if comp.augments.contains(&augment.id) {
             1.0
         } else if comp.good_augments.contains(&augment.id) {
             0.6
         } else {
             0.0
-        }
+        };
+        let pro = comp.pro_augments.get(&augment.id).copied().unwrap_or(0.0);
+        // Two guides that agree say more than one.
+        let agreed = if guide > 0.0 && pro > 0.0 { 0.2 } else { 0.0 };
+        guide.max(pro) + agreed
     }
 
     /// The strongest of the offered augments: the overall rating, raised for
@@ -387,17 +362,6 @@ impl Store {
         ago(now().saturating_sub(self.synced.fetched) / 60)
     }
 
-    pub fn set_own_rating(&mut self, index: usize, tier: Option<Tier>) {
-        let Some(augment) = self.data.augments.get(index) else {
-            return;
-        };
-        let entry = self.settings.ratings.entry(augment.id.clone()).or_default();
-        entry.set(self.settings.mode, tier);
-        if entry.is_empty() {
-            self.settings.ratings.remove(&augment.id);
-        }
-    }
-
     /// Folder with the user's settings, also used for downloaded files.
     pub fn cache_dir(&self) -> Option<&Path> {
         self.synced_path.as_ref()?.parent()
@@ -414,6 +378,10 @@ impl Store {
     /// Data Dragon id of a champion or item, which is also its icon key.
     pub fn id_of(&self, name: &str) -> Option<&str> {
         self.names.ids.get(name).map(String::as_str)
+    }
+
+    pub fn encounter(&self, id: &str) -> Option<&Encounter> {
+        self.data.encounters.iter().find(|e| e.id == id)
     }
 
     pub fn item(&self, name: &str) -> Option<&Item> {
@@ -465,7 +433,44 @@ impl Store {
 }
 
 fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
-    synced.comps.iter().chain(&data.comps).cloned().collect()
+    let mut comps: Vec<Comp> = synced.comps.iter().chain(&data.comps).cloned().collect();
+    for comp in &mut comps {
+        add_pro_guide(comp, synced);
+    }
+    comps
+}
+
+/// Adds the tips and augments of the second guide, if it covers the comp.
+fn add_pro_guide(comp: &mut Comp, synced: &Synced) {
+    const ALIKE: f32 = 0.5;
+    let Some(carry) = &comp.carry else {
+        return;
+    };
+    let units: BTreeSet<String> = comp.board.iter().map(|unit| unit.name.clone()).collect();
+    let Some((_, guide)) = synced
+        .pro
+        .iter()
+        .map(|guide| (guide.likeness(carry, &units), guide))
+        .filter(|(likeness, _)| *likeness >= ALIKE)
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+    else {
+        return;
+    };
+    comp.notes
+        .extend(guide.notes.iter().cloned().map(Text::english));
+    comp.pro_augments = guide
+        .augments
+        .iter()
+        .filter_map(|(id, tier)| {
+            let weight = match tier {
+                Tier::S => 1.0,
+                Tier::A => 0.6,
+                Tier::B => 0.3,
+                _ => return None,
+            };
+            Some((id.clone(), weight))
+        })
+        .collect();
 }
 
 /// Pairs each comp with the statistics of the most similar final board.
@@ -713,6 +718,7 @@ pub fn embedded() -> DataSet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sources::{ProBoard, ProComp};
 
     fn data() -> DataSet {
         embedded()
@@ -813,6 +819,7 @@ mod tests {
             double_up: Ok(Vec::new()),
             item_fits: Ok(Default::default()),
             patch: Ok("19.3".into()),
+            pro: Ok(Vec::new()),
             game_data: Ok(text),
         };
         assert!(store.apply_sync(sync("{}".into())).is_err());
@@ -858,12 +865,12 @@ mod tests {
     }
 
     #[test]
-    fn sources_average_and_own_ratings_survive_a_restart() {
+    fn ratings_and_statistics_survive_a_restart() {
         let dir = std::env::temp_dir().join(format!("tft-lite-test-{}", std::process::id()));
         let path = dir.join("user.json");
         let mut store = Store::load_from(None, Some(path.clone()));
         let id = store.data.augments[0].id.clone();
-        let tier = |store: &Store| store.rating(0).map(|r| (r.tier, r.own));
+        let tier = |store: &Store| store.rating(0).map(|r| r.tier);
         assert_eq!(tier(&store), None);
 
         let stat = CompStat {
@@ -876,6 +883,14 @@ mod tests {
             average: 4.0,
         };
         let scores = |score: f32| Ok([(id.clone(), score)].into());
+        let guide = ProComp {
+            boards: vec![ProBoard {
+                units: stat.units.iter().cloned().collect(),
+                carries: store.data.comps[0].carry.iter().cloned().collect(),
+            }],
+            notes: vec!["Roll at 6".into()],
+            augments: [(id.clone(), Tier::A)].into(),
+        };
         store
             .apply_sync(SyncResult {
                 academy: scores(5.0),
@@ -885,15 +900,16 @@ mod tests {
                 double_up: Ok(vec![stat]),
                 item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
                 patch: Ok("19.2b".into()),
+                pro: Ok(vec![guide]),
                 game_data: Ok(EMBEDDED.into()),
             })
             .map(|newer| assert!(!newer, "the same data is not an update"))
             .unwrap();
-        assert_eq!(tier(&store), Some((Tier::A, false)));
+        assert_eq!(tier(&store), Some(Tier::A));
         assert_eq!(store.rating(0).unwrap().grade(), "A+");
         assert_eq!(store.comps.len(), store.data.comps.len() + 1);
-        store.settings.rating_source = RatingSource::MetaTft;
-        assert_eq!(tier(&store), Some((Tier::B, false)));
+        assert_eq!(store.comps[0].notes.last().unwrap().get(), "Roll at 6");
+        assert!(store.augment_fit(0, 0) > 0.5);
 
         // A failed refresh keeps the old copy and is reported.
         let failed = store.apply_sync(SyncResult {
@@ -904,27 +920,23 @@ mod tests {
             double_up: Err("offline".into()),
             item_fits: Err("offline".into()),
             patch: Err("offline".into()),
+            pro: Err("offline".into()),
             game_data: Err("offline".into()),
         });
         assert!(failed.is_err());
         assert_eq!(store.synced.patch, "19.2b");
-        assert_eq!(tier(&store), Some((Tier::B, false)));
+        assert_eq!(tier(&store), Some(Tier::A));
 
-        store.settings.rating_source = RatingSource::Average;
-        store.set_own_rating(0, Some(Tier::D));
         store.save_settings().unwrap();
         store.save_settings().unwrap();
 
         let mut store = Store::load_from(None, Some(path.clone()));
         assert!(!store.synced.is_stale(19));
-        assert_eq!(tier(&store), Some((Tier::D, true)));
+        assert_eq!(tier(&store), Some(Tier::A));
         store.settings.mode = Mode::DoubleUp;
-        assert_eq!(tier(&store), Some((Tier::A, false)));
         assert_eq!(store.comp_stat(0).map(|stat| stat.games), Some(100));
         store.settings.mode = Mode::default();
         assert!(store.comp_stat(0).is_none());
-        store.set_own_rating(0, None);
-        assert!(store.settings.ratings.is_empty());
 
         fs::write(&path, "{broken").unwrap();
         let store = Store::load_from(None, Some(path.clone()));

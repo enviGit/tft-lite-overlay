@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     lang::tr,
-    model::{Comp, ItemKind, Round},
+    model::{Comp, Encounter, Favour, ItemKind, Round},
     store::Store,
 };
 
@@ -17,6 +17,8 @@ const GUIDE_ITEM: f32 = 3.5;
 const EMBLEM: f32 = 2.5;
 /// The first duplicator that works on a champion the comp takes to 3 stars.
 const DUPLICATOR: f32 = 2.5;
+/// The opening encounter, for a comp it suits as well as possible.
+const ENCOUNTER: f32 = 2.0;
 
 #[derive(Debug, Clone, Default)]
 pub struct Opener {
@@ -29,6 +31,8 @@ pub struct Opener {
     /// Champions on sale at the last scan.
     pub shop: BTreeSet<String>,
     pub traits: BTreeSet<String>,
+    /// Id of the encounter of this game, picked by hand.
+    pub encounter: Option<String>,
 }
 
 impl Opener {
@@ -38,6 +42,7 @@ impl Opener {
             && self.board.is_empty()
             && self.shop.is_empty()
             && self.traits.is_empty()
+            && self.encounter.is_none()
     }
 
     pub fn has(&self, unit: &str) -> bool {
@@ -88,6 +93,12 @@ pub enum Why {
     Reroll { unit: String },
     /// A full duplicator for the expensive champion the comp is built around.
     Copy { unit: String },
+    /// The opening encounter suits the comp; `None` when the guide says so.
+    /// With the number of recommended augments of the offered tier.
+    Encounter {
+        favour: Option<Favour>,
+        augments: usize,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -210,7 +221,11 @@ pub fn plan_b(store: &Store, opener: &Opener, current: usize) -> Vec<Alternative
                 (score, shared, items)
             } else {
                 let fit = evaluate(store, opener, index, comp);
-                let special = fit.reasons.into_iter().map(|reason| reason.item);
+                let special = fit
+                    .reasons
+                    .into_iter()
+                    .filter(|reason| !matches!(reason.why, Why::Encounter { .. }))
+                    .map(|reason| reason.item);
                 let items: Vec<String> = fit.craft.into_iter().chain(special).collect();
                 // A closer comp also needs fewer new champions.
                 let near = shared.len() as f32 * 0.2;
@@ -287,8 +302,89 @@ fn reasons(store: &Store, comp: &Comp, opener: &Opener) -> Vec<Reason> {
             })
         })
         .collect();
+    let encounter = opener.encounter.as_ref();
+    if let Some(encounter) = encounter.and_then(|id| store.encounter(id))
+        && let Some((why, fit)) = encounter_fit(store, comp, encounter)
+    {
+        reasons.push(Reason {
+            item: encounter.name.clone(),
+            why,
+            worth: ENCOUNTER * fit,
+        });
+    }
     reasons.sort_by(|a, b| b.worth.total_cmp(&a.worth));
     reasons
+}
+
+/// How well an encounter suits a comp, 0.0 - 1.0. There are no statistics for
+/// this, so it follows from what the encounter gives and what the comp needs.
+fn encounter_fit(store: &Store, comp: &Comp, encounter: &Encounter) -> Option<(Why, f32)> {
+    let named = |note: &crate::lang::Text| note.get().contains(&encounter.name);
+    if comp.notes.iter().any(named) {
+        let why = Why::Encounter {
+            favour: None,
+            augments: 0,
+        };
+        return Some((why, 1.0));
+    }
+    let favour = encounter.favours?;
+    let mut augments = 0;
+    let reroll = |cost: Option<u8>| match reroll_cost(comp) {
+        Some(found) if cost.is_none_or(|cost| cost == found) => 1.0,
+        _ => 0.0,
+    };
+    let fit = match favour {
+        Favour::GoldAugments | Favour::PrismaticAugments => {
+            augments = comp
+                .augments
+                .iter()
+                .filter_map(|id| store.data.augments.iter().find(|a| a.id == *id))
+                .filter(|augment| augment.rarity.as_deref() == favour.rarity())
+                .count();
+            // Of 8 recommended ones most guides name 4-5 gold, 2 prismatic.
+            let usual = if favour == Favour::GoldAugments { 4 } else { 2 };
+            augments.saturating_sub(usual) as f32 / 2.0
+        }
+        Favour::Reroll1 => reroll(Some(1)),
+        Favour::Reroll2 => reroll(Some(2)),
+        Favour::Reroll3 => reroll(Some(3)),
+        Favour::Reroll => reroll(None),
+        Favour::Levels => match (comp.style.as_str(), comp.tempo.as_deref()) {
+            ("Fast 9", _) => 1.0,
+            (_, Some("fast")) => 0.7,
+            _ => 0.0,
+        },
+        Favour::Emblems => {
+            let builds = comp.alt_builds.iter().chain(&comp.early);
+            let mut items = comp
+                .board
+                .iter()
+                .flat_map(|unit| &unit.items)
+                .chain(builds.flat_map(|unit| &unit.items));
+            f32::from(u8::from(items.any(|item| item.ends_with(" Emblem"))))
+        }
+        Favour::Items => {
+            let holders = comp.board.iter().filter(|unit| unit.items.len() >= 3);
+            holders.count().saturating_sub(2) as f32 / 2.0
+        }
+    };
+    (fit > 0.0).then(|| {
+        let why = Why::Encounter {
+            favour: Some(favour),
+            augments,
+        };
+        (why, fit.min(1.0))
+    })
+}
+
+/// Cost of the champions a comp rerolls for.
+fn reroll_cost(comp: &Comp) -> Option<u8> {
+    let cost = if comp.style.contains("Reroll") {
+        comp.style.chars().next()
+    } else {
+        comp.tempo.as_ref()?.strip_prefix("reroll")?.chars().next()
+    };
+    cost?.to_digit(10).map(|cost| cost as u8)
 }
 
 /// Who in the comp wants an artifact or radiant item: the guide decides, then
@@ -733,6 +829,49 @@ mod tests {
         assert!(!wanted.is_empty());
         let held = opener(&[(&wanted[0], 1)], &[]);
         assert_eq!(next_components(&store, comp, &held), wanted[1..]);
+    }
+
+    #[test]
+    fn an_encounter_points_to_the_comps_it_suits() {
+        let mut store = Store::for_tests();
+        let gold: Vec<String> = store
+            .data
+            .augments
+            .iter()
+            .filter(|augment| augment.rarity.as_deref() == Some("Gold"))
+            .take(6)
+            .map(|augment| augment.id.clone())
+            .collect();
+        store.comps.truncate(3);
+        for (comp, style) in store
+            .comps
+            .iter_mut()
+            .zip(["2-Cost Reroll", "Fast 9", "4-Cost Fast 8"])
+        {
+            comp.style = style.into();
+            comp.tempo = (!style.contains("Reroll")).then(|| "fast".into());
+            comp.notes.clear();
+        }
+        store.comps[1].augments = gold;
+        let fits = |store: &Store, id: &str| -> Vec<usize> {
+            let opener = Opener {
+                encounter: Some(id.into()),
+                ..Opener::default()
+            };
+            suggest(store, &opener).iter().map(|s| s.comp).collect()
+        };
+        assert_eq!(fits(&store, "DA_19_2CostStart"), [0]);
+        assert!(fits(&store, "DA_19_3CostStart").is_empty());
+        assert_eq!(fits(&store, "DA_19_RerollSubscription"), [0]);
+        assert_eq!(fits(&store, "DA_19_GoldenGala"), [1]);
+        assert_eq!(fits(&store, "DA_19_CheaperLevels").len(), 2);
+        assert!(fits(&store, "DA_19_ScoutingParty").is_empty());
+        // The guide has the last word.
+        store.comps[2]
+            .notes
+            .push(crate::lang::Text::english("Good on Scouting Party.".into()));
+        assert_eq!(fits(&store, "DA_19_ScoutingParty"), [2]);
+        assert!(store.data.encounters.len() > 20);
     }
 
     #[test]

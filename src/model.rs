@@ -18,17 +18,6 @@ pub enum Tier {
     D,
 }
 
-/// Where augment ratings come from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RatingSource {
-    #[default]
-    Average,
-    TftAcademy,
-    MetaTft,
-    Own,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CompOrigin {
@@ -147,6 +136,43 @@ pub struct DataSet {
     pub items: Vec<Item>,
     pub comps: Vec<Comp>,
     pub tempo: Vec<TempoPlan>,
+    #[serde(default)]
+    pub encounters: Vec<Encounter>,
+}
+
+/// What a game opens with, the same for all players.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Encounter {
+    pub id: String,
+    pub name: String,
+    pub about: String,
+    /// None for those that change little for the choice of a comp.
+    pub favours: Option<Favour>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Favour {
+    GoldAugments,
+    PrismaticAugments,
+    Reroll1,
+    Reroll2,
+    Reroll3,
+    Reroll,
+    Levels,
+    Emblems,
+    Items,
+}
+
+impl Favour {
+    /// The only tier of augments offered in such a game.
+    pub fn rarity(self) -> Option<&'static str> {
+        match self {
+            Self::GoldAugments => Some("Gold"),
+            Self::PrismaticAugments => Some("Prismatic"),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -159,6 +185,8 @@ pub struct Augment {
     pub aliases: Vec<String>,
     /// Address of the icon, for augments that Data Dragon has none for.
     pub icon: Option<String>,
+    /// Silver, Gold or Prismatic.
+    pub rarity: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -283,6 +311,9 @@ pub struct Comp {
     /// Ids of others that also go well with the comp.
     #[serde(default)]
     pub good_augments: Vec<String>,
+    /// Id to weight, from the tier list of a second guide to the same comp.
+    #[serde(default)]
+    pub pro_augments: BTreeMap<String, f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -380,14 +411,6 @@ impl Roi {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct UserRating {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ranked: Option<Tier>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub double_up: Option<Tier>,
-}
-
 /// Keys that can be global hotkeys on their own. F12 belongs to debuggers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Key {
@@ -481,7 +504,6 @@ impl Keys {
 pub struct UserSettings {
     pub lang: Lang,
     pub mode: Mode,
-    pub rating_source: RatingSource,
     /// Background opacity, 0.3 - 1.0.
     pub opacity: f32,
     pub roi_augments: Roi,
@@ -493,8 +515,6 @@ pub struct UserSettings {
     pub roi_items: Roi,
     /// Short animations when something opens or changes.
     pub effects: bool,
-    /// The user's own augment ratings, keyed by augment id.
-    pub ratings: BTreeMap<String, UserRating>,
 }
 
 impl Default for UserSettings {
@@ -502,7 +522,6 @@ impl Default for UserSettings {
         Self {
             lang: Lang::default(),
             mode: Mode::default(),
-            rating_source: RatingSource::default(),
             opacity: 0.9,
             roi_augments: Roi::new(0.18, 0.25, 0.64, 0.50),
             roi_traits: Roi::new(0.0, 0.18, 0.16, 0.62),
@@ -512,28 +531,7 @@ impl Default for UserSettings {
             // Narrow on purpose: item tooltips open right next to the bench.
             roi_items: Roi::new(0.0, 0.15, 0.05, 0.65),
             effects: true,
-            ratings: BTreeMap::new(),
         }
-    }
-}
-
-impl UserRating {
-    pub fn get(&self, mode: Mode) -> Option<Tier> {
-        match mode {
-            Mode::Ranked => self.ranked,
-            Mode::DoubleUp => self.double_up,
-        }
-    }
-
-    pub fn set(&mut self, mode: Mode, tier: Option<Tier>) {
-        match mode {
-            Mode::Ranked => self.ranked = tier,
-            Mode::DoubleUp => self.double_up = tier,
-        }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.ranked.is_none() && self.double_up.is_none()
     }
 }
 

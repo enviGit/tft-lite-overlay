@@ -2,12 +2,13 @@
 //! is old, or when the user asks. Nothing is polled during a game.
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     thread,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::Value;
 use windows::{
     Foundation::Uri,
     Storage::Streams::{DataReader, IBuffer},
@@ -37,6 +38,7 @@ const METATFT_ITEMS: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items
 const ITEM_MIN_GAMES: u32 = 50;
 /// Champions kept per item.
 const ITEM_UNITS: usize = 12;
+const METATFT_PRO: &str = "https://api-hc.metatft.com/tft-stat-api/pro-comps";
 const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items_processed";
 /// The data file of this project, so names can change without a new release.
 const GAME_DATA: &str =
@@ -50,6 +52,36 @@ pub type Scores = BTreeMap<String, f32>;
 
 /// Item name to the champions that do best with it, best first.
 pub type ItemFits = BTreeMap<String, Vec<ItemFit>>;
+
+/// Guide of a high-ranked player to one comp, with its variants.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ProComp {
+    pub boards: Vec<ProBoard>,
+    pub notes: Vec<String>,
+    /// Augment id to its tier within this comp.
+    pub augments: BTreeMap<String, Tier>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ProBoard {
+    pub units: BTreeSet<String>,
+    /// Champions that hold two or more items.
+    pub carries: BTreeSet<String>,
+}
+
+impl ProComp {
+    /// 0.0 - 1.0: how alike the most similar variant with this carry is.
+    pub fn likeness(&self, carry: &str, units: &BTreeSet<String>) -> f32 {
+        self.boards
+            .iter()
+            .filter(|board| board.carries.contains(carry))
+            .map(|board| {
+                let shared = board.units.intersection(units).count();
+                shared as f32 / board.units.union(units).count().max(1) as f32
+            })
+            .fold(0.0, f32::max)
+    }
+}
 
 /// Local copy, stored as `sources.json` next to the user settings.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -67,6 +99,7 @@ pub struct Synced {
     pub item_fits: ItemFits,
     /// Patch of the statistics, with the letter of a hotfix: 19.2b.
     pub patch: String,
+    pub pro: Vec<ProComp>,
 }
 
 impl Synced {
@@ -91,6 +124,7 @@ pub struct SyncResult {
     pub double_up: Result<Vec<CompStat>, String>,
     pub item_fits: Result<ItemFits, String>,
     pub patch: Result<String, String>,
+    pub pro: Result<Vec<ProComp>, String>,
     /// Text of the data file, not checked yet.
     pub game_data: Result<String, String>,
 }
@@ -161,6 +195,7 @@ pub fn download(lookup: &Lookup) -> SyncResult {
     };
     SyncResult {
         academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
+        pro: get(METATFT_PRO).and_then(|raw| metatft_pro(&raw, lookup)),
         patch: get(METATFT_PATCH).and_then(|raw| metatft_patch(&raw)),
         game_data: get(GAME_DATA).and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
         metatft: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, lookup)),
@@ -372,6 +407,73 @@ fn metatft_patch(raw: &[u8]) -> Result<String, String> {
     Ok(patch.patch + &patch.b_patch_version.unwrap_or_default())
 }
 
+/// Written by hand in an editor, so parts may be missing or empty in any way.
+fn metatft_pro(raw: &[u8], lookup: &Lookup) -> Result<Vec<ProComp>, String> {
+    fn list(value: &Value) -> impl Iterator<Item = &Value> {
+        value.as_array().into_iter().flatten()
+    }
+    let response: Value = decode(raw)?;
+    let set = format!("TFTSet{}", lookup.set);
+    // Collections of odds and ends are not guides to one comp.
+    let collections: HashSet<&str> = list(&response["content"]["comps"])
+        .filter(|entry| entry["tier"] == "X")
+        .filter_map(|entry| entry["data"]["$ref"].as_str()?.rsplit('/').next())
+        .collect();
+    let mut guides = Vec::new();
+    for guide in list(&response["refs"]) {
+        let content = &guide["content"];
+        let id = guide["content_id"].as_str().unwrap_or_default();
+        if content["setKey"] != set.as_str() || collections.contains(id) {
+            continue;
+        }
+        let mut comp = ProComp::default();
+        let mut notes = BTreeSet::new();
+        for variant in std::iter::once(content).chain(list(&content["variations"])) {
+            let mut board = ProBoard::default();
+            for unit in variant["unit_positions"].as_object().into_iter().flatten() {
+                let unit = unit.1;
+                let Some((name, _)) = unit["apiName"]
+                    .as_str()
+                    .and_then(|id| lookup.champions.get(id))
+                else {
+                    continue;
+                };
+                board.units.insert(name.clone());
+                if list(&unit["items"]).count() >= 2 {
+                    board.carries.insert(name.clone());
+                }
+            }
+            if !board.units.is_empty() {
+                comp.boards.push(board);
+            }
+            for line in variant["notes"].as_str().unwrap_or_default().lines() {
+                let line = line.trim().trim_start_matches('-').trim();
+                if !line.is_empty() && notes.insert(line.to_owned()) {
+                    comp.notes.push(line.to_owned());
+                }
+            }
+            for tier in list(&variant["tiers"]) {
+                let Some(label) = tier["label"].as_str().and_then(Tier::from_label) else {
+                    continue;
+                };
+                for augment in list(&tier["content"]) {
+                    if let Some(id) = augment["apiName"]
+                        .as_str()
+                        .and_then(|id| lookup.augments.get(id))
+                    {
+                        comp.augments.entry(id.clone()).or_insert(label);
+                    }
+                }
+            }
+        }
+        guides.push(comp);
+    }
+    if guides.is_empty() {
+        return Err(tr("brak porad dla tego setu", "no guides for this set").into());
+    }
+    Ok(guides)
+}
+
 fn metatft_items(raw: &[u8], lookup: &Lookup) -> Result<ItemFits, String> {
     #[derive(Deserialize)]
     struct Response {
@@ -577,6 +679,7 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
             alt_builds: with_items(&guide.alt_builds),
             augments: augments(&guide.augments),
             good_augments: augments(&guide.overlay_augments),
+            pro_augments: BTreeMap::new(),
             carousel: guide
                 .carousel
                 .iter()
@@ -651,6 +754,29 @@ mod tests {
         };
         assert_eq!(metatft_patch(raw("\"b\"").as_bytes()).unwrap(), "19.2b");
         assert_eq!(metatft_patch(raw("null").as_bytes()).unwrap(), "19.2");
+    }
+
+    #[test]
+    fn reads_pro_guides_with_missing_parts() {
+        let raw = br##"{"content":{"comps":[
+             {"data":{"$ref":"#/comp/a"},"tier":"S"},{"data":{"$ref":"#/comp/b"},"tier":"X"},{}]},
+            "refs":[
+             {"content_id":"a","content":{"setKey":"TFTSet19","notes":"- Win early;\n\n- Roll at 6",
+              "unit_positions":{"1":{"apiName":"DA_Jax19","items":["x","y"]},"2":{"apiName":"DA_Lulu19"},"3":{}},
+              "variations":[
+               {"type":"tierlist","tiers":[{"label":"S","content":[{"apiName":"DA_SoloPlate"},{"apiName":"DA_Nope"}]},{"label":"?"}]},
+               {"type":"comp","notes":"- Roll at 6","unit_positions":[]}]}},
+             {"content_id":"b","content":{"setKey":"TFTSet19"}},
+             {"content_id":"c","content":{"setKey":"TFTSet18"}}]}"##;
+        let guides = metatft_pro(raw, &Lookup::new(&embedded())).unwrap();
+        assert_eq!(guides.len(), 1);
+        let guide = &guides[0];
+        assert_eq!(guide.notes, ["Win early;", "Roll at 6"]);
+        assert_eq!(guide.augments, [("DA_SoloPlate".to_owned(), Tier::S)].into());
+        let board = ["Jax".to_owned(), "Mel".to_owned()].into();
+        assert!((guide.likeness("Jax", &board) - 1.0 / 3.0).abs() < 0.01);
+        assert_eq!(guide.likeness("Lulu", &board), 0.0);
+        assert!(metatft_pro(b"{}", &Lookup::new(&embedded())).is_err());
     }
 
     #[test]

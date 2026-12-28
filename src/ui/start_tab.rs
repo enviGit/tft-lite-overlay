@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     lang::tr,
-    model::{Item, ItemKind},
+    model::{Favour, Item, ItemKind},
     store::Store,
     suggest::{Opener, Reason, Why, suggest},
 };
@@ -36,8 +36,8 @@ pub fn show(
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(tr(
-                "Kliknij, co wypadło z mobków. Prawy klik odejmuje.",
-                "Click what the first rounds dropped. Right click removes.",
+                "Kliknij, co wypadło. Prawy klik odejmuje.",
+                "Click what dropped. Right click removes.",
             ))
             .small()
             .color(MUTED),
@@ -49,6 +49,7 @@ pub fn show(
             if ui.add_enabled(!opener.is_empty(), clear).clicked() {
                 *opener = Opener::default();
             }
+            encounter_picker(ui, store, opener);
         });
     });
     // Components are always there to click, anything else once it is held.
@@ -185,7 +186,11 @@ pub fn show(
                 egui::pos2(inner.left(), top),
                 vec2(REASON_HEIGHT - 2.0, REASON_HEIGHT - 2.0),
             );
-            view.paint(ui.painter(), &reason.item, icon);
+            if matches!(reason.why, Why::Encounter { .. }) {
+                ui.painter().circle_filled(icon.center(), 5.0, GOLD);
+            } else {
+                view.paint(ui.painter(), &reason.item, icon);
+            }
             ui.painter().with_clip_rect(inner).text(
                 icon.right_center() + vec2(6.0, 0.0),
                 Align2::LEFT_CENTER,
@@ -274,6 +279,66 @@ fn check_mark(painter: &egui::Painter, rect: egui::Rect) {
     painter.line_segment([corner, center + vec2(3.2, -2.4)], stroke);
 }
 
+/// The encounter cannot be read from the screen, so the player picks it.
+fn encounter_picker(ui: &mut egui::Ui, store: &Store, opener: &mut Opener) {
+    let current = opener
+        .encounter
+        .as_ref()
+        .and_then(|id| store.encounter(id));
+    let none = tr("Encounter: brak", "Encounter: none");
+    let picker = egui::ComboBox::from_id_salt("encounter")
+        .width(160.0)
+        .height(420.0)
+        .selected_text(current.map_or(none, |encounter| encounter.name.as_str()))
+        .show_ui(ui, |ui| {
+            ui.selectable_value(&mut opener.encounter, None, none);
+            for encounter in &store.data.encounters {
+                let id = Some(encounter.id.clone());
+                let text = RichText::new(&encounter.name);
+                // Muted: it changes little for the choice of a comp.
+                let text = match encounter.favours {
+                    Some(_) => text,
+                    None => text.color(MUTED),
+                };
+                ui.selectable_value(&mut opener.encounter, id, text)
+                    .on_hover_text(&encounter.about);
+            }
+        });
+    if let Some(encounter) = current {
+        picker.response.on_hover_text(&encounter.about);
+    }
+}
+
+fn explain_encounter(favour: Option<Favour>, augments: usize) -> String {
+    let Some(favour) = favour else {
+        return tr("poradnik poleca ten encounter", "the guide recommends it").into();
+    };
+    let text = match favour {
+        Favour::GoldAugments => tr("złotych augmentów w poradniku", "gold augments in the guide"),
+        Favour::PrismaticAugments => tr(
+            "pryzmatycznych augmentów w poradniku",
+            "prismatic augments in the guide",
+        ),
+        Favour::Reroll1 | Favour::Reroll2 | Favour::Reroll3 | Favour::Reroll => {
+            return tr("ułatwia ten reroll", "helps this reroll").into();
+        }
+        Favour::Levels => {
+            return tr(
+                "łatwiej dojść do drogich postaci",
+                "makes expensive champions easier",
+            )
+            .into();
+        }
+        Favour::Emblems => {
+            return tr("kompozycja używa emblematów", "the comp uses emblems").into();
+        }
+        Favour::Items => {
+            return tr("wielu nosicieli itemów", "many champions with items").into();
+        }
+    };
+    format!("{augments} {text}")
+}
+
 /// Says in one line why a held item fits the comp.
 fn explain(store: &Store, reason: &Reason) -> String {
     let item = store.local(&reason.item);
@@ -294,6 +359,9 @@ fn explain(store: &Store, reason: &Reason) -> String {
             tr("kompozycja gra", "the comp plays"),
             store.local(name)
         ),
+        Why::Encounter { favour, augments } => {
+            format!("{item} - {}", explain_encounter(*favour, *augments))
+        }
         Why::Copy { unit } => format!(
             "{item} - {} {}",
             tr("najlepiej skopiować:", "best used on"),

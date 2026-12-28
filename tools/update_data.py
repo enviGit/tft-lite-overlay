@@ -24,6 +24,28 @@ UNCOUNTED = {"K/DA", "Beach Pop", "Mystical Instrument"}
 VARIES = {"Collab", "Mystical Instrument"}
 # Seraphine's trait changes its name as she upgrades.
 UPGRADES = {"Rising Star": "Indie", "Superstar": "Indie"}
+# What an opening encounter favours. Nobody publishes results per encounter, so
+# this follows from what each one gives. Those left out change little.
+FAVOURS = {
+    "DA_19_GoldenGala": "gold_augments",
+    "DA_19_PrismaticParty": "prismatic_augments",
+    "DA_19_PrismaticTour": "prismatic_augments",
+    "DA_19_2CostStart": "reroll2",
+    "DA_19_3CostStart": "reroll3",
+    "DA_19_UpgradedStart": "reroll1",
+    "DA_19_SuperstarEncounter": "reroll1",
+    "DA_19_RerollSubscription": "reroll",
+    "DA_19_CheaperLevels": "levels",
+    "DA_19_5CostEncounter": "levels",
+    "DA_19_GoldSubscription": "levels",
+    "DA_19_ScuttleParty": "levels",
+    "DA_19_EmblemEnsemble": "emblems",
+    "DA_19_AnvilComponents": "items",
+    "DA_19_Encounter_CompletedAnvil": "items",
+    "DA_19_ItemForge": "items",
+    "DA_19_RadiantItemEncounter": "items",
+    "DA_19_SalvagerEncounter": "items",
+}
 FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "set19.json"
 
 
@@ -116,6 +138,18 @@ def main():
             extra.setdefault(entry["id"], lookup.get(entry["id"]))
     add_other_ids(augments, extra)
     fill_gaps(augments, official)
+    rarity = {a["apiName"]: a.get("rarity") for a in metatft["augments"]}
+    for augment in augments:
+        found = next((rarity[i] for i in [augment["id"], *augment.get("aliases", [])] if rarity.get(i)), None)
+        if found:
+            augment["rarity"] = found
+    encounters = [
+        {"id": e["apiName"], "name": e["name"], "about": re.sub(r"<[^>]*>-?", "", e["desc"]).replace("On Stage ,", "Later").strip()}
+        for e in sorted(metatft["encounters"], key=lambda e: e["name"])
+    ]
+    for encounter in encounters:
+        if encounter["id"] in FAVOURS:
+            encounter["favours"] = FAVOURS[encounter["id"]]
 
     traits = merged(version, "tft-trait")
     trait_names = {t["id"]: t["name"] for t in traits}
@@ -140,12 +174,13 @@ def main():
     for item in items:
         if len(recipes.get(item["id"], [])) == 2:
             item["recipe"] = recipes[item["id"]]
-    fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items}
+    fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items, "encounters": encounters}
     # A site that answers with half of its data must not empty the file.
     for kind, rows in fresh.items():
-        if len(rows) < 0.8 * len(data[kind]):
-            raise SystemExit(f"only {len(rows)} {kind}, there were {len(data[kind])}")
-    if data["data_version"] == version and all(data[k] == rows for k, rows in fresh.items()):
+        before = len(data.get(kind, []))
+        if len(rows) < 0.8 * before:
+            raise SystemExit(f"only {len(rows)} {kind}, there were {before}")
+    if data["data_version"] == version and all(data.get(k) == rows for k, rows in fresh.items()):
         print(f"{version}: nothing new")
         return
     # With the time, so that a second change on one day also counts as newer.

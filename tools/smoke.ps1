@@ -133,6 +133,11 @@ $process = Start-Overlay "start"
 Send-Click 28 100; Send-Click 28 100
 Send-Click 66 100
 Save-Screen "start"
+# Pick an encounter from the list.
+Send-Click 374 59
+Save-Screen "encounter-list"
+Send-Click 374 370
+Save-Screen "encounter"
 # Drag by the very top edge, above the tabs.
 $before = Get-Left $process.MainWindowHandle
 $rect = New-Object Native+Rect

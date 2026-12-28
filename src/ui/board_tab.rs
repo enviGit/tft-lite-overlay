@@ -115,7 +115,7 @@ pub fn show(
         });
     }
 
-    augments(ui, &view, comp);
+    augments(ui, &view, *selected);
     let next = alternatives(ui, &view, opener, *selected);
     comp_notes(ui, comp);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
@@ -282,14 +282,16 @@ fn draw_unit(
     }
 }
 
-/// Augments the guide recommends for this comp, best rated first.
-fn augments(ui: &mut egui::Ui, view: &View, comp: &Comp) {
-    let mut wanted: Vec<(f32, usize)> = comp
-        .augments
-        .iter()
-        .chain(&comp.good_augments)
-        .filter_map(|id| view.store.data.augments.iter().position(|a| a.id == *id))
-        .map(|index| (view.store.rating(index).map_or(0.0, |r| r.score), index))
+/// Augments the guides recommend for this comp, the most wanted first.
+fn augments(ui: &mut egui::Ui, view: &View, selected: usize) {
+    let score = |index: usize| {
+        let rating = view.store.rating(index).map_or(0.0, |r| r.score);
+        // What the guides ask for goes first, the general grade second.
+        view.store.augment_fit(selected, index) * 10.0 + rating
+    };
+    let mut wanted: Vec<(f32, usize)> = (0..view.store.data.augments.len())
+        .filter(|index| view.store.augment_fit(selected, *index) > 0.0)
+        .map(|index| (score(index), index))
         .collect();
     if wanted.is_empty() {
         return;
@@ -301,7 +303,7 @@ fn augments(ui: &mut egui::Ui, view: &View, comp: &Comp) {
     );
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-        for (_, index) in wanted {
+        for (_, index) in wanted.into_iter().take(24) {
             let augment = &view.store.data.augments[index];
             let name = names(augment).0;
             let (rect, response) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());

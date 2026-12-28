@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-28",
+ "updated": "2026-12-28T14:26Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -42,171 +42,205 @@
   {
    "id": "DA_19_HundredPercentChanceOfSlay",
    "name": "100% Chance of Slay",
-   "name_pl": "100% szans na pogrom"
+   "name_pl": "100% szans na pogrom",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ThreeFourTime",
    "name": "3/4 Time",
-   "name_pl": "Metrum 3/4"
+   "name_pl": "Metrum 3/4",
+   "rarity": "Silver"
   },
   {
    "id": "DA_FourFourTime",
    "name": "4/4 Time",
-   "name_pl": "Metrum 4/4"
+   "name_pl": "Metrum 4/4",
+   "rarity": "Silver"
   },
   {
    "id": "DA_AdvancedLoan",
    "name": "Advanced Loan",
-   "name_pl": "Zaawansowana Pożyczka"
+   "name_pl": "Zaawansowana Pożyczka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_AdvancedLoanPlus",
    "name": "Advanced Loan+",
-   "name_pl": "Zaawansowana Pożyczka+"
+   "name_pl": "Zaawansowana Pożyczka+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_AimHigh",
    "name": "Aim High",
-   "name_pl": "Mierz Wysoko"
+   "name_pl": "Mierz Wysoko",
+   "rarity": "Gold"
   },
   {
    "id": "DA_AllThatShimmers",
    "name": "All That Shimmers",
-   "name_pl": "Wszystko, Co Się Błyszczy"
+   "name_pl": "Wszystko, Co Się Błyszczy",
+   "rarity": "Gold"
   },
   {
    "id": "DA_AllThatShimmers+",
    "name": "All That Shimmers+",
-   "name_pl": "Wszystko, Co Się Błyszczy+"
+   "name_pl": "Wszystko, Co Się Błyszczy+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ArcaneViktory",
    "name": "Arcane Viktor-y",
-   "name_pl": "Zwycięstwo Viktora z Arcane"
+   "name_pl": "Zwycięstwo Viktora z Arcane",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_ArcanistCirclet",
    "name": "Arcanist Circlet",
-   "name_pl": "Diadem Adepta Arkanów"
+   "name_pl": "Diadem Adepta Arkanów",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_ArcanistCrown",
    "name": "Arcanist Crown",
-   "name_pl": "Korona Adepta Arkanów"
+   "name_pl": "Korona Adepta Arkanów",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ArmedAndGenerous",
    "name": "Armed and Generous",
-   "name_pl": "Uzbrojeni i Hojni"
+   "name_pl": "Uzbrojeni i Hojni",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ArmorStand",
    "name": "Armor Stand",
-   "name_pl": "Stojak na Pancerz"
+   "name_pl": "Stojak na Pancerz",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Ascension",
    "name": "Ascension",
-   "name_pl": "Wyniesienie"
+   "name_pl": "Wyniesienie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_AugmentedPower",
    "name": "Augmented Power",
-   "name_pl": "Ulepszona Moc"
+   "name_pl": "Ulepszona Moc",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Olaf19_HeroAugment",
    "name": "Axe Crescendo",
-   "name_pl": "Toporne Crescendo"
+   "name_pl": "Toporne Crescendo",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BacklineBlueprint",
    "name": "Backline Blueprint",
-   "name_pl": "Schemat Tylnej Formacji"
+   "name_pl": "Schemat Tylnej Formacji",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BackupBows",
    "name": "Backup Bows",
-   "name_pl": "Łuki Zapasowe"
+   "name_pl": "Łuki Zapasowe",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BandOfThieves",
    "name": "Band of Thieves",
-   "name_pl": "Banda Złodziejaszków"
+   "name_pl": "Banda Złodziejaszków",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BandOfThievesII",
    "name": "Band of Thieves II",
-   "name_pl": "Banda Złodziejaszków II"
+   "name_pl": "Banda Złodziejaszków II",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BandOfThievesIIPlus",
    "name": "Band of Thieves II+",
-   "name_pl": "Banda Złodziejaszków II+"
+   "name_pl": "Banda Złodziejaszków II+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BandOfThievesIIPlusPlus",
    "name": "Band of Thieves II++",
-   "name_pl": "Banda Złodziejaszków II++"
+   "name_pl": "Banda Złodziejaszków II++",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BaronsLair",
    "name": "Baron's Lair",
-   "name_pl": "Leże Barona"
+   "name_pl": "Leże Barona",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BattleOfTheBands",
    "name": "Battle of the Bands",
-   "name_pl": "Bitwa Zespołów"
+   "name_pl": "Bitwa Zespołów",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_OceanSongCirclet",
    "name": "Beach Pop Circlet",
-   "name_pl": "Diadem Plażowego Popu"
+   "name_pl": "Diadem Plażowego Popu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_OceanSongCrown",
    "name": "Beach Pop Crown",
-   "name_pl": "Korona Plażowego Popu"
+   "name_pl": "Korona Plażowego Popu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BeltOverflow",
    "name": "Belt Overflow",
-   "name_pl": "Pasowy Przesyt"
+   "name_pl": "Pasowy Przesyt",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BeltSmith1",
    "name": "Beltsmith",
-   "name_pl": "Pasmistrz"
+   "name_pl": "Pasmistrz",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BeltSmith2",
    "name": "Beltsmith II",
-   "name_pl": "Pasmistrz II"
+   "name_pl": "Pasmistrz II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BigGrabBag",
    "name": "Big Grab Bag",
-   "name_pl": "Duża Torba z Różnościami"
+   "name_pl": "Duża Torba z Różnościami",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Augment19_Heartsteel_BigSolo",
    "name": "Big Solo",
-   "name_pl": "Wielkie Solo"
+   "name_pl": "Wielkie Solo",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BirthdayPresent",
    "name": "Birthday Present",
-   "name_pl": "Prezent Urodzinowy"
+   "name_pl": "Prezent Urodzinowy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BirthdayReunion",
    "name": "Birthday Reunion",
-   "name_pl": "Zjazd Urodzinowy"
+   "name_pl": "Zjazd Urodzinowy",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Elise19_HeroAugment",
-   "name": "Bite Marks"
+   "name": "Bite Marks",
+   "rarity": "Silver"
   },
   {
    "id": "DA_VIPAccess",
@@ -214,7 +248,8 @@
    "name_pl": "Pudełko-zagadka",
    "aliases": [
     "DA_BlindBox"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_VIPAccessPlus",
@@ -222,7 +257,8 @@
    "name_pl": "Pudełko-zagadka",
    "aliases": [
     "DA_BlindBoxPlus"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_VIPAccessPlusPlus",
@@ -230,7 +266,8 @@
    "name_pl": "Pudełko-Zagadka",
    "aliases": [
     "DA_BlindBoxPlusPlus"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_VIPAccessII",
@@ -238,7 +275,8 @@
    "name_pl": "Pudełko-Zagadka II",
    "aliases": [
     "DA_BlindBoxII"
-   ]
+   ],
+   "rarity": "Gold"
   },
   {
    "id": "DA_VIPAccessIIPlus",
@@ -246,74 +284,88 @@
    "name_pl": "Pudełko-Zagadka II",
    "aliases": [
     "DA_BlindBoxIIPlus"
-   ]
+   ],
+   "rarity": "Gold"
   },
   {
    "id": "DA_BodyguardTraining",
    "name": "Bodyguard Training",
-   "name_pl": "Trening Ochroniarza"
+   "name_pl": "Trening Ochroniarza",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BonusGift",
    "name": "Bonus Gifts",
-   "name_pl": "Dodatkowe prezenty"
+   "name_pl": "Dodatkowe prezenty",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BonusGiftPlus",
    "name": "Bonus Gifts+",
-   "name_pl": "Dodatkowe Prezenty+"
+   "name_pl": "Dodatkowe Prezenty+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BoosterBox",
    "name": "Booster Box",
-   "name_pl": "Skrzynia z Boosterem"
+   "name_pl": "Skrzynia z Boosterem",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BoosterPack",
    "name": "Booster Pack",
-   "name_pl": "Boostery"
+   "name_pl": "Boostery",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BoosterPackPlus",
    "name": "Booster Pack+",
-   "name_pl": "Boostery+"
+   "name_pl": "Boostery+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BoosterPackPlusPlus",
    "name": "Booster Pack++",
-   "name_pl": "Boostery++"
+   "name_pl": "Boostery++",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BoxingLessons",
    "name": "Boxing Lessons",
-   "name_pl": "Podstawy Boksu"
+   "name_pl": "Podstawy Boksu",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BranchingOut",
    "name": "Branching Out",
-   "name_pl": "Rozgałęzienie"
+   "name_pl": "Rozgałęzienie",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BranchingOutPlus",
    "name": "Branching Out+",
-   "name_pl": "Rozgałęzienie+"
+   "name_pl": "Rozgałęzienie+",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BronzeForLifeI",
    "name": "Bronze For Life",
    "name_pl": "Wieczny Brąz I",
-   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/bronzeforlife_ii.png"
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/bronzeforlife_ii.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_BronzeForLifeII",
    "name": "Bronze For Life II",
    "name_pl": "Wieczny Brąz II",
-   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/bronzeforlife_iii.png"
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/bronzeforlife_iii.png",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BuildABud",
    "name": "Build A Bud",
-   "name_pl": "Stwórz Sobie Kumpla"
+   "name_pl": "Stwórz Sobie Kumpla",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_BundleOShroomsSilver",
@@ -327,212 +379,253 @@
    "name_pl": "Paczka Grzybków II",
    "aliases": [
     "DA_BundleOShroomsGold"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_BuriedTreasuresIII",
    "name": "Buried Treasures III",
-   "name_pl": "Zakopane Skarby III"
+   "name_pl": "Zakopane Skarby III",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_CalculatedLoss",
    "name": "Calculated Loss",
-   "name_pl": "Wkalkulowana Strata"
+   "name_pl": "Wkalkulowana Strata",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CallToChaos",
    "name": "Call To Chaos",
-   "name_pl": "Wezwanie Chaosu"
+   "name_pl": "Wezwanie Chaosu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_CalledShot",
    "name": "Called Shot",
-   "name_pl": "Przewidziany Strzał"
+   "name_pl": "Przewidziany Strzał",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CapitalGainsI",
    "name": "Capital Gains",
-   "name_pl": "Zyski Kapitałowe"
+   "name_pl": "Zyski Kapitałowe",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CapitalGainsII",
    "name": "Capital Gains II",
-   "name_pl": "Zyski Kapitałowe II"
+   "name_pl": "Zyski Kapitałowe II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CaretakersAlly",
    "name": "Caretaker's Ally",
-   "name_pl": "Sojusznik Opiekuna"
+   "name_pl": "Sojusznik Opiekuna",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CaretakersFavor",
    "name": "Caretaker's Favor",
-   "name_pl": "Łaska Opiekuna"
+   "name_pl": "Łaska Opiekuna",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CarveAPath",
    "name": "Carve a Path",
-   "name_pl": "Wytnij Sobie Drogę"
+   "name_pl": "Wytnij Sobie Drogę",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CasterApprentice",
    "name": "Caster Apprentice",
-   "name_pl": "Początkujący Czarodziej"
+   "name_pl": "Początkujący Czarodziej",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CelestialBlessingI",
    "name": "Celestial Blessing",
-   "name_pl": "Astralne Błogosławieństwo"
+   "name_pl": "Astralne Błogosławieństwo",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CelestialBlessingII",
    "name": "Celestial Blessing II",
-   "name_pl": "Astralne Błogosławieństwo II"
+   "name_pl": "Astralne Błogosławieństwo II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CelestialBlessingIII",
    "name": "Celestial Blessing III",
-   "name_pl": "Astralne Błogosławieństwo III"
+   "name_pl": "Astralne Błogosławieństwo III",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ChaliceOfPowerAugment",
    "name": "Chalice of Power",
-   "name_pl": "Puchar Potęgi"
+   "name_pl": "Puchar Potęgi",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ChallengersGrace",
    "name": "Challenger's Grace",
    "name_pl": "Wdzięk Pretendenta",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/challengersgrace/t_augmenticon_challengersgrace.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/challengersgrace/t_augmenticon_challengersgrace.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ChampDelivery",
    "name": "Champ Delivery",
-   "name_pl": "Dostawa Bohaterów"
+   "name_pl": "Dostawa Bohaterów",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ChampDeliveryPlus",
    "name": "Champ Delivery+",
-   "name_pl": "Dostawa Bohaterów+"
+   "name_pl": "Dostawa Bohaterów+",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ChampDeliveryPlusPlus",
    "name": "Champ Delivery++",
-   "name_pl": "Dostawa Bohaterów++"
+   "name_pl": "Dostawa Bohaterów++",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ChampionAirdrop",
    "name": "Champion Airdrop",
-   "name_pl": "Zrzut Bohaterów"
+   "name_pl": "Zrzut Bohaterów",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CheatCode",
    "name": "Cheat Code",
-   "name_pl": "Kod"
+   "name_pl": "Kod",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CheatCodeGold",
    "name": "Cheat Code II",
-   "name_pl": "Kod II"
+   "name_pl": "Kod II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CheatCodePrismatic",
    "name": "Cheat Code III",
-   "name_pl": "Kod III"
+   "name_pl": "Kod III",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_ChoreographerCirclet",
    "name": "Choreographer Circlet",
-   "name_pl": "Diadem Choreografa"
+   "name_pl": "Diadem Choreografa",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_ChoreographerCrown",
    "name": "Choreographer Crown",
-   "name_pl": "Korona Choreografa"
+   "name_pl": "Korona Choreografa",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_VirtuososCirclet",
    "name": "Classical Circlet",
-   "name_pl": "Diadem Klasycznego"
+   "name_pl": "Diadem Klasycznego",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_VirtuososCrown",
    "name": "Classical Crown",
-   "name_pl": "Korona Klasycznego"
+   "name_pl": "Korona Klasycznego",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ClearMind",
    "name": "Clear Mind",
-   "name_pl": "Czysty Umysł"
+   "name_pl": "Czysty Umysł",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ClockworkAccelerator",
    "name": "Clockwork Accelerator",
    "name_pl": "Akcelerator Nakręcanego",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/clockworkaccelerator/t_augmenticon_clockworkaccelerator.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/clockworkaccelerator/t_augmenticon_clockworkaccelerator.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Cloning",
    "name": "Cloning",
-   "name_pl": "Klonowanie"
+   "name_pl": "Klonowanie",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ClutteredMind",
    "name": "Cluttered Mind",
-   "name_pl": "Zagracony Umysł"
+   "name_pl": "Zagracony Umysł",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CognitiveOverload",
    "name": "Cognitive Overload",
-   "name_pl": "Poznawcze Przeciążenie"
+   "name_pl": "Poznawcze Przeciążenie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CognitiveTax",
    "name": "Cognitive Tax",
    "name_pl": "Podatek Poznawczy",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/cognitivetax/t_augmenticon_cognitive-tax_tft_set17.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/cognitivetax/t_augmenticon_cognitive-tax_tft_set17.png",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CognitiveTaxPlus",
    "name": "Cognitive Tax+",
    "name_pl": "Podatek Poznawczy+",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/cognitivetax/t_augmenticon_cognitive-tax_tft_set17.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/cognitivetax/t_augmenticon_cognitive-tax_tft_set17.png",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ComebackStory",
    "name": "Comeback Story",
-   "name_pl": "Historia Powrotu do Chwały"
+   "name_pl": "Historia Powrotu do Chwały",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_CommerceCore",
    "name": "Commerce Core",
-   "name_pl": "Rdzeń Handlu"
+   "name_pl": "Rdzeń Handlu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ComponentBuffet",
    "name": "Component Buffet",
    "name_pl": "Składnikowy Bufet",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/item_shared/content/augment/componentbuffet/t_augmenticon_componentbuffet_silver_big.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/item_shared/content/augment/componentbuffet/t_augmenticon_componentbuffet_silver_big.png",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ComponentQuest",
    "name": "Component Quest",
-   "name_pl": "Zadanie Składników"
+   "name_pl": "Zadanie Składników",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ConstructACompanion",
    "name": "Construct a Companion",
-   "name_pl": "Stwórz Towarzysza"
+   "name_pl": "Stwórz Towarzysza",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CookingPot",
    "name": "Cooking Pot",
-   "name_pl": "Wielkie Gotowanie"
+   "name_pl": "Wielkie Gotowanie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Corrosion",
    "name": "Corrosion",
-   "name_pl": "Korozja"
+   "name_pl": "Korozja",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CountingStars",
@@ -541,7 +634,8 @@
   {
    "id": "DA_CraftedCrafting",
    "name": "Crafted Crafting",
-   "name_pl": "Twórcze Tworzenie"
+   "name_pl": "Twórcze Tworzenie",
+   "rarity": "Silver"
   },
   {
    "id": "DA_CritQuintessence",
@@ -549,153 +643,183 @@
    "name_pl": "Runa+ bazująca na trafieniach krytycznych",
    "aliases": [
     "DA_CritQuintessencePlus"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_CryMeARiver",
    "name": "Cry Me A River",
-   "name_pl": "Rzeka Łez"
+   "name_pl": "Rzeka Łez",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CursedCrown",
    "name": "Cursed Crown",
-   "name_pl": "Przeklęta Korona"
+   "name_pl": "Przeklęta Korona",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_CyberneticImplants_Gold",
    "name": "Cybernetic Implants",
-   "name_pl": "Implanty Cybernetyczne"
+   "name_pl": "Implanty Cybernetyczne",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CyberneticUplink_Gold",
    "name": "Cybernetic Uplink",
-   "name_pl": "Łącze Cybernetyczne"
+   "name_pl": "Łącze Cybernetyczne",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Choreographer19_DanceParty",
    "name": "Dance Party",
-   "name_pl": "Potańcówka"
+   "name_pl": "Potańcówka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Lillia19_HeroAugment",
    "name": "Dancin' n' Prancin'",
-   "name_pl": "Tańce i Swawole"
+   "name_pl": "Tańce i Swawole",
+   "rarity": "Silver"
   },
   {
    "id": "DA_DeadlierBlades",
    "name": "Deadlier Blades",
-   "name_pl": "Groźniejsze Ostrza"
+   "name_pl": "Groźniejsze Ostrza",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_DeadlierCaps",
    "name": "Deadlier Caps",
-   "name_pl": "Kapelusze Zabójcze jak Nigdy"
+   "name_pl": "Kapelusze Zabójcze jak Nigdy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Swiftstriker19_DeathByAThousandCuts",
    "name": "Death by a Thousand Cuts",
-   "name_pl": "Śmierć tysiąca cięć"
+   "name_pl": "Śmierć tysiąca cięć",
+   "rarity": "Gold"
   },
   {
    "id": "DA_DemonVision19_Deathbringer",
    "name": "Deathbringer",
-   "name_pl": "Siewca Śmierci"
+   "name_pl": "Siewca Śmierci",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Jazz19_DigOnThis",
    "name": "Dig on This",
-   "name_pl": "Wczuj się w To"
+   "name_pl": "Wczuj się w To",
+   "rarity": "Gold"
   },
   {
    "id": "DA_DoubleTrouble",
    "name": "Double Trouble",
-   "name_pl": "Podwójne Kłopoty"
+   "name_pl": "Podwójne Kłopoty",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Dummify",
    "name": "Dummify",
-   "name_pl": "Wykuklenie"
+   "name_pl": "Wykuklenie",
+   "rarity": "Silver"
   },
   {
    "id": "DA_DuoQueue",
    "name": "Duo Queue",
-   "name_pl": "Kolejka Duo"
+   "name_pl": "Kolejka Duo",
+   "rarity": "Gold"
   },
   {
    "id": "DA_DuplicatorDeal",
    "name": "Duplicator Deal",
-   "name_pl": "Okazja na Powielacz"
+   "name_pl": "Okazja na Powielacz",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_EarlyLearnings",
    "name": "Early Learnings",
-   "name_pl": "Wczesna Nauka"
+   "name_pl": "Wczesna Nauka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ElectrochargeI",
    "name": "Electrocharge",
-   "name_pl": "Ładunek Elektryczny"
+   "name_pl": "Ładunek Elektryczny",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ElectrochargeII",
    "name": "Electrocharge II",
-   "name_pl": "Ładunek Elektryczny II"
+   "name_pl": "Ładunek Elektryczny II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_EpicRolldown",
    "name": "Epic Rolldown",
-   "name_pl": "Epickie Przelosowanie"
+   "name_pl": "Epickie Przelosowanie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Epoch",
    "name": "Epoch",
-   "name_pl": "Epoka"
+   "name_pl": "Epoka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_EpochPlus",
    "name": "Epoch+",
-   "name_pl": "Epoka+"
+   "name_pl": "Epoka+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ThatsThatEspresso",
-   "name": "Espresso"
+   "name": "Espresso",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ExclusiveCustomization",
    "name": "Exclusive Customization",
-   "name_pl": "Ekskluzywna Personalizacja"
+   "name_pl": "Ekskluzywna Personalizacja",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ExpectedUnexpectedness",
    "name": "Expected Unexpectedness",
-   "name_pl": "Oczekiwane Nieoczekiwanie"
+   "name_pl": "Oczekiwane Nieoczekiwanie",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Expedition",
    "name": "Expedition",
-   "name_pl": "Ekspedycja"
+   "name_pl": "Ekspedycja",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ExplosiveGrowth",
    "name": "Explosive Growth",
    "name_pl": "Super Wzrost",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/explosivegrowth/t_augmenticon_explosive-growth.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/explosivegrowth/t_augmenticon_explosive-growth.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ExplosiveGrowthPlus",
    "name": "Explosive Growth+",
    "name_pl": "Super Wzrost+",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/explosivegrowth/t_augmenticon_explosive-growth.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/explosivegrowth/t_augmenticon_explosive-growth.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ExtraBuckles",
    "name": "Extra Buckles",
-   "name_pl": "Dodatkowe Sprzączki"
+   "name_pl": "Dodatkowe Sprzączki",
+   "rarity": "Silver"
   },
   {
    "id": "DA_18_FOURcing",
    "name": "FOURcing",
-   "name_pl": "CZWÓRsowanie"
+   "name_pl": "CZWÓRsowanie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_FeelingLucky",
@@ -703,67 +827,80 @@
    "name_pl": "Łut Szczęścia+",
    "aliases": [
     "DA_FeelingLuckyPlus"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_FighterApprentice",
    "name": "Fighter Apprentice",
-   "name_pl": "Początkujący Wojownik"
+   "name_pl": "Początkujący Wojownik",
+   "rarity": "Silver"
   },
   {
    "id": "DA_FighterFlight",
    "name": "Fighter Flight",
-   "name_pl": "Walcz albo Wiej"
+   "name_pl": "Walcz albo Wiej",
+   "rarity": "Silver"
   },
   {
    "id": "DA_FighterFlightII",
    "name": "Fighter Flight II",
-   "name_pl": "Walcz albo Wiej II"
+   "name_pl": "Walcz albo Wiej II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_FindYourCenter",
    "name": "Find Your Center",
-   "name_pl": "Odnajdź Równowagę"
+   "name_pl": "Odnajdź Równowagę",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Flexible",
    "name": "Flexible",
-   "name_pl": "Elastyczność"
+   "name_pl": "Elastyczność",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_FlowingTears",
    "name": "Flowing Tears",
-   "name_pl": "Płynące Łzy"
+   "name_pl": "Płynące Łzy",
+   "rarity": "Silver"
   },
   {
    "id": "DA_FocusedFire",
    "name": "Focused Fire",
-   "name_pl": "Skupiony Ogień"
+   "name_pl": "Skupiony Ogień",
+   "rarity": "Silver"
   },
   {
    "id": "DA_IonicSpark19_ForeverBurningBrighter",
    "name": "Forever Burning Brighter",
-   "name_pl": "Wieczna Paląca Jasność"
+   "name_pl": "Wieczna Paląca Jasność",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ForgeAFriend",
    "name": "Forge A Friend",
-   "name_pl": "Wykuj Znajomego"
+   "name_pl": "Wykuj Znajomego",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ForgedInStrength",
    "name": "Forged In Strength",
-   "name_pl": "Wykuto w Sile"
+   "name_pl": "Wykuto w Sile",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_FrontlineFoundation",
    "name": "Frontline Foundation",
-   "name_pl": "Zapora Przedniej Formacji"
+   "name_pl": "Zapora Przedniej Formacji",
+   "rarity": "Gold"
   },
   {
    "id": "DA_FutureFocused",
    "name": "Future Focused",
-   "name_pl": "Skupienie na Przyszłości"
+   "name_pl": "Skupienie na Przyszłości",
+   "rarity": "Silver"
   },
   {
    "id": "DA_GainGoldPlus",
@@ -774,83 +911,99 @@
   {
    "id": "DA_Pentakill19_GatheringStorm",
    "name": "Gathering Storm",
-   "name_pl": "Nadchodząca Burza"
+   "name_pl": "Nadchodząca Burza",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GiantAndMighty",
    "name": "Giant and Mighty",
-   "name_pl": "Wielkość i Potęga"
+   "name_pl": "Wielkość i Potęga",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_GildedSteel",
    "name": "Gilded Steel",
-   "name_pl": "Pozłacana Stal"
+   "name_pl": "Pozłacana Stal",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GlassCannon_Silver",
    "name": "Glass Cannon",
-   "name_pl": "Porcelanowe Działo"
+   "name_pl": "Porcelanowe Działo",
+   "rarity": "Silver"
   },
   {
    "id": "DA_GlassCannon_Gold",
    "name": "Glass Cannon II",
-   "name_pl": "Porcelanowe Działo II"
+   "name_pl": "Porcelanowe Działo II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GoingLong",
    "name": "Going Long",
    "name_pl": "Inwestycja",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/goinglong/t_augmenticon_goinglong.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/goinglong/t_augmenticon_goinglong.png",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_GoldDestiny",
    "name": "Gold Destiny",
-   "name_pl": "Złote Przeznaczenie"
+   "name_pl": "Złote Przeznaczenie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GoldDestinyPlus",
    "name": "Gold Destiny+",
-   "name_pl": "Złote Przeznaczenie+"
+   "name_pl": "Złote Przeznaczenie+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GoldenGamble",
    "name": "Golden Gamble",
-   "name_pl": "Złote Ryzyko"
+   "name_pl": "Złote Ryzyko",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_GoldenGamblePlus",
    "name": "Golden Gamble+",
-   "name_pl": "Złote Ryzyko+"
+   "name_pl": "Złote Ryzyko+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_GoldenGamblePlusPlus",
    "name": "Golden Gamble++",
-   "name_pl": "Złote Ryzyko++"
+   "name_pl": "Złote Ryzyko++",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_GoodFOURtune",
    "name": "Good FOURtune",
-   "name_pl": "Szczęśliwa Czwórka"
+   "name_pl": "Szczęśliwa Czwórka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GoodForSomethingI",
    "name": "Good For Something",
-   "name_pl": "Nada Się"
+   "name_pl": "Nada Się",
+   "rarity": "Silver"
   },
   {
    "id": "DA_GroupHugI",
    "name": "Group Hug",
-   "name_pl": "Grupowy Przytulas"
+   "name_pl": "Grupowy Przytulas",
+   "rarity": "Silver"
   },
   {
    "id": "DA_GroupHugII",
    "name": "Group Hug II",
-   "name_pl": "Grupowy Przytulas II"
+   "name_pl": "Grupowy Przytulas II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_HardBargain",
    "name": "Hard Bargain",
-   "name_pl": "Twarde Negocjacje"
+   "name_pl": "Twarde Negocjacje",
+   "rarity": "Gold"
   },
   {
    "id": "DA_HardCommit",
@@ -861,202 +1014,242 @@
   {
    "id": "DA_Kennen19_HeroAugment",
    "name": "He's Electric",
-   "name_pl": "Jest Elektryzujący"
+   "name_pl": "Jest Elektryzujący",
+   "rarity": "Silver"
   },
   {
    "id": "DA_HealingOrbsI",
    "name": "Healing Orbs",
-   "name_pl": "Leczące Kule"
+   "name_pl": "Leczące Kule",
+   "rarity": "Silver"
   },
   {
    "id": "DA_HealingOrbsII",
    "name": "Healing Orbs II",
-   "name_pl": "Leczące Kule II"
+   "name_pl": "Leczące Kule II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_HeartOfSteel",
    "name": "Heart of Steel",
-   "name_pl": "Serce ze Stali"
+   "name_pl": "Serce ze Stali",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_HeartsteelCirclet",
    "name": "Heartsteel Circlet",
-   "name_pl": "Diadem Heartsteel"
+   "name_pl": "Diadem Heartsteel",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_HeartsteelCrown",
    "name": "Heartsteel Crown",
-   "name_pl": "Korona Heartsteel"
+   "name_pl": "Korona Heartsteel",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_HeartsteelPrismaticTour",
    "name": "Heartsteel Prismatic Tour",
-   "name_pl": "Heartsteel: Pryzmatyczne Tournee"
+   "name_pl": "Heartsteel: Pryzmatyczne Tournee",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_HeartsteelPrismaticTourPlus",
    "name": "Heartsteel Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee HEARTSTEEL+"
+   "name_pl": "Pryzmatyczne Tournee HEARTSTEEL+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_HedgeFund",
    "name": "Hedge Fund",
-   "name_pl": "Fundusz Inwestycyjny"
+   "name_pl": "Fundusz Inwestycyjny",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_HeroicGrabBag",
    "name": "Heroic Grab Bag",
-   "name_pl": "Heroiczna Torba z Różnościami"
+   "name_pl": "Heroiczna Torba z Różnościami",
+   "rarity": "Gold"
   },
   {
    "id": "DA_HeroicGrabBagPlus",
    "name": "Heroic Grab Bag+",
-   "name_pl": "Heroiczna Torba z Różnościami+"
+   "name_pl": "Heroiczna Torba z Różnościami+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_HeroicGrabBagPlusPlus",
    "name": "Heroic Grab Bag++",
-   "name_pl": "Heroiczna Torba z Różnościami++"
+   "name_pl": "Heroiczna Torba z Różnościami++",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Renegade19_HighRolling",
    "name": "High Rolling",
-   "name_pl": "Szczęście"
+   "name_pl": "Szczęście",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_HitmakerCirclet",
    "name": "Hitmaker Circlet",
-   "name_pl": "Diadem Hitmakera"
+   "name_pl": "Diadem Hitmakera",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_HitmakerCrown",
    "name": "Hitmaker Crown",
-   "name_pl": "Korona Hitmakera"
+   "name_pl": "Korona Hitmakera",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_HoldTheLine",
    "name": "Hold the Line",
-   "name_pl": "Trzymać Szyk"
+   "name_pl": "Trzymać Szyk",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Hustler",
    "name": "Hustler",
-   "name_pl": "Kanciarz"
+   "name_pl": "Kanciarz",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_IllBeatsCirclet",
    "name": "Illbeats Circlet",
-   "name_pl": "Diadem Illbeats"
+   "name_pl": "Diadem Illbeats",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_IllBeatsCrown",
    "name": "Illbeats Crown",
-   "name_pl": "Korona Illbeats"
+   "name_pl": "Korona Illbeats",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Classical19_CombatAugment",
    "name": "Immortalized in Theater",
-   "name_pl": "Uwiecznienie w Teatrze"
+   "name_pl": "Uwiecznienie w Teatrze",
+   "rarity": "Gold"
   },
   {
    "id": "DA_InfinityProtection",
    "name": "Infinity Protection",
-   "name_pl": "Ochrona Nieskończoności"
+   "name_pl": "Ochrona Nieskończoności",
+   "rarity": "Gold"
   },
   {
    "id": "DA_InvestedPlus",
    "name": "Invested+",
-   "name_pl": "Inwestycja+"
+   "name_pl": "Inwestycja+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_InvestedPlusPlus",
    "name": "Invested++",
-   "name_pl": "Inwestycja++"
+   "name_pl": "Inwestycja++",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_InvestmentStrategyI",
    "name": "Investment Strategy",
-   "name_pl": "Strategia Inwestycyjna"
+   "name_pl": "Strategia Inwestycyjna",
+   "rarity": "Gold"
   },
   {
    "id": "DA_InvestmentStrategy",
    "name": "Investment Strategy II",
-   "name_pl": "Strategia Inwestycyjna II"
+   "name_pl": "Strategia Inwestycyjna II",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_IonicSparkCirclet",
    "name": "Ionic Spark Circlet",
-   "name_pl": "Diadem Ionic Spark"
+   "name_pl": "Diadem Ionic Spark",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_IonicSparkCrown",
    "name": "Ionic Spark Crown",
-   "name_pl": "Korona Ionic Spark"
+   "name_pl": "Korona Ionic Spark",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_IonicSparkPrismaticTour",
    "name": "Ionic Spark Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee Ionic Spark"
+   "name_pl": "Pryzmatyczne Tournee Ionic Spark",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_IonicSparkPrismaticTourPlus",
    "name": "Ionic Spark Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee Ionic Spark+"
+   "name_pl": "Pryzmatyczne Tournee Ionic Spark+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_IronAssets",
    "name": "Iron Assets",
-   "name_pl": "Żelazne Zasoby"
+   "name_pl": "Żelazne Zasoby",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ItsMeBaby",
    "name": "It's Me, Baby",
-   "name_pl": "To Ja, Skarbie"
+   "name_pl": "To Ja, Skarbie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ItemGrabBag",
    "name": "Item Grab Bag",
-   "name_pl": "Torba z Przedmiotami"
+   "name_pl": "Torba z Przedmiotami",
+   "rarity": "Silver"
   },
   {
    "id": "DA_19_JazzCirclet",
    "name": "Jazz Circlet",
-   "name_pl": "Diadem Jazzu"
+   "name_pl": "Diadem Jazzu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_JazzCrown",
    "name": "Jazz Crown",
-   "name_pl": "Korona Jazzu"
+   "name_pl": "Korona Jazzu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_JeweledLotus_I",
    "name": "Jeweled Lotus",
-   "name_pl": "Brylantowy Lotos"
+   "name_pl": "Brylantowy Lotos",
+   "rarity": "Gold"
   },
   {
    "id": "DA_JeweledLotus_II",
    "name": "Jeweled Lotus II",
-   "name_pl": "Brylantowy Lotos II"
+   "name_pl": "Brylantowy Lotos II",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_KDACirclet",
    "name": "K/DA Circlet",
-   "name_pl": "Diadem K/DA"
+   "name_pl": "Diadem K/DA",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_KDACrown",
    "name": "K/DA Crown",
-   "name_pl": "Korona K/DA"
+   "name_pl": "Korona K/DA",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_KDAPrismaticTour",
    "name": "K/DA Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee K/DA"
+   "name_pl": "Pryzmatyczne Tournee K/DA",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_KDAPrismaticTourPlus",
    "name": "K/DA Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee K/DA+"
+   "name_pl": "Pryzmatyczne Tournee K/DA+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Steamroll",
@@ -1064,23 +1257,27 @@
    "name_pl": "Utrzymanie Tempa",
    "aliases": [
     "DA_KeepingTempo"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_KickStart",
    "name": "Kick Start",
-   "name_pl": "Rozruch"
+   "name_pl": "Rozruch",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Kingslayer",
    "name": "Kingslayer",
-   "name_pl": "Królobójca"
+   "name_pl": "Królobójca",
+   "rarity": "Silver"
   },
   {
    "id": "DA_KnowYourEnemy",
    "name": "Know Your Enemy",
    "name_pl": "Poznaj Wroga",
-   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/know-your-enemy-ii.png"
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/know-your-enemy-ii.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_KnowledgeDownload",
@@ -1088,7 +1285,8 @@
    "name_pl": "Pobranie Wiedzy",
    "aliases": [
     "DA_KnowledgeDownloadI"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_GainGold",
@@ -1096,104 +1294,124 @@
    "name_pl": "Pobranie Wiedzy II",
    "aliases": [
     "DA_KnowledgeDownloadII"
-   ]
+   ],
+   "rarity": "Gold"
   },
   {
    "id": "DA_LateGameScaling",
    "name": "Late Game Scaling",
-   "name_pl": "Skalowanie w Późnej Fazie Gry"
+   "name_pl": "Skalowanie w Późnej Fazie Gry",
+   "rarity": "Gold"
   },
   {
    "id": "DA_LateGameSpecialist",
    "name": "Late Game Specialist",
-   "name_pl": "Specjalista od Końcówki"
+   "name_pl": "Specjalista od Końcówki",
+   "rarity": "Silver"
   },
   {
    "id": "DA_LatentForge",
    "name": "Latent Forge",
-   "name_pl": "Opóźniona Kuźnia"
+   "name_pl": "Opóźniona Kuźnia",
+   "rarity": "Silver"
   },
   {
    "id": "DA_LegionOfThrees",
    "name": "Legion Of Threes",
-   "name_pl": "Legion Trójek"
+   "name_pl": "Legion Trójek",
+   "rarity": "Gold"
   },
   {
    "id": "DA_LevelUp",
    "name": "Level Up!",
-   "name_pl": "Awansujesz!"
+   "name_pl": "Awansujesz!",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Renekton19_HeroAugment",
    "name": "Lifeguard on Duty",
-   "name_pl": "Czujny Ratownik"
+   "name_pl": "Czujny Ratownik",
+   "rarity": "Gold"
   },
   {
    "id": "DA_IonicSpark19_LightUpTheSky",
    "name": "Light up the Sky",
-   "name_pl": "Rozświetl Niebo!"
+   "name_pl": "Rozświetl Niebo!",
+   "rarity": "Gold"
   },
   {
    "id": "DA_LivingForge",
    "name": "Living Forge",
-   "name_pl": "Żywa Kuźnia"
+   "name_pl": "Żywa Kuźnia",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_LoadedDice",
    "name": "Loaded Dice",
    "name_pl": "Sprzyjające Szczęście",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/loadeddice/t_augmenticon_loaded_dice.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/loadeddice/t_augmenticon_loaded_dice.png",
+   "rarity": "Silver"
   },
   {
    "id": "DA_LuckyGloves",
    "name": "Lucky Gloves",
-   "name_pl": "Szczęśliwe Rękawice"
+   "name_pl": "Szczęśliwe Rękawice",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_LuckyGlovesPlus",
    "name": "Lucky Gloves+",
-   "name_pl": "Szczęśliwe Rękawice+"
+   "name_pl": "Szczęśliwe Rękawice+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_LuxurySubscription",
    "name": "Luxury Subscription",
-   "name_pl": "Luksusowa Subskrypcja"
+   "name_pl": "Luksusowa Subskrypcja",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_MadScience",
    "name": "Mad Science",
-   "name_pl": "Szalona Nauka"
+   "name_pl": "Szalona Nauka",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_MagicRoll",
    "name": "Magic Roll",
-   "name_pl": "Magiczny Rzut"
+   "name_pl": "Magiczny Rzut",
+   "rarity": "Gold"
   },
   {
    "id": "DA_MakeshiftArmorI",
    "name": "Makeshift Armor",
-   "name_pl": "Improwizowana Zbroja"
+   "name_pl": "Improwizowana Zbroja",
+   "rarity": "Silver"
   },
   {
    "id": "DA_MakeshiftArmorII",
    "name": "Makeshift Armor II",
-   "name_pl": "Improwizowana Zbroja II"
+   "name_pl": "Improwizowana Zbroja II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_MaliciousMonetization",
    "name": "Malicious Monetization",
    "name_pl": "Złowroga Monetyzacja",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/maliciousmonetization/t_augmenticon_maliciousmonetization.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/maliciousmonetization/t_augmenticon_maliciousmonetization.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Augment19_Manager_ManagementTrack",
    "name": "Management Track",
-   "name_pl": "Ścieżka Zarządzania"
+   "name_pl": "Ścieżka Zarządzania",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Augment19_Manager_ManagementTrackPlus",
    "name": "Management Track+",
-   "name_pl": "Ścieżka Zarządzania+"
+   "name_pl": "Ścieżka Zarządzania+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_ManagerCirclet",
@@ -1202,454 +1420,544 @@
   {
    "id": "DA_MarksmanApprentice",
    "name": "Marksman Apprentice",
-   "name_pl": "Początkujący Strzelec"
+   "name_pl": "Początkujący Strzelec",
+   "rarity": "Silver"
   },
   {
    "id": "DA_MaxBuild",
    "name": "Max Build",
-   "name_pl": "Gotowy Komplet"
+   "name_pl": "Gotowy Komplet",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Min_Max",
    "name": "Min-Max",
-   "name_pl": "Optymalnie"
+   "name_pl": "Optymalnie",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_MissedConnections",
    "name": "Missed Connections",
-   "name_pl": "Zaprzepaszczona Znajomość"
+   "name_pl": "Zaprzepaszczona Znajomość",
+   "rarity": "Silver"
   },
   {
    "id": "DA_MoneyHungry_NotBroken",
    "name": "Money Hungry",
-   "name_pl": "Chciwość"
+   "name_pl": "Chciwość",
+   "rarity": "Gold"
   },
   {
    "id": "DA_MoneyHungryPlus",
    "name": "Money Hungry+",
-   "name_pl": "Chciwość+"
+   "name_pl": "Chciwość+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_MoneyMonsoon",
    "name": "Money Monsoon",
-   "name_pl": "Deszcz Pieniędzy"
+   "name_pl": "Deszcz Pieniędzy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_NoScoutNoPivot",
    "name": "NO SCOUT NO PIVOT",
-   "name_pl": "BEZ ZWIADU, BEZ ZMIAN"
+   "name_pl": "BEZ ZWIADU, BEZ ZMIAN",
+   "rarity": "Gold"
   },
   {
    "id": "DA_NestingAnvils",
    "name": "Nesting Anvils",
-   "name_pl": "Zagnieżdżone Kowadła"
+   "name_pl": "Zagnieżdżone Kowadła",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_NestingAnvilsPlus",
    "name": "Nesting Anvils+",
-   "name_pl": "Zagnieżdżone Kowadła+"
+   "name_pl": "Zagnieżdżone Kowadła+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_OneBuffTwoBuff",
    "name": "One Buff Two Buff",
-   "name_pl": "Wzmocnienie Raz i Dwa"
+   "name_pl": "Wzmocnienie Raz i Dwa",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_OneTwosThree",
    "name": "One Twos Three",
-   "name_pl": "Raz, Dwa, Trzy"
+   "name_pl": "Raz, Dwa, Trzy",
+   "rarity": "Silver"
   },
   {
    "id": "DA_OneTwoFive",
    "name": "One, Two, Five!",
-   "name_pl": "Raz, Dwa, Pięć!"
+   "name_pl": "Raz, Dwa, Pięć!",
+   "rarity": "Silver"
   },
   {
    "id": "DA_IonicSpark19_OurHeartsAligned",
    "name": "Our Hearts Aligned",
-   "name_pl": "Wszystkie Serca Razem"
+   "name_pl": "Wszystkie Serca Razem",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TrueDamage19_PainIntoPassion",
    "name": "Pain into Passion",
-   "name_pl": "Przykrości w Pasję"
+   "name_pl": "Przykrości w Pasję",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_PandorasBench",
    "name": "Pandora's Bench",
-   "name_pl": "Ławka Pandory"
+   "name_pl": "Ławka Pandory",
+   "rarity": "Silver"
   },
   {
    "id": "DA_PandorasItemsI",
    "name": "Pandora's Items",
-   "name_pl": "Przedmioty Pandory"
+   "name_pl": "Przedmioty Pandory",
+   "rarity": "Silver"
   },
   {
    "id": "DA_PandorasItemsIIMinus",
    "name": "Pandora's Items II",
-   "name_pl": "Przedmioty Pandory II"
+   "name_pl": "Przedmioty Pandory II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PandorasItemsIIPlus",
    "name": "Pandora's Items II+",
-   "name_pl": "Przedmioty Pandory II+"
+   "name_pl": "Przedmioty Pandory II+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PandorasItemsIIPlusPlus",
    "name": "Pandora's Items II++",
-   "name_pl": "Przedmioty Pandory II++"
+   "name_pl": "Przedmioty Pandory II++",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PandorasItemsIII",
    "name": "Pandora's Items III",
-   "name_pl": "Przedmioty Pandory III"
+   "name_pl": "Przedmioty Pandory III",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_PartialAscension",
    "name": "Partial Ascension",
-   "name_pl": "Częściowe Wyniesienie"
+   "name_pl": "Częściowe Wyniesienie",
+   "rarity": "Silver"
   },
   {
    "id": "DA_PatienceIsAVirtue",
    "name": "Patience Is A Virtue",
-   "name_pl": "Cierpliwość Jest Cnotą"
+   "name_pl": "Cierpliwość Jest Cnotą",
+   "rarity": "Silver"
   },
   {
    "id": "DA_PatientStudy",
    "name": "Patient Study",
-   "name_pl": "Cierpliwa Nauka"
+   "name_pl": "Cierpliwa Nauka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_PentakillCirclet",
    "name": "Pentakill Circlet",
-   "name_pl": "Diadem Pentakill"
+   "name_pl": "Diadem Pentakill",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_PentakillCrown",
    "name": "Pentakill Crown",
-   "name_pl": "Korona Pentakill"
+   "name_pl": "Korona Pentakill",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_PentakillPrismaticTour",
    "name": "Pentakill Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee Pentakill"
+   "name_pl": "Pryzmatyczne Tournee Pentakill",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_PentakillPrismaticTourPlus",
    "name": "Pentakill Prismatic Tour+",
-   "name_pl": "Pryzmatyczne Tournee Pentakill+"
+   "name_pl": "Pryzmatyczne Tournee Pentakill+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Pilfer",
    "name": "Pilfer",
-   "name_pl": "Grabież"
+   "name_pl": "Grabież",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Pinata",
    "name": "Piñata",
-   "name_pl": "Piniata"
+   "name_pl": "Piniata",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PlotArmor",
    "name": "Plot Armor",
-   "name_pl": "Protagonista Nigdy Nie Umiera"
+   "name_pl": "Protagonista Nigdy Nie Umiera",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PortableForge",
    "name": "Portable Forge",
-   "name_pl": "Przenośna Kuźnia"
+   "name_pl": "Przenośna Kuźnia",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PrismaticDestiny",
    "name": "Prismatic Destiny",
-   "name_pl": "Pryzmatyczne Przeznaczenie"
+   "name_pl": "Pryzmatyczne Przeznaczenie",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_PrismaticDestinyPlus",
    "name": "Prismatic Destiny+",
-   "name_pl": "Pryzmatyczne Przeznaczenie+"
+   "name_pl": "Pryzmatyczne Przeznaczenie+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_PrismaticTicket",
    "name": "Prismatic Ticket",
-   "name_pl": "Pryzmatyczny Bilet"
+   "name_pl": "Pryzmatyczny Bilet",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_PromisedProtection",
    "name": "Promised Protection",
-   "name_pl": "Obiecana Ochrona"
+   "name_pl": "Obiecana Ochrona",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Sett19_HeroAugment",
    "name": "Punch Line",
-   "name_pl": "Puenta"
+   "name_pl": "Puenta",
+   "rarity": "Silver"
   },
   {
    "id": "DA_19_PyramidScheme",
    "name": "Pyramid Scheme",
-   "name_pl": "Piramida Finansowa"
+   "name_pl": "Piramida Finansowa",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_QuickStreaks",
    "name": "Quick Streaks",
-   "name_pl": "Szybkie Serie"
+   "name_pl": "Szybkie Serie",
+   "rarity": "Silver"
   },
   {
    "id": "DA_RadiantRascal",
    "name": "Radiant Rascal",
-   "name_pl": "Świetlisty Szelma"
+   "name_pl": "Świetlisty Szelma",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_RadiantRelic",
    "name": "Radiant Relics",
-   "name_pl": "Świetliste Relikty"
+   "name_pl": "Świetliste Relikty",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_RanduinsOmenAugment",
    "name": "Randuin's Omen",
-   "name_pl": "Omen Randuina"
+   "name_pl": "Omen Randuina",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_RareCollection",
    "name": "Rare Collection",
-   "name_pl": "Rzadka Kolekcja"
+   "name_pl": "Rzadka Kolekcja",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Recombobulator",
    "name": "Recombobulator",
-   "name_pl": "Rekombobulator"
+   "name_pl": "Rekombobulator",
+   "rarity": "Silver"
   },
   {
    "id": "DA_19_RenegadeCirclet",
    "name": "Renegade Circlet",
-   "name_pl": "Diadem Renegata"
+   "name_pl": "Diadem Renegata",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_RenegadeCrown",
    "name": "Renegade Crown",
-   "name_pl": "Korona Renegata"
+   "name_pl": "Korona Renegata",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Replication",
    "name": "Replication",
-   "name_pl": "Replikacja"
+   "name_pl": "Replikacja",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Retribution",
    "name": "Retribution",
    "name_pl": "Odkupienie",
-   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/retribution_iii.png"
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/retribution_iii.png",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ReunionShowI",
    "name": "Reunion Show",
-   "name_pl": "Pokaz Zjednoczenia"
+   "name_pl": "Pokaz Zjednoczenia",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ReunionShowII",
    "name": "Reunion Show II",
-   "name_pl": "Pokaz Zjednoczenia II"
+   "name_pl": "Pokaz Zjednoczenia II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_DemonVision19_RockAllNite",
    "name": "Rock All Nite",
-   "name_pl": "Dawaj Czadu Całą Noc"
+   "name_pl": "Dawaj Czadu Całą Noc",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_DemonVisionCirclet",
    "name": "Rock Circlet",
-   "name_pl": "Kamienny Diadem"
+   "name_pl": "Kamienny Diadem",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_DemonVisionCrown",
    "name": "Rock Crown",
-   "name_pl": "Korona Rocka"
+   "name_pl": "Korona Rocka",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_RollingForDays",
    "name": "Rolling For Days",
-   "name_pl": "Odświeżanie na Zapas"
+   "name_pl": "Odświeżanie na Zapas",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Royalties",
    "name": "Royalties",
-   "name_pl": "Tantiemy"
+   "name_pl": "Tantiemy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_KDA19_RunningWild",
    "name": "Running Wild",
-   "name_pl": "Dziki Galop"
+   "name_pl": "Dziki Galop",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Omelas",
    "name": "Sacrificial Dummy",
-   "name_pl": "Kukła Ofiarna"
+   "name_pl": "Kukła Ofiarna",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SalvageBin",
    "name": "Salvage Bin",
-   "name_pl": "Pojemnik na Złom"
+   "name_pl": "Pojemnik na Złom",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SalvageBinPlus",
    "name": "Salvage Bin+",
-   "name_pl": "Pojemnik na Złom+"
+   "name_pl": "Pojemnik na Złom+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SeraphimsStaff",
    "name": "Seraphim's Staff",
-   "name_pl": "Kostur Serafina"
+   "name_pl": "Kostur Serafina",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ShimmerscaleEssence",
    "name": "Shimmerscale Essence",
-   "name_pl": "Esencja Migoczącej Łuski"
+   "name_pl": "Esencja Migoczącej Łuski",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ShoppingSpree",
    "name": "Shopping Spree",
-   "name_pl": "Szaleństwo Zakupów"
+   "name_pl": "Szaleństwo Zakupów",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SilverDestiny",
    "name": "Silver Destiny",
-   "name_pl": "Srebrne Przeznaczenie"
+   "name_pl": "Srebrne Przeznaczenie",
+   "rarity": "Silver"
   },
   {
    "id": "DA_SilverDestinyPlus",
    "name": "Silver Destiny+",
-   "name_pl": "Srebrne Przeznaczenie+"
+   "name_pl": "Srebrne Przeznaczenie+",
+   "rarity": "Silver"
   },
   {
    "id": "DA_SilverDestinyPlusPlus",
    "name": "Silver Destiny++",
-   "name_pl": "Srebrne Przeznaczenie++"
+   "name_pl": "Srebrne Przeznaczenie++",
+   "rarity": "Silver"
   },
   {
    "id": "DA_SilverSpoon",
    "name": "Silver Spoon",
-   "name_pl": "Żywe Srebro"
+   "name_pl": "Żywe Srebro",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Slammin",
    "name": "Slammin'",
-   "name_pl": "Trzask-Prask"
+   "name_pl": "Trzask-Prask",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SlamminPlus",
    "name": "Slammin'+",
-   "name_pl": "Trzask-Prask+"
+   "name_pl": "Trzask-Prask+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_19_MosherCirclet",
    "name": "Slayer Circlet",
-   "name_pl": "Diadem Pogromcy"
+   "name_pl": "Diadem Pogromcy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_MosherCrown",
    "name": "Slayer Crown",
-   "name_pl": "Korona Pogromcy"
+   "name_pl": "Korona Pogromcy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SliceOfLife",
    "name": "Slice of Life",
-   "name_pl": "Obyczajówka"
+   "name_pl": "Obyczajówka",
+   "rarity": "Silver"
   },
   {
    "id": "DA_SlightlyMagicRoll",
    "name": "Slightly Magic Roll",
-   "name_pl": "Lekko Magiczny Rzut"
+   "name_pl": "Lekko Magiczny Rzut",
+   "rarity": "Silver"
   },
   {
    "id": "DA_SmallGrabBag",
    "name": "Small Grab Bag",
-   "name_pl": "Mała Torba z Różnościami"
+   "name_pl": "Mała Torba z Różnościami",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Augment19_Heartsteel_SmallSquad",
    "name": "Small Squad",
-   "name_pl": "Mały Oddział"
+   "name_pl": "Mały Oddział",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SoloLeveling",
    "name": "Solo Leveling",
-   "name_pl": "Ja Gram Solo"
+   "name_pl": "Ja Gram Solo",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SoloPlate",
    "name": "Solo Plate",
-   "name_pl": "Solowa Płyta"
+   "name_pl": "Solowa Płyta",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SoulAwakening",
    "name": "Soul Awakening",
-   "name_pl": "Przebudzenie Duszy"
+   "name_pl": "Przebudzenie Duszy",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SpeedyDoubleKill",
    "name": "Speedy Double Kill",
-   "name_pl": "Szybkie Dwa Trupy"
+   "name_pl": "Szybkie Dwa Trupy",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SpiritOfRedemption",
    "name": "Spirit Of Redemption",
-   "name_pl": "Duch Odkupienia"
+   "name_pl": "Duch Odkupienia",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SpreadingRoots",
    "name": "Spreading Roots",
-   "name_pl": "Zapuszczanie Korzeni"
+   "name_pl": "Zapuszczanie Korzeni",
+   "rarity": "Gold"
   },
   {
    "id": "DA_SpreadingRootsPlus",
    "name": "Spreading Roots+",
-   "name_pl": "Zapuszczanie Korzeni+"
+   "name_pl": "Zapuszczanie Korzeni+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_StaffSmith1",
    "name": "Staffsmith",
-   "name_pl": "Kosturnik"
+   "name_pl": "Kosturnik",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Staffsmith",
    "name": "Staffsmith II",
-   "name_pl": "Kosturnik II"
+   "name_pl": "Kosturnik II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Augment19_Manager_StakeholderMeeting",
    "name": "Stakeholder Management",
-   "name_pl": "Zarządzanie Interesariuszami"
+   "name_pl": "Zarządzanie Interesariuszami",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Augment19_Manager_StakeholderMeetingLate",
    "name": "Stakeholder Management+",
-   "name_pl": "Zarządzanie Interesariuszami+"
+   "name_pl": "Zarządzanie Interesariuszami+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_StandUnited",
    "name": "Stand United",
    "name_pl": "Wsparcie",
-   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/standunited1.png"
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/standunited1.png",
+   "rarity": "Silver"
   },
   {
    "id": "DA_KDA19_StarPower",
    "name": "Star Power",
-   "name_pl": "Gwiezdna Moc"
+   "name_pl": "Gwiezdna Moc",
+   "rarity": "Gold"
   },
   {
    "id": "DA_StarOfTheShow",
    "name": "Star of the Show",
-   "name_pl": "Gwiazda Programu"
+   "name_pl": "Gwiazda Programu",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_StatsOnStats",
    "name": "Stats On Stats",
-   "name_pl": "Statystyki Statystyk!"
+   "name_pl": "Statystyki Statystyk!",
+   "rarity": "Silver"
   },
   {
    "id": "DA_StatsOnStatsII",
    "name": "Stats On Stats II",
-   "name_pl": "Statystyki Statystyk II"
+   "name_pl": "Statystyki Statystyk II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_DangerousDuet",
@@ -1657,7 +1965,8 @@
    "name_pl": "Dziwny Duet",
    "aliases": [
     "DA_StrangeDuet"
-   ]
+   ],
+   "rarity": "Silver"
   },
   {
    "id": "DA_DangerousDuetII",
@@ -1665,7 +1974,8 @@
    "name_pl": "Dziwny Duet II",
    "aliases": [
     "DA_StrangeDuetII"
-   ]
+   ],
+   "rarity": "Gold"
   },
   {
    "id": "DA_DangerousDuetIII",
@@ -1673,257 +1983,308 @@
    "name_pl": "Dziwny Duet III",
    "aliases": [
     "DA_StrangeDuetIII"
-   ]
+   ],
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SubmitToThePit",
    "name": "Submit to the Pit",
-   "name_pl": "Dawaj pod Scenę"
+   "name_pl": "Dawaj pod Scenę",
+   "rarity": "Gold"
   },
   {
    "id": "DA_PandorasBox",
    "name": "Supercombobulator",
-   "name_pl": "Superkombobulator"
+   "name_pl": "Superkombobulator",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SweetTreats",
    "name": "Sweet Treats",
-   "name_pl": "Słodkie Przysmaki"
+   "name_pl": "Słodkie Przysmaki",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_SwiftstrikerCirclet",
    "name": "Swiftstriker Circlet",
-   "name_pl": "Diadem Napastnika"
+   "name_pl": "Diadem Napastnika",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_SwiftstrikerCrown",
    "name": "Swiftstriker Crown",
-   "name_pl": "Korona Napastnika"
+   "name_pl": "Korona Napastnika",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SwordOverflow",
    "name": "Sword Overflow",
-   "name_pl": "Mieczowy Przesyt"
+   "name_pl": "Mieczowy Przesyt",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_SwordSmith1",
    "name": "Swordsmith",
-   "name_pl": "Miecznik"
+   "name_pl": "Miecznik",
+   "rarity": "Silver"
   },
   {
    "id": "DA_Swordsmith",
    "name": "Swordsmith II",
-   "name_pl": "Miecznik II"
+   "name_pl": "Miecznik II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TonsOfStatsII",
    "name": "TONS of Stats!",
-   "name_pl": "TONY Statystyk!"
+   "name_pl": "TONY Statystyk!",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_TacticiansKitchen",
    "name": "Tactician's Kitchen",
-   "name_pl": "Kuchnia Taktyka"
+   "name_pl": "Kuchnia Taktyka",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_TankApprentice",
    "name": "Tank Apprentice",
-   "name_pl": "Początkujący Obrońca"
+   "name_pl": "Początkujący Obrońca",
+   "rarity": "Silver"
   },
   {
    "id": "DA_TeamBuilding",
    "name": "Team Building",
-   "name_pl": "Tworzenie Drużyny"
+   "name_pl": "Tworzenie Drużyny",
+   "rarity": "Silver"
   },
   {
    "id": "DA_TheDrop",
    "name": "The Drop",
-   "name_pl": "Mocne Wejście"
+   "name_pl": "Mocne Wejście",
+   "rarity": "Silver"
   },
   {
    "id": "DA_TheDropGold",
    "name": "The Drop II",
-   "name_pl": "Mocne Wejście II"
+   "name_pl": "Mocne Wejście II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TheGoldenDragon",
    "name": "The Golden Dragon",
-   "name_pl": "Złoty Smok"
+   "name_pl": "Złoty Smok",
+   "rarity": "Gold"
   },
   {
    "id": "DA_GoldenEgg",
    "name": "The Golden Egg",
-   "name_pl": "Złote Jajo"
+   "name_pl": "Złote Jajo",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Heavenscale19_TheImmortalJourney",
    "name": "The Immortal Journey",
-   "name_pl": "Nieśmiertelna Podróż"
+   "name_pl": "Nieśmiertelna Podróż",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_TheTower",
    "name": "The Tower",
-   "name_pl": "Wieża"
+   "name_pl": "Wieża",
+   "rarity": "Silver"
   },
   {
    "id": "DA_TheTraitTree",
    "name": "The Trait Tree",
-   "name_pl": "Drzewo Cech"
+   "name_pl": "Drzewo Cech",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_TheTraitTreePlus",
    "name": "The Trait Tree+",
-   "name_pl": "Drzewo Cech+"
+   "name_pl": "Drzewo Cech+",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_ThreeStepsAhead",
    "name": "Three Steps Ahead",
-   "name_pl": "O Trzy Kroki przed Wami"
+   "name_pl": "O Trzy Kroki przed Wami",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Annie19_HeroAugment",
    "name": "Tibbers! I Can't See the Stage",
-   "name_pl": "Tibbers! Nie Widać Sceny"
+   "name_pl": "Tibbers! Nie Widać Sceny",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TimeSkip",
    "name": "Time Skip",
-   "name_pl": "Skok w Czasie"
+   "name_pl": "Skok w Czasie",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TonsOfStatsI",
    "name": "Tons of Stats!",
-   "name_pl": "Tony Statystyk!"
+   "name_pl": "Tony Statystyk!",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TradeSector",
    "name": "Trade Sector",
-   "name_pl": "Sektor Wymiany"
+   "name_pl": "Sektor Wymiany",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TradeSectorPlus",
    "name": "Trade Sector+",
-   "name_pl": "Sektor Wymiany+"
+   "name_pl": "Sektor Wymiany+",
+   "rarity": "Gold"
   },
   {
    "id": "DA_TraitLadder",
    "name": "Trait Ladder",
-   "name_pl": "Drabinka Cech"
+   "name_pl": "Drabinka Cech",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_TrueDamageCirclet",
    "name": "True Damage Circlet",
-   "name_pl": "Diadem True Damage"
+   "name_pl": "Diadem True Damage",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_TrueDamageCrown",
    "name": "True Damage Crown",
-   "name_pl": "Korona True Damage"
+   "name_pl": "Korona True Damage",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_19_TrueDamagePrismaticTour",
    "name": "True Damage Prismatic Tour",
-   "name_pl": "Pryzmatyczne Tournee True Damage"
+   "name_pl": "Pryzmatyczne Tournee True Damage",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_TwinGuardians",
    "name": "Twin Guardians",
-   "name_pl": "Bliźniaczy Strażnicy"
+   "name_pl": "Bliźniaczy Strażnicy",
+   "rarity": "Silver"
   },
   {
    "id": "DA_URF",
    "name": "U.R.F",
-   "name_pl": "U.R.F."
+   "name_pl": "U.R.F.",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Oceansong19_EconAugment",
    "name": "Unearthed Treasure",
-   "name_pl": "Odkryty Skarb"
+   "name_pl": "Odkryty Skarb",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_UpwardMobility",
    "name": "Upward Mobility",
-   "name_pl": "Awans"
+   "name_pl": "Awans",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_UrfsGrabBag",
    "name": "Urf's Grab Bag",
-   "name_pl": "Torba z Przedmiotami Urfa"
+   "name_pl": "Torba z Przedmiotami Urfa",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_VerticalityI",
    "name": "Verticality",
-   "name_pl": "Wertykalność"
+   "name_pl": "Wertykalność",
+   "rarity": "Silver"
   },
   {
    "id": "DA_VerticalityII",
    "name": "Verticality II",
-   "name_pl": "Wertykalność II"
+   "name_pl": "Wertykalność II",
+   "rarity": "Gold"
   },
   {
    "id": "DA_VerticalityIII",
    "name": "Verticality III",
-   "name_pl": "Wertykalność III"
+   "name_pl": "Wertykalność III",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_WandOverflow",
    "name": "Wand Overflow",
-   "name_pl": "Różdżkowy Przesyt"
+   "name_pl": "Różdżkowy Przesyt",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Warpath",
    "name": "Warpath",
-   "name_pl": "Wojenna Ścieżka"
+   "name_pl": "Wojenna Ścieżka",
+   "rarity": "Gold"
   },
   {
    "id": "DA_WeStickTogether",
    "name": "We Stick Together",
-   "name_pl": "Ramię w Ramię"
+   "name_pl": "Ramię w Ramię",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_18_WeightTheWorth",
    "name": "Weight The Worth",
-   "name_pl": "Zważ Wagę"
+   "name_pl": "Zważ Wagę",
+   "rarity": "Gold"
   },
   {
    "id": "DA_WorldTour",
    "name": "World Tour",
-   "name_pl": "Światowa trasa"
+   "name_pl": "Światowa trasa",
+   "rarity": "Silver"
   },
   {
    "id": "DA_WorththeWait",
    "name": "Worth the Wait",
-   "name_pl": "Warto Poczekać"
+   "name_pl": "Warto Poczekać",
+   "rarity": "Gold"
   },
   {
    "id": "DA_WorththeWaitII",
    "name": "Worth the Wait II",
-   "name_pl": "Warto Poczekać II"
+   "name_pl": "Warto Poczekać II",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_WovenMagic",
    "name": "Woven Magic",
-   "name_pl": "Tkanie Czarów"
+   "name_pl": "Tkanie Czarów",
+   "rarity": "Gold"
   },
   {
    "id": "DA_YoungAndWildAndFree",
    "name": "Young and Wild and Free",
-   "name_pl": "Młodzi, Dzicy i Wolni"
+   "name_pl": "Młodzi, Dzicy i Wolni",
+   "rarity": "Silver"
   },
   {
    "id": "DA_ZekesHeraldAugment",
    "name": "Zeke's Herald",
-   "name_pl": "Herold Zeke’a"
+   "name_pl": "Herold Zeke’a",
+   "rarity": "Gold"
   },
   {
    "id": "DA_ZZRotAugment",
    "name": "Zz'Rot Portal",
-   "name_pl": "Portal Zz’rot"
+   "name_pl": "Portal Zz’rot",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Glitterbomb19_RerollExe",
    "name": "reroll.exe",
-   "name_pl": "wymiana.exe"
+   "name_pl": "wymiana.exe",
+   "rarity": "Gold"
   }
  ],
  "champions": [
@@ -5010,6 +5371,151 @@
    "id": "DA_ZZRotPortal",
    "name": "Zz'Rot Portal",
    "name_pl": "Portal Zz’Rot"
+  }
+ ],
+ "encounters": [
+  {
+   "id": "DA_19_2CostStart",
+   "name": "2 Cost Start",
+   "about": "Start with a random 2-cost champion this game.",
+   "favours": "reroll2"
+  },
+  {
+   "id": "DA_19_3CostStart",
+   "name": "3 Cost Start",
+   "about": "Start with a random 3-cost champion this game.",
+   "favours": "reroll3"
+  },
+  {
+   "id": "DA_19_CrescendoEncounter",
+   "name": "Augment Crescendo",
+   "about": "Malzahar changes augments this game to be silver, gold, then prismatic tier."
+  },
+  {
+   "id": "DA_19_StimmyEncounter",
+   "name": "Beat Drop",
+   "about": "Braum drops you powerful loot at 40 player health."
+  },
+  {
+   "id": "DA_19_CheaperLevels",
+   "name": "Cheaper Levels",
+   "about": "Janna modifies each level to cost 2 XP less.",
+   "favours": "levels"
+  },
+  {
+   "id": "DA_19_Encounter_CompletedAnvil",
+   "name": "Completed Item Anvil",
+   "about": "Ekko grants you a completed item anvil.",
+   "favours": "items"
+  },
+  {
+   "id": "DA_19_AnvilComponents",
+   "name": "Component Anvils",
+   "about": "Jinx gives you two component anvils.",
+   "favours": "items"
+  },
+  {
+   "id": "DA_19_EmblemEnsemble",
+   "name": "Emblem Ensemble",
+   "about": "Smeech begins your journey with 3 random emblems.",
+   "favours": "emblems"
+  },
+  {
+   "id": "DA_19_GoldSubscription",
+   "name": "Gold Subscription",
+   "about": "Illaoi grants you gold at the start of every stage.",
+   "favours": "levels"
+  },
+  {
+   "id": "DA_19_GoldenFinale",
+   "name": "Golden Finale",
+   "about": "Rell turns the last augment to gold this game."
+  },
+  {
+   "id": "DA_19_GoldenGala",
+   "name": "Golden Gala",
+   "about": "Mel changes all augments to gold tier this game.",
+   "favours": "gold_augments"
+  },
+  {
+   "id": "DA_19_GoldenPrelude",
+   "name": "Golden Prelude",
+   "about": "Ahri changes the first augment to be gold this game."
+  },
+  {
+   "id": "DA_19_SalvagerEncounter",
+   "name": "Gwen's Gifts",
+   "about": "After the first 2 carousels, Gwen gifts players a component and a special pair of scissors.",
+   "favours": "items"
+  },
+  {
+   "id": "DA_19_ItemForge",
+   "name": "Item Forge",
+   "about": "Later all players gain 2 random completed items and 2 Reforgers.",
+   "favours": "items"
+  },
+  {
+   "id": "DA_19_RadiantItemEncounter",
+   "name": "Lucky Treasure",
+   "about": "Later all players gain a Radiant Lucky Item Chest.",
+   "favours": "items"
+  },
+  {
+   "id": "DA_19_LastAugmentPrismatic",
+   "name": "Prismatic Finale",
+   "about": "Nunu & Willump make the final augment round prismatic!"
+  },
+  {
+   "id": "DA_19_PrismaticOpener",
+   "name": "Prismatic Opener",
+   "about": "Akali changes the first augment to prismatic this game."
+  },
+  {
+   "id": "DA_19_PrismaticParty",
+   "name": "Prismatic Party",
+   "about": "Rakan changes all augments to prismatic tier this game.",
+   "favours": "prismatic_augments"
+  },
+  {
+   "id": "DA_19_PrismaticTour",
+   "name": "Prismatic Tour",
+   "about": "All augments offered this game will be prismatic tier. Gain 3 different 1-cost Prismatic Tour members.",
+   "favours": "prismatic_augments"
+  },
+  {
+   "id": "DA_19_RerollSubscription",
+   "name": "Reroll Subscription",
+   "about": "Teemo grants you free Shop rerolls every stage.",
+   "favours": "reroll"
+  },
+  {
+   "id": "DA_19_ScoutingParty",
+   "name": "Scouting Party",
+   "about": "Gain +1 Augment rerolls this game."
+  },
+  {
+   "id": "DA_19_ScuttleParty",
+   "name": "Scuttle Party",
+   "about": "The stage is overrun with crabs that drop bonus loot!",
+   "favours": "levels"
+  },
+  {
+   "id": "DA_19_5CostEncounter",
+   "name": "Star Attraction",
+   "about": "Gain a 5-cost champion holding a recommended item that cannot be fielded until Stage 4-6.",
+   "favours": "levels"
+  },
+  {
+   "id": "DA_19_SuperstarEncounter",
+   "name": "Superstar",
+   "about": "Gain another copy of your starting champion every 3 combats.",
+   "favours": "reroll1"
+  },
+  {
+   "id": "DA_19_UpgradedStart",
+   "name": "Upgraded Start",
+   "about": "Kobuko upgrades your starting champion to 2-star.",
+   "favours": "reroll1"
   }
  ]
 }

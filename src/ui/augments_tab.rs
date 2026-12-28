@@ -8,14 +8,14 @@ use eframe::egui::{
 };
 
 use super::{
-    ACCENT, GOLD, MUTED, View, card, mode_label,
+    ACCENT, GOLD, MUTED, View, card,
     theme::{glow, grade_badge},
     tier_text,
 };
 use crate::{
     icons::Icons,
     lang::{is_english, tr},
-    model::{Augment, Mode, RatingSource, Tier},
+    model::{Augment, Mode, Tier},
     store::{Store, normalize},
 };
 
@@ -99,16 +99,16 @@ pub fn paint_mark(
         - 6.0
 }
 
-/// `comp` is the comp the player chose, if any. Returns true when settings
-/// changed and should be saved.
+/// `comp` is the comp the player chose, if any; `rarity` the only tier of
+/// augments that the encounter of this game offers.
 pub fn show(
     ui: &mut egui::Ui,
-    store: &mut Store,
+    store: &Store,
     icons: Option<&Icons>,
     state: &mut State,
     comp: Option<usize>,
-) -> bool {
-    let mut changed = false;
+    rarity: Option<&str>,
+) {
     if store.settings.mode == Mode::DoubleUp {
         let text = tr(
             "Tier listy pro są pod Ranked.",
@@ -117,19 +117,13 @@ pub fn show(
         ui.label(RichText::new(text).small().color(MUTED));
     }
     ui.horizontal(|ui| {
-        // All five tiers have to fit next to the sources.
         ui.spacing_mut().item_spacing.x = 2.0;
-        for (source, name) in [
-            (RatingSource::Average, tr("Ogólna", "Overall")),
-            (RatingSource::TftAcademy, "TFTAcademy"),
-            (RatingSource::MetaTft, "MetaTFT"),
-            (RatingSource::Own, tr("Moje", "Mine")),
-        ] {
-            changed |= ui
-                .selectable_value(&mut store.settings.rating_source, source, name)
-                .changed();
-        }
-        ui.separator();
+        ui.add(
+            TextEdit::singleline(&mut state.query)
+                .hint_text(tr("Szukaj (EN / PL)", "Search (EN / PL)"))
+                .desired_width((ui.available_width() - 160.0).max(120.0)),
+        );
+        ui.add_space(6.0);
         for tier in Tier::ALL {
             let selected = state.tier == Some(tier);
             if ui
@@ -165,8 +159,7 @@ pub fn show(
             for (slot, found) in scanned.into_iter().enumerate() {
                 match found {
                     Some(index) => {
-                        let (rect, rated) = row(ui, store, icons, index, comp, best == Some(slot));
-                        changed |= rated;
+                        let rect = row(ui, store, icons, index, comp, best == Some(slot));
                         glow(ui, rect, state.glow(slot));
                     }
                     None => {
@@ -183,12 +176,6 @@ pub fn show(
         });
     }
 
-    ui.add(
-        TextEdit::singleline(&mut state.query)
-            .hint_text(tr("Szukaj (EN / PL)", "Search (EN / PL)"))
-            .desired_width(f32::INFINITY),
-    );
-
     let query = normalize(&state.query);
     let mut rows: Vec<(f32, usize)> = store
         .data
@@ -203,6 +190,7 @@ pub fn show(
                     .as_ref()
                     .is_some_and(|name| normalize(name).contains(&query))
         })
+        .filter(|(_, augment)| rarity.is_none() || augment.rarity.as_deref() == rarity)
         .map(|(index, _)| (store.rating(index), index))
         .filter(|(rating, _)| state.tier.is_none() || rating.map(|r| r.tier) == state.tier)
         .map(|(rating, index)| {
@@ -213,13 +201,10 @@ pub fn show(
     // Best first; the sort is stable and the data is already sorted by name.
     rows.sort_by(|a, b| b.0.total_cmp(&a.0));
 
-    let mut help = tr(
-        "Najedź: oceny źródeł. Prawy klik: własna (*).",
-        "Hover: rating of each source. Right click: your own (*).",
-    )
-    .to_owned();
-    if let Some(age) = store.patch() {
-        help += &format!(" {age}.");
+    let mut help = store.patch().unwrap_or_default();
+    if let Some(rarity) = rarity {
+        let only = tr("encounter daje tylko augmenty:", "the encounter offers only:");
+        help += &format!(" | {only} {rarity}");
     }
     ui.label(RichText::new(help).small().color(MUTED));
 
@@ -227,44 +212,25 @@ pub fn show(
         .auto_shrink(false)
         .show_rows(ui, ROW, rows.len(), |ui, range| {
             for (_, index) in &rows[range] {
-                changed |= row(ui, store, icons, *index, comp, false).1;
+                row(ui, store, icons, *index, comp, false);
             }
         });
-    changed
 }
 
-/// Where the row is, and whether the user changed its rating.
+/// Returns where the row is.
 fn row(
     ui: &mut egui::Ui,
-    store: &mut Store,
+    store: &Store,
     icons: Option<&Icons>,
     index: usize,
     comp: Option<usize>,
     best: bool,
-) -> (Rect, bool) {
-    let mode = store.settings.mode;
-    let rating = store.rating(index);
-    let sites = store
-        .site_scores(index)
-        .map(|score| score.map(Tier::from_score));
+) -> Rect {
     let Some(augment) = store.data.augments.get(index) else {
-        return (Rect::NOTHING, false);
+        return Rect::NOTHING;
     };
-    // The other language and the sources are shown on hover.
+    let rating = store.rating(index);
     let (name, other) = names(augment);
-    let [academy, metatft] = sites.map(|tier| tier.map_or("-", Tier::label));
-    let mut hint = format!("TFTAcademy: {academy}, MetaTFT: {metatft}");
-    if let Some(other) = other {
-        hint = format!("{other}\n{hint}");
-    }
-    let name = name.to_owned();
-    let id = &augment.id;
-    let own = if rating.is_some_and(|r| r.own) {
-        " *"
-    } else {
-        ""
-    };
-
     let response = card(ui, ROW, best);
     let rect = response.rect;
     let middle = rect.center().y;
@@ -277,13 +243,13 @@ fn row(
     );
     if let Some(icons) = icons {
         let center = pos2(rect.left() + 48.0, middle);
-        icons.paint(
-            painter,
-            id,
-            Rect::from_center_size(center, vec2(26.0, 26.0)),
-        );
+        let icon = Rect::from_center_size(center, vec2(26.0, 26.0));
+        icons.paint(painter, &augment.id, icon);
     }
-    let view = View { store, icons };
+    let view = View {
+        store,
+        icons,
+    };
     let mark = paint_mark(painter, &view, rect, comp, index, best);
     let name_rect = Rect::from_min_max(
         pos2(rect.left() + 68.0, rect.top()),
@@ -293,30 +259,11 @@ fn row(
         .max_rect(name_rect)
         .layout(Layout::left_to_right(Align::Center));
     ui.scope_builder(content, |ui| {
-        ui.add(Label::new(format!("{name}{own}")).truncate());
+        ui.add(Label::new(name).truncate());
     });
-    let response = response.on_hover_text(hint);
-
-    let mut choice = None;
-    response.context_menu(|ui| {
-        ui.label(format!("{} - {name}", mode_label(mode)));
-        for tier in Tier::ALL {
-            if ui.button(tier_text(Some(tier))).clicked() {
-                choice = Some(Some(tier));
-                ui.close();
-            }
-        }
-        if ui
-            .button(tr("Usuń własną ocenę", "Remove own rating"))
-            .clicked()
-        {
-            choice = Some(None);
-            ui.close();
-        }
-    });
-    if let Some(tier) = choice {
-        store.set_own_rating(index, tier);
-        return (rect, true);
+    // The name in the other language.
+    if let Some(other) = other {
+        response.on_hover_text(other);
     }
-    (rect, false)
+    rect
 }
