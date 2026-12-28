@@ -254,6 +254,20 @@ try {
         $box.SetBounds($area.Width * 0.007, $area.Height * 0.24 + $row * $area.Height * 0.05, $side, $side)
         $form.Controls.Add($box); $row++
     }
+    # A champion on the board: a green health bar with two items under it.
+    $bar = New-Object System.Windows.Forms.Panel
+    $bar.BackColor = [System.Drawing.Color]::FromArgb(60, 215, 70)
+    $bar.SetBounds(560, 420, [int]($area.Height * 0.066), 5)
+    $form.Controls.Add($bar)
+    $side = [int]($area.Height * 0.0261); $slot = 0
+    foreach ($id in "GuinsoosRageblade", "LastWhisper") {
+        $file = Join-Path $env:TEMP "$id.png"
+        Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_$id.png" -OutFile $file
+        $box = New-Object System.Windows.Forms.PictureBox
+        $box.SizeMode = "StretchImage"; $box.Image = [System.Drawing.Image]::FromFile($file)
+        $box.SetBounds(560 - [int]($area.Height * 0.0095) + $slot * $side, 420 + [int]($area.Height * 0.0105), $side, $side)
+        $form.Controls.Add($box); $slot++
+    }
     # The trait panel of a recorded game, plus three champions in the shop.
     # Expected on the board: Evelynn, Gragas, Lillia, Neeko, Seraphine.
     function Add-Text([string]$Text, [double]$X, [double]$Y) {

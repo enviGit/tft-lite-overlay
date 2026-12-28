@@ -261,15 +261,9 @@ fn item_row(
                 );
             }
             if response.clicked() {
-                opener
-                    .items
-                    .insert(item.name.clone(), held.saturating_add(1));
+                opener.set_item(&item.name, held.saturating_add(1));
             } else if response.secondary_clicked() {
-                if held > 1 {
-                    opener.items.insert(item.name.clone(), held - 1);
-                } else {
-                    opener.items.remove(&item.name);
-                }
+                opener.set_item(&item.name, held.saturating_sub(1));
             }
         }
     });

@@ -29,7 +29,7 @@ use windows::Win32::{
 };
 
 use crate::{
-    bench::{self, Component},
+    bench::{self, ARENA, ARENA_MAX_SIDE, Component},
     board::{SeenTrait, read_panel},
     capture::{SeeThrough, capture, keep_on_top},
     icons::Pack,
@@ -108,8 +108,10 @@ pub struct StateScan {
     pub traits: Vec<SeenTrait>,
     /// Champions on sale in the shop.
     pub champions: BTreeSet<usize>,
-    /// Item name to the number on the item bench.
+    /// Item name to the number on the item bench and on champions.
     pub items: BTreeMap<String, u8>,
+    /// The player's own board was in sight.
+    pub board_seen: bool,
     pub round: Option<Round>,
 }
 
@@ -337,6 +339,10 @@ impl Worker {
             .filter(|_| !config.components.is_empty())
             .map(|roi| capture(roi, 1, ITEMS_MAX_SIDE))
             .transpose()?;
+        let arena = bench
+            .as_ref()
+            .map(|_| capture(ARENA, 1, ARENA_MAX_SIDE))
+            .transpose()?;
         let small_shop = capture(config.shop, 1, ocr.max_side)?;
         // The game moves behind the half-transparent panel, so another moment
         // and size bring out names that the first picture hides.
@@ -368,11 +374,17 @@ impl Worker {
                 traits.push((name, left));
             }
         }
-        let items = bench
+        let mut items = bench
             .map(|bench| bench::count(&bench, &config.components))
             .unwrap_or_default();
+        let worn = arena.and_then(|arena| bench::worn(&arena, &config.components));
+        let board_seen = worn.is_some();
+        for (name, held) in worn.into_iter().flatten() {
+            *items.entry(name).or_insert(0) += held;
+        }
         Ok(StateScan {
             items,
+            board_seen,
             round,
             traits: read_panel(
                 &traits,

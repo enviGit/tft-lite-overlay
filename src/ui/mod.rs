@@ -279,7 +279,8 @@ impl App {
                     .iter()
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
                     .collect();
-                self.opener.update_items(&self.store, scan.items);
+                self.opener
+                    .update_items(&self.store, scan.items, scan.board_seen);
                 // One unreadable scan does not make the game start over.
                 self.round = scan.round.or(self.round);
                 self.scanned = (self.opener.clone(), self.comp);
@@ -518,8 +519,8 @@ impl App {
             .checkbox(
                 &mut settings.read_items,
                 tr(
-                    "Rozpoznawaj też itemy, artefakty i emblematy na ławce",
-                    "Also recognise items, artifacts and emblems on the bench",
+                    "Rozpoznawaj też itemy na ławce i na postaciach",
+                    "Also recognise items on the bench and on champions",
                 ),
             )
             .changed();

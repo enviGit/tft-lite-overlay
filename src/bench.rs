@@ -1,9 +1,9 @@
-//! Finds items on the item bench by comparing the captured strip
+//! Finds items on the item bench and on the board by comparing the captured strip
 //! with the icons from the cache. Runs only when F10 is pressed.
 
 use std::collections::BTreeMap;
 
-use crate::capture::Image;
+use crate::{capture::Image, model::Roi};
 
 /// Side of the grid a window is reduced to: a fast first pass, then a check.
 const COARSE: usize = 10;
@@ -62,6 +62,25 @@ impl Component {
     }
 }
 
+/// Demands on a match, and how far around the expected place to look.
+struct Limits {
+    score: f32,
+    lead: f32,
+    reach: f32,
+}
+
+/// The part of the screen with the board, for `worn`.
+pub const ARENA: Roi = Roi::new(0.15, 0.08, 0.70, 0.72);
+/// Longest side worth looking at, the size of `ARENA` on a 1080p screen.
+pub const ARENA_MAX_SIDE: u32 = 1344;
+/// Under a bar the place is known, so a small icon needs less of a match. In a
+/// recorded game real ones scored 0.73 and up, empty places up to 0.54.
+const WORN: Limits = Limits {
+    score: 0.66,
+    lead: 0.2,
+    reach: 2.0,
+};
+
 struct Hit {
     component: usize,
     score: f32,
@@ -96,6 +115,86 @@ pub fn count(strip: &Image, components: &[Component]) -> BTreeMap<String, u8> {
             .or_insert(0) += 1;
     }
     counts
+}
+
+/// Items worn by the player's champions. Their icons lie right under the
+/// health bar, which is green only for the player's own side. None when no such
+/// bar is in sight, for example on somebody else's board.
+pub fn worn(arena: &Image, components: &[Component]) -> Option<BTreeMap<String, u8>> {
+    // Everything here scales with the height of the screen.
+    let screen = arena.height as f32 / ARENA.h;
+    let side = screen * 0.0261;
+    let inner = side * (1.0 - 2.0 * CROP);
+    let bars = green_bars(arena, screen);
+    if bars.is_empty() {
+        return None;
+    }
+    let mut counts = BTreeMap::new();
+    for [left, top] in bars {
+        // Up to three icons from the left, without gaps.
+        for slot in 0..3_u8 {
+            let x = left - screen * 0.0095 + f32::from(slot) * side;
+            let corner = [x + side * CROP, top + screen * 0.0105 + side * CROP];
+            let Some(hit) = refine(arena, components, corner, inner, &WORN) else {
+                break;
+            };
+            *counts
+                .entry(components[hit.component].name.clone())
+                .or_insert(0) += 1;
+        }
+    }
+    Some(counts)
+}
+
+/// Left top corners of green health bars. Marks split a bar into parts, and
+/// damage shortens it, but the left end stays.
+fn green_bars(image: &Image, screen: f32) -> Vec<[f32; 2]> {
+    let width = image.width as usize;
+    let green = |x: usize, y: usize| {
+        let at = (y * width + x) * 4;
+        let [b, g, r] = [0, 1, 2].map(|channel| i32::from(image.pixels[at + channel]));
+        g > 140 && g - r > 60 && g - b > 60
+    };
+    let shortest = (screen * 0.02) as usize;
+    let gap = (screen * 0.004).ceil() as usize;
+    // Left end, right end, first and last row.
+    let mut bars: Vec<[usize; 4]> = Vec::new();
+    for y in 0..image.height as usize {
+        let mut x = 0;
+        while x < width {
+            if !green(x, y) {
+                x += 1;
+                continue;
+            }
+            let (start, mut last) = (x, x);
+            while x < width && x - last <= gap {
+                if green(x, y) {
+                    last = x;
+                }
+                x += 1;
+            }
+            if last - start < shortest {
+                continue;
+            }
+            let known = bars
+                .iter_mut()
+                .find(|bar| bar[0].abs_diff(start) <= 2 && y - bar[3] <= 1);
+            match known {
+                Some(bar) => {
+                    bar[1] = bar[1].max(last);
+                    bar[3] = y;
+                }
+                None => bars.push([start, last, y, y]),
+            }
+        }
+    }
+    bars.into_iter()
+        .filter(|[left, right, top, bottom]| {
+            let (wide, tall) = ((right - left) as f32, (bottom - top + 1) as f32);
+            wide <= screen * 0.085 && tall >= 2.0 && tall <= screen * 0.012
+        })
+        .map(|[left, _, top, _]| [left as f32, top as f32])
+        .collect()
 }
 
 /// Looks for icons whose inner part is `inner` pixels wide.
@@ -144,7 +243,12 @@ fn scan(strip: &Image, components: &[Component], inner: f32) -> Vec<Hit> {
             continue;
         }
         tried.push([x, y]);
-        if let Some(hit) = refine(strip, components, [x, y], inner)
+        let limits = Limits {
+            score: MIN_SCORE,
+            lead: MIN_LEAD,
+            reach: cell * 0.7,
+        };
+        if let Some(hit) = refine(strip, components, [x, y], inner, &limits)
             && hits
                 .iter()
                 .all(|other| apart([other.x, other.y], [hit.x, hit.y]))
@@ -156,8 +260,14 @@ fn scan(strip: &Image, components: &[Component], inner: f32) -> Vec<Hit> {
 }
 
 /// Checks a candidate in detail, trying small shifts and sizes around it.
-fn refine(strip: &Image, components: &[Component], at: [f32; 2], inner: f32) -> Option<Hit> {
-    let shift = inner / COARSE as f32 * 0.7;
+fn refine(
+    strip: &Image,
+    components: &[Component],
+    at: [f32; 2],
+    inner: f32,
+    limits: &Limits,
+) -> Option<Hit> {
+    let shift = limits.reach;
     let mut best: Option<(Hit, Vec<f32>)> = None;
     for zoom in [0.94, 1.0, 1.06] {
         let side = inner * zoom;
@@ -189,14 +299,14 @@ fn refine(strip: &Image, components: &[Component], at: [f32; 2], inner: f32) -> 
             }
         }
     }
-    let (hit, grid) = best.filter(|(hit, _)| hit.score >= MIN_SCORE)?;
+    let (hit, grid) = best.filter(|(hit, _)| hit.score >= limits.score)?;
     let art = &components[hit.component].fine;
     let runner_up = components
         .iter()
         .filter(|other| dot(art, &other.fine) < SAME_ART)
         .map(|other| dot(&grid, &other.fine))
         .fold(0.0, f32::max);
-    (hit.score - runner_up >= MIN_LEAD).then_some(hit)
+    (hit.score - runner_up >= limits.lead).then_some(hit)
 }
 
 /// Averages `area` (x, y, width, height) of a BGRA image into cells of three
@@ -391,6 +501,54 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn worn_items_are_found_under_green_bars_only() {
+        let components = components();
+        let (width, height) = (1344_usize, 778_usize);
+        let mut pixels = vec![90_u8; width * height * 4];
+        let mut paint = |x: usize, y: usize, color: [u8; 3]| {
+            pixels[(y * width + x) * 4..][..3].copy_from_slice(&color);
+        };
+        let size = 28;
+        for (left, top, color, seeds) in [
+            (300, 200, [60, 210, 70], &[2_u32, 5, 2][..]),
+            (700, 420, [60, 210, 70], &[7]),
+            (900, 600, [60, 210, 70], &[]),
+            (500, 100, [40, 40, 200], &[1, 3]),
+        ] {
+            for y in top..top + 6 {
+                for x in left..left + 72 {
+                    // Dark marks split the bar.
+                    let mark = (x - left) % 20 == 19;
+                    paint(x, y, if mark { [10, 30, 10] } else { color });
+                }
+            }
+            for (slot, seed) in seeds.iter().enumerate() {
+                let art = icon(*seed);
+                for y in 0..size {
+                    for x in 0..size {
+                        let from = (y * SIDE / size * SIDE + x * SIDE / size) * 4;
+                        let color = [art[from + 2], art[from + 1], art[from]];
+                        paint(left - 10 + slot * size + x, top + 11 + y, color);
+                    }
+                }
+            }
+        }
+        let arena = Image {
+            width: width as u32,
+            height: height as u32,
+            pixels,
+        };
+        let found = worn(&arena, &components).unwrap();
+        let expected = [("item 2", 2), ("item 5", 1), ("item 7", 1)];
+        let expected: BTreeMap<String, u8> = expected
+            .into_iter()
+            .map(|(name, held)| (name.to_owned(), held))
+            .collect();
+        assert_eq!(found, expected);
+        assert!(worn(&strip(702, 40, &[1]), &components).is_none());
     }
 
     #[test]

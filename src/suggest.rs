@@ -24,6 +24,8 @@ const ENCOUNTER: f32 = 2.0;
 pub struct Opener {
     /// Item name to the number held: components, finished and special items.
     pub items: BTreeMap<String, u8>,
+    /// Names of the items that were clicked by hand.
+    pub by_hand: BTreeSet<String>,
     /// Champions clicked by hand.
     pub units: BTreeSet<String>,
     /// Champions on the board, worked out from the traits.
@@ -59,6 +61,7 @@ impl Opener {
                 fresh.items.insert(name.clone(), held - before);
             }
         }
+        fresh.by_hand = fresh.items.keys().cloned().collect();
         fresh.units = self.units.difference(&scanned.units).cloned().collect();
         if self.encounter != scanned.encounter {
             fresh.encounter = self.encounter.take();
@@ -66,51 +69,42 @@ impl Opener {
         *self = fresh;
     }
 
-    /// Takes over what a scan saw on the bench. Finished items stay known,
-    /// because they leave the bench once a champion wears them. A scan that saw
-    /// nothing keeps what was clicked by hand.
-    pub fn update_items(&mut self, store: &Store, mut seen: BTreeMap<String, u8>) {
-        if seen.is_empty() {
-            return;
+    /// Changes how many of an item are held, by hand.
+    pub fn set_item(&mut self, name: &str, held: u8) {
+        if held > 0 {
+            self.items.insert(name.to_owned(), held);
+            self.by_hand.insert(name.to_owned());
+        } else {
+            self.items.remove(name);
+            self.by_hand.remove(name);
         }
-        if let Some(built) = self.built_since(store, &seen) {
-            *self.items.entry(built).or_insert(0) += 1;
+    }
+
+    /// Takes over the items a scan saw on the bench and, with `board_seen`, on
+    /// champions. Items change during a game, so the scan is right even when
+    /// fewer are left. What was clicked by hand stays, and without a look at
+    /// the board so does everything a champion could be wearing.
+    pub fn update_items(
+        &mut self,
+        store: &Store,
+        mut seen: BTreeMap<String, u8>,
+        board_seen: bool,
+    ) {
+        if seen.is_empty() && !board_seen {
+            return;
         }
         for (name, held) in &self.items {
             let worn = store
                 .item(name)
                 .and_then(|item| item.kind())
                 .is_some_and(ItemKind::is_worn);
-            if worn {
+            if worn && (!board_seen || self.by_hand.contains(name)) {
                 let count = seen.entry(name.clone()).or_insert(0);
                 *count = (*count).max(*held);
             }
         }
         self.items = seen;
-    }
-
-    /// Two components that are gone were made into an item right on a champion.
-    /// With more of them gone it is not clear which went together.
-    fn built_since(&self, store: &Store, seen: &BTreeMap<String, u8>) -> Option<String> {
-        let mut gone = Vec::new();
-        for (name, held) in &self.items {
-            if store.item(name)?.is_component() {
-                let left = seen.get(name).copied().unwrap_or(0);
-                gone.extend((left..*held).map(|_| name));
-            }
-        }
-        let [a, b] = gone[..] else {
-            return None;
-        };
-        let item = store.data.items.iter().find(|item| {
-            store.recipe(&item.name).is_some_and(|[x, y]| {
-                (x == a && y == b) || (x == b && y == a)
-            })
-        })?;
-        // Dropped on the bench instead, where the scan has already seen it.
-        let before = self.items.get(&item.name).copied().unwrap_or(0);
-        let now = seen.get(&item.name).copied().unwrap_or(0);
-        (now <= before).then(|| item.name.clone())
+        self.by_hand.retain(|name| self.items.contains_key(name));
     }
 
     /// Adds a champion, or removes it wherever it came from.
@@ -975,32 +969,28 @@ mod tests {
     }
 
     #[test]
-    fn items_made_right_on_a_champion_are_noticed() {
+    fn a_look_at_the_board_replaces_items_that_were_reforged() {
         let store = Store::for_tests();
         let scan = |items: &[(&str, u8)]| opener(items, &[]).items;
-        // Two swords are gone: a Deathblade.
-        let mut held = opener(&[("B.F. Sword", 2), ("Chain Vest", 1)], &[]);
-        held.update_items(&store, scan(&[("Chain Vest", 1)]));
-        assert_eq!(held.items, scan(&[("Chain Vest", 1), ("Deathblade", 1)]));
-        // It stays known, and is not counted again from the bench.
-        held.update_items(&store, scan(&[("Chain Vest", 2)]));
-        assert_eq!(held.items, scan(&[("Chain Vest", 2), ("Deathblade", 1)]));
-        let mut held = opener(&[("B.F. Sword", 2)], &[]);
-        held.update_items(&store, scan(&[("Deathblade", 1)]));
-        assert_eq!(held.items, scan(&[("Deathblade", 1)]));
-        // Four gone could be several pairs.
-        let mut held = opener(&[("B.F. Sword", 2), ("Chain Vest", 2)], &[]);
-        held.update_items(&store, scan(&[("Giant's Belt", 1)]));
-        assert_eq!(held.items, scan(&[("Giant's Belt", 1)]));
+        let mut held = opener(&[("Deathblade", 1), ("B.F. Sword", 1)], &[]);
+        held.set_item("Dawncore", 1);
+        held.update_items(&store, scan(&[("Last Whisper", 1)]), true);
+        assert_eq!(held.items, scan(&[("Dawncore", 1), ("Last Whisper", 1)]));
+        // On another board nothing is known about worn items.
+        held.update_items(&store, scan(&[("Chain Vest", 1)]), false);
+        assert_eq!(held.items.len(), 3);
+        held.set_item("Dawncore", 0);
+        held.update_items(&store, BTreeMap::new(), true);
+        assert!(held.items.is_empty());
     }
 
     #[test]
     fn a_worn_artifact_stays_known_after_the_next_scan() {
         let store = Store::for_tests();
         let mut opener = opener(&[("Dawncore", 1), ("B.F. Sword", 2)], &[]);
-        opener.update_items(&store, BTreeMap::new());
+        opener.update_items(&store, BTreeMap::new(), false);
         assert_eq!(opener.items.len(), 2);
-        opener.update_items(&store, [("Chain Vest".to_owned(), 1)].into());
+        opener.update_items(&store, [("Chain Vest".to_owned(), 1)].into(), false);
         let names: Vec<&String> = opener.items.keys().collect();
         assert_eq!(names, ["Chain Vest", "Dawncore"]);
     }
