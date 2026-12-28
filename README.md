@@ -10,8 +10,9 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
   <img src="docs/calculator.png" width="49%" alt="Roll calculator">
   <img src="docs/extras.png" width="49%" alt="Payouts of traits and champions with their odds">
 </p>
-<p align="center">
+<p>
   <img src="docs/bar.png" width="49%" alt="Small bar with a pinned comp">
+  <img src="docs/hints.png" width="49%" alt="Hints after a scan">
 </p>
 
 ## Features
