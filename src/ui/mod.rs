@@ -37,7 +37,7 @@ use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, t
 
 /// Wide enough for all 16 champions of cost 3 in one row.
 pub const SIZE: Vec2 = vec2(530.0, 620.0);
-pub const MIN_SIZE: Vec2 = vec2(500.0, 300.0);
+pub const MIN_SIZE: Vec2 = vec2(520.0, 300.0);
 const PARKED: Pos2 = pos2(-20_000.0, -20_000.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -410,10 +410,14 @@ impl App {
         if drag.drag_started() {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
         }
-        ui.horizontal(|ui| {
+        // A fixed height, so that everything is centred on one line.
+        let size = vec2(ui.available_width(), theme::TITLE_HEIGHT);
+        ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+            ui.set_min_height(theme::TITLE_HEIGHT);
             ui.spacing_mut().item_spacing.x = 2.0;
             if let Some(logo) = &self.logo {
-                ui.image((logo.id(), egui::vec2(20.0, 20.0)));
+                ui.image((logo.id(), egui::vec2(24.0, 24.0)));
+                ui.add_space(4.0);
             }
             for (tab, name) in [
                 (Tab::Start, "Start"),
@@ -427,19 +431,17 @@ impl App {
                 }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.spacing_mut().item_spacing.x = 10.0;
                 let hint = format!(
                     "{} ({} {})",
                     tr("Zamknij", "Close"),
                     self.store.settings.keys.show.label(),
                     tr("tylko ukrywa", "only hides")
                 );
-                let close = ui.add(Button::new("X").frame(false)).on_hover_text(hint);
-                if close.clicked() {
+                if theme::close_button(ui).on_hover_text(hint).clicked() {
                     ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                 }
                 // Applies to every tab, so it lives next to them.
-                ui.spacing_mut().item_spacing.x = 2.0;
+                ui.add_space(8.0);
                 self.settings_dirty |= mode_switch(ui, &mut self.store);
             });
         });

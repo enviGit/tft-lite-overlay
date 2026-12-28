@@ -23,6 +23,8 @@ pub const MUTED: Color32 = Color32::from_rgb(150, 160, 178);
 pub const WARN: Color32 = Color32::from_rgb(255, 190, 90);
 pub const LINE: Color32 = Color32::from_rgb(52, 62, 84);
 pub const EMPTY: Color32 = Color32::from_rgb(44, 52, 72);
+const CLOSE: Color32 = Color32::from_rgb(196, 62, 62);
+pub const TITLE_HEIGHT: f32 = 28.0;
 const CARD: Color32 = Color32::from_rgb(24, 30, 44);
 const CARD_HOVER: Color32 = Color32::from_rgb(34, 43, 62);
 const CARD_SELECTED: Color32 = Color32::from_rgb(38, 50, 66);
@@ -192,25 +194,42 @@ pub fn badge(ui: &mut egui::Ui, size: f32, tier: Option<Tier>) {
     paint_badge(ui.painter(), rect.center(), size, tier);
 }
 
-/// Tab with a gold underline when selected.
+/// Tab with a gold underline when selected, as tall as the title bar.
 pub fn tab(ui: &mut egui::Ui, text: &str, selected: bool) -> Response {
     let color = if selected { GOLD } else { MUTED };
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_owned(), bold(14.0), color);
-    let size = galley.size() + vec2(12.0, 10.0);
+    let size = vec2(galley.size().x + 12.0, TITLE_HEIGHT);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let text_color = if response.hovered() { TEXT } else { color };
+    let at = rect.center() - galley.size() / 2.0;
     ui.painter()
-        .galley_with_override_text_color(rect.min + vec2(6.0, 4.0), galley, text_color);
+        .galley_with_override_text_color(at, galley, text_color);
     if selected {
+        let y = rect.bottom() - 1.0;
         ui.painter().line_segment(
-            [
-                pos2(rect.left() + 6.0, rect.bottom() - 1.0),
-                pos2(rect.right() - 6.0, rect.bottom() - 1.0),
-            ],
+            [pos2(rect.left() + 6.0, y), pos2(rect.right() - 6.0, y)],
             Stroke::new(2.0, GOLD),
         );
+    }
+    response
+}
+
+/// A drawn cross that turns red under the pointer.
+pub fn close_button(ui: &mut egui::Ui) -> Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+    let (fill, line, color) = if response.hovered() {
+        (CLOSE, CLOSE, Color32::WHITE)
+    } else {
+        (CARD, LINE, MUTED)
+    };
+    let painter = ui.painter();
+    painter.rect(rect, 6.0, fill, Stroke::new(1.0, line), StrokeKind::Inside);
+    let (center, arm) = (rect.center(), 4.0);
+    for side in [-1.0, 1.0] {
+        let end = vec2(arm, arm * side);
+        painter.line_segment([center - end, center + end], Stroke::new(1.8, color));
     }
     response
 }

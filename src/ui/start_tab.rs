@@ -34,6 +34,8 @@ pub fn show(
     let mut open = false;
     let view = View { store, icons };
     ui.horizontal(|ui| {
+        // As tall as the picker, so that all of it is centred on one line.
+        ui.set_min_height(24.0);
         ui.label(
             RichText::new(tr(
                 "Kliknij, co wypadło. Prawy klik odejmuje.",
@@ -45,7 +47,7 @@ pub fn show(
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.add_space(10.0); // clear of the scroll bar, like the cards
             // Always there, so the first click does not move the icons.
-            let clear = Button::new(tr("Wyczyść", "Clear")).small();
+            let clear = Button::new(tr("Wyczyść", "Clear"));
             if ui.add_enabled(!opener.is_empty(), clear).clicked() {
                 *opener = Opener::default();
             }
