@@ -224,6 +224,11 @@ try {
     $process.Refresh()
     "Following rerolls: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
     Save-Screen "f9-reroll"
+    # The overlay lies over the cards: they are read from behind it.
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 250, 140, 0, 0, 0x15)
+    Send-Key 0x78
+    Wait-Pumping 2000
+    Save-Screen "f9-covered"
     # Items on the bench: the real icons at the size the game uses.
     $version = (Get-Content $icons -Raw | ConvertFrom-Json).version.Split("+")[0]
     $form.Controls.Clear()

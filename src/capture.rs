@@ -1,6 +1,9 @@
 //! One-shot GDI capture of a screen region. Never touches the game process.
 
-use std::ffi::c_void;
+use std::{
+    ffi::c_void,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC,
@@ -10,10 +13,12 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::{
     Win32::{
-        Foundation::RECT,
+        Foundation::{HWND, RECT},
+        Graphics::Dwm::DwmFlush,
         UI::WindowsAndMessaging::{
             FindWindowW, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, SWP_NOACTIVATE,
-            SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+            SWP_NOMOVE, SWP_NOSIZE, SetWindowDisplayAffinity, SetWindowPos, WDA_EXCLUDEFROMCAPTURE,
+            WDA_NONE,
         },
     },
     core::{HSTRING, PCWSTR},
@@ -22,6 +27,50 @@ use windows::{
 use crate::{lang::tr, model::Roi};
 
 pub const WINDOW_TITLE: &str = "TFT Lite Overlay";
+
+/// Set while captures show what is behind the overlay.
+static SEE_THROUGH: AtomicBool = AtomicBool::new(false);
+
+/// While this lives, captures show the game behind the overlay; on the screen
+/// nothing changes. Only for the time of a scan, or the overlay would also be
+/// missing from the player's own screenshots and streams.
+pub struct SeeThrough(Option<HWND>);
+
+impl SeeThrough {
+    pub fn new() -> Self {
+        // SAFETY: the handle is used right away and belongs to this process.
+        let window = unsafe {
+            overlay().filter(|window| {
+                SetWindowDisplayAffinity(*window, WDA_EXCLUDEFROMCAPTURE).is_ok()
+            })
+        };
+        if window.is_some() {
+            // It takes effect with the next frames of the desktop.
+            for _ in 0..2 {
+                // SAFETY: only waits.
+                let _ = unsafe { DwmFlush() };
+            }
+            SEE_THROUGH.store(true, Ordering::Relaxed);
+        }
+        Self(window)
+    }
+}
+
+impl Drop for SeeThrough {
+    fn drop(&mut self) {
+        SEE_THROUGH.store(false, Ordering::Relaxed);
+        if let Some(window) = self.0 {
+            // SAFETY: fails harmlessly when the window is gone.
+            let _ = unsafe { SetWindowDisplayAffinity(window, WDA_NONE) };
+        }
+    }
+}
+
+fn overlay() -> Option<HWND> {
+    let title = HSTRING::from(WINDOW_TITLE);
+    // SAFETY: `title` outlives the call.
+    unsafe { FindWindowW(PCWSTR::null(), &title) }.ok()
+}
 
 /// Top-down BGRA pixels.
 pub struct Image {
@@ -132,8 +181,11 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
         height: out_h as u32,
         pixels,
     };
-    // Otherwise the overlay would read the names it shows itself.
-    if let Some(own) = own_window() {
+    // Older Windows cannot hide the overlay from captures. Without this it
+    // would read the names it shows itself.
+    if !SEE_THROUGH.load(Ordering::Relaxed)
+        && let Some(own) = own_window()
+    {
         let column = |at: i32| (at - x) as f32 / w as f32;
         let row = |at: i32| (at - y) as f32 / h as f32;
         image.blank(
@@ -146,24 +198,17 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
 
 /// Puts the overlay back above the game, in case another window covered it.
 pub fn keep_on_top() {
-    let title = HSTRING::from(WINDOW_TITLE);
-    // SAFETY: `title` outlives the call; the handle is used right away.
-    unsafe {
-        if let Ok(window) = FindWindowW(PCWSTR::null(), &title) {
-            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-            let _ = SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
-        }
+    if let Some(window) = overlay() {
+        let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+        // SAFETY: the handle is used right away.
+        let _ = unsafe { SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, flags) };
     }
 }
 
 fn own_window() -> Option<RECT> {
-    let title = HSTRING::from(WINDOW_TITLE);
     let mut rect = RECT::default();
-    // SAFETY: `title` and `rect` outlive both calls.
-    unsafe {
-        let window = FindWindowW(PCWSTR::null(), &title).ok()?;
-        GetWindowRect(window, &mut rect).ok()?;
-    }
+    // SAFETY: `rect` outlives the call.
+    unsafe { GetWindowRect(overlay()?, &mut rect) }.ok()?;
     Some(rect)
 }
 

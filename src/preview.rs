@@ -31,7 +31,13 @@ const THICKNESS: i32 = 3;
 /// Everything painted in this colour is see-through.
 const CLEAR: COLORREF = COLORREF(0);
 /// Blue, green, red; one per region.
-const COLORS: [u32; 5] = [0x0068_B2D6, 0x00D8_C856, 0x006C_D86C, 0x00FF_82C4, 0x00FF_FFFF];
+const COLORS: [u32; 5] = [
+    0x0068_B2D6,
+    0x00D8_C856,
+    0x006C_D86C,
+    0x00FF_82C4,
+    0x00FF_FFFF,
+];
 
 #[derive(Default)]
 struct State {
@@ -74,11 +80,8 @@ impl Preview {
             return false;
         };
         let (width, height) = (area.right - area.left, area.bottom - area.top);
-        let style = WS_EX_LAYERED
-            | WS_EX_TRANSPARENT
-            | WS_EX_TOPMOST
-            | WS_EX_NOACTIVATE
-            | WS_EX_TOOLWINDOW;
+        let style =
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
         // The system's own window class is enough; 4 is SS_BLACKRECT.
         let kind = WS_POPUP | WINDOW_STYLE(4);
         // SAFETY: plain calls; the window is destroyed on this thread below.

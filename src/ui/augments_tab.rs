@@ -165,8 +165,8 @@ pub fn show(
                     None => {
                         ui.label(
                             RichText::new(tr(
-                                "?  nie rozpoznano albo zasłonięte tym oknem",
-                                "?  not recognised or covered by this window",
+                                "?  nie rozpoznano",
+                                "?  not recognised",
                             ))
                             .color(MUTED),
                         );

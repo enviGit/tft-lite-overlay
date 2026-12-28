@@ -31,7 +31,7 @@ use windows::Win32::{
 use crate::{
     bench::{self, Component},
     board::{SeenTrait, read_panel},
-    capture::{capture, keep_on_top},
+    capture::{SeeThrough, capture, keep_on_top},
     icons::Pack,
     lang::tr,
     model::{DataSet, Keys, Roi, Round},
@@ -316,29 +316,39 @@ impl Worker {
     fn scan_augments(&mut self) -> Result<Cards, String> {
         let roi = self.config().augments;
         let ocr = self.ocr()?;
-        let lines = ocr.read(&capture(roi, 2, ocr.max_side)?)?;
+        let see_through = SeeThrough::new();
+        let image = capture(roi, 2, ocr.max_side)?;
+        drop(see_through);
+        let lines = ocr.read(&image)?;
         Ok(find_augments(&lines, &self.augments))
     }
 
     fn scan_state(&mut self) -> Result<StateScan, String> {
         let config = self.config();
         let ocr = self.ocr()?;
+        let see_through = SeeThrough::new();
         let panel = capture(config.traits, 2, ocr.max_side)?;
+        let shop = capture(config.shop, 2, ocr.max_side)?;
+        let round = capture(ROUND, 4, ocr.max_side)?;
+        let bench = config
+            .items
+            .filter(|_| !config.components.is_empty())
+            .map(|roi| capture(roi, 1, ITEMS_MAX_SIDE))
+            .transpose()?;
+        // All pictures are taken, so the overlay hides for the shortest time.
+        drop(see_through);
         let trait_lines = ocr.read(&panel)?;
-        let shop = ocr.read(&capture(config.shop, 2, ocr.max_side)?)?;
+        let shop = ocr.read(&shop)?;
         let round = ocr
-            .read(&capture(ROUND, 4, ocr.max_side)?)?
+            .read(&round)?
             .iter()
             .find_map(|line| {
                 let words: Vec<&str> = line.iter().map(|word| word.text.as_str()).collect();
                 Round::find(&words.join(" "))
             });
-        let items = match config.items {
-            Some(roi) if !config.components.is_empty() => {
-                bench::count(&capture(roi, 1, ITEMS_MAX_SIDE)?, &config.components)
-            }
-            _ => BTreeMap::new(),
-        };
+        let items = bench
+            .map(|bench| bench::count(&bench, &config.components))
+            .unwrap_or_default();
         Ok(StateScan {
             items,
             round,
