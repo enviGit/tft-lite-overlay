@@ -151,6 +151,31 @@ if ((Get-Left $process.MainWindowHandle) -lt -10000) { throw "The new key does n
 Stop-Process $process
 $process.WaitForExit()
 
+# Arrows after a new patch: the saved data pretends to be from an older one.
+if (Test-Path $cache) {
+    $original = Get-Content $cache -Raw
+    $old = $original | ConvertFrom-Json -AsHashtable
+    $old.patch = "19.1"; $old.fetched = 0
+    $shift = 0
+    foreach ($id in @($old.academy.Keys)) {
+        $old.academy[$id] = [Math]::Clamp($old.academy[$id] + @(-1, 0, 1)[$shift++ % 3], 1, 5)
+    }
+    foreach ($stat in $old.ranked) { $stat.average += @(-0.3, 0, 0.3)[$shift++ % 3] }
+    $old | ConvertTo-Json -Depth 20 | Set-Content $cache
+    $process = Start-Overlay "augments"
+    for ($i = 0; $i -lt 40 -and (Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable).fetched -eq 0; $i++) { Start-Sleep 1 }
+    Start-Sleep 1
+    Save-Screen "trend-augments"
+    Send-Click 60 28; Start-Sleep 1
+    Send-Click 28 100; Send-Click 66 100
+    Save-Screen "trend-comps"
+    Stop-Process $process
+    $process.WaitForExit()
+    $after = Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable
+    "Compared with patch: '$($after.before.patch)', $($after.before.augments.Count) augments, $($after.before.comps[0].Count) comps"
+    Set-Content $cache $original
+}
+
 # Two B.F. Swords and a unit on the start tab, drawn with real clicks.
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 Set-Content $settings '{"lang":"en","opacity":1.0}'
@@ -348,6 +373,22 @@ try {
     Save-Screen "bar-augments"
     $form.Controls.Clear()
     Wait-Pumping 6000 # following ends by itself
+    # Twisted Fate on the board and four Jhins in the shop.
+    Add-Text "Tango" ($area.Height * 0.121 - 4) ($area.Height * 0.24)
+    Add-Text "Trickshot" ($area.Height * 0.121 - 4) ($area.Height * 0.29)
+    Add-Text "Lvl. 7" ($area.Width * 0.146) ($area.Height * 0.818)
+    Add-Text "6/60" ($area.Width * 0.205) ($area.Height * 0.818)
+    Add-Text "72" ($area.Width * 0.490) ($area.Height * 0.818)
+    $row = 0
+    foreach ($name in "Jhin", "Jhin", "Ashe", "Jhin", "Jhin") { Add-Text $name ($area.Width * (0.255 + 0.105 * $row)) ($area.Height * 0.96); $row++ }
+    Send-Key 0x79
+    Wait-Pumping 2000
+    Save-Screen "hint-bar"
+    Send-Click 348 22 # expand
+    Wait-Pumping 1000
+    Send-Key 0x79
+    Wait-Pumping 2000
+    Save-Screen "hint"
     $form.Close()
 
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Width - 1), ($area.Height - 1)

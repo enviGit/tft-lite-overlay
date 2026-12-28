@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-28T18:30Z",
+ "updated": "2026-12-28T18:47Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -2347,7 +2347,16 @@
    "unlock": {
     "text": "4 unique Heartsteel or Prodigy champions.",
     "text_pl": "4 unikalnych bohaterów z cechą Heartsteel lub geniusz.",
-    "level": 7
+    "level": 7,
+    "needs": {
+     "champions": {
+      "count": 4,
+      "traits": [
+       "Heartsteel",
+       "Prodigy"
+      ]
+     }
+    }
    }
   },
   {
@@ -2498,7 +2507,16 @@
    ],
    "unlock": {
     "text": "3 unique K/DA or Renegade champions.",
-    "text_pl": "3 unikalnych bohaterów z cechą K/DA lub renegat."
+    "text_pl": "3 unikalnych bohaterów z cechą K/DA lub renegat.",
+    "needs": {
+     "champions": {
+      "count": 3,
+      "traits": [
+       "K/DA",
+       "Renegade"
+      ]
+     }
+    }
    }
   },
   {
@@ -2673,7 +2691,16 @@
    "unlock": {
     "text": "4 unique Pentakill or Swiftstriker champions.",
     "text_pl": "4 unikalnych bohaterów Pentakill lub napastników",
-    "level": 7
+    "level": 7,
+    "needs": {
+     "champions": {
+      "count": 4,
+      "traits": [
+       "Pentakill",
+       "Swiftstriker"
+      ]
+     }
+    }
    }
   },
   {
@@ -2877,7 +2904,10 @@
    "unlock": {
     "text": "Have 85 or more gold at the end of combat.",
     "text_pl": "Na koniec walki miej co najmniej 85 szt. złota.",
-    "level": 7
+    "level": 7,
+    "needs": {
+     "gold": 85
+    }
    }
   },
   {
@@ -3250,7 +3280,16 @@
    "unlock": {
     "text": "5 unique Beach Pop or Juggernaut champions.",
     "text_pl": "5 unikalnych bohaterów z cechą Plażowy Pop lub moloch.",
-    "level": 7
+    "level": 7,
+    "needs": {
+     "champions": {
+      "count": 5,
+      "traits": [
+       "Beach Pop",
+       "Juggernaut"
+      ]
+     }
+    }
    }
   },
   {

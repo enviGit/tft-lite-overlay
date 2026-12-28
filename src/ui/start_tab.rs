@@ -7,9 +7,10 @@ use eframe::egui::{
 
 use super::{
     ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading,
-    theme::{EMPTY, TEXT, bold, paint_star},
+    theme::{EMPTY, TEXT, bold, paint_star, paint_trend},
 };
 use crate::{
+    hints::Hint,
     lang::tr,
     model::{Encounter, Favour, Item, ItemKind},
     store::Store,
@@ -28,6 +29,7 @@ pub fn show(
     store: &Store,
     icons: Option<&crate::icons::Icons>,
     opener: &mut Opener,
+    hints: &mut Vec<Hint>,
     selected: &mut usize,
     grown: f32,
 ) -> bool {
@@ -50,10 +52,12 @@ pub fn show(
             let clear = Button::new(tr("Wyczyść", "Clear"));
             if ui.add_enabled(!opener.is_empty(), clear).clicked() {
                 *opener = Opener::default();
+                hints.clear();
             }
             encounter_picker(ui, store, opener);
         });
     });
+    super::hints::card(ui, &view, hints);
     // Components are always there to click, anything else once it is held.
     item_row(ui, &view, opener, 34.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
@@ -173,6 +177,11 @@ pub fn show(
                         .color(MUTED),
                 )
                 .on_hover_text(tr("Średnie miejsce", "Average placement"));
+            }
+            if let Some((better, text)) = store.comp_trend(suggestion.comp) {
+                let (rect, response) = ui.allocate_exact_size(vec2(10.0, 12.0), Sense::hover());
+                paint_trend(ui.painter(), rect.center(), better);
+                response.on_hover_text(text);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 3.0;

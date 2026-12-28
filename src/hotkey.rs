@@ -36,7 +36,7 @@ use crate::{
     icons::Pack,
     lang::tr,
     model::{DataSet, Keys, Roi, Round},
-    ocr::{Ocr, find_augments, find_names, find_placed},
+    ocr::{Ocr, find_augments, find_cards, find_placed},
     odds::Purse,
     sources::SyncResult,
     store::NameIndex,
@@ -104,8 +104,8 @@ impl Follow {
 #[derive(Debug, Clone, Default)]
 pub struct StateScan {
     pub traits: Vec<SeenTrait>,
-    /// Champions on sale in the shop.
-    pub champions: BTreeSet<usize>,
+    /// Champions on sale in the shop from left to right, repeats included.
+    pub shop: Vec<usize>,
     /// Item name to the number on the item bench and on champions.
     pub items: BTreeMap<String, u8>,
     /// The player's own board was in sight.
@@ -404,7 +404,7 @@ impl Worker {
             purse,
             unread,
             traits: read_panel(&traits, config.traits, (panel.width, panel.height)),
-            champions: find_names(&shop, &self.champions),
+            shop: find_cards(&shop, &self.champions),
         })
     }
 }

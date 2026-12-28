@@ -25,7 +25,6 @@ pub fn show(
     if !comp.style.is_empty() {
         ui.label(RichText::new(&comp.style).strong());
     }
-    comp_notes(ui, comp);
     let Some(plan) = comp
         .tempo
         .as_ref()
@@ -38,6 +37,7 @@ pub fn show(
             ))
             .color(MUTED),
         );
+        comp_notes(ui, comp);
         return header;
     };
 
@@ -61,6 +61,7 @@ pub fn show(
             ui.add_space(4.0);
         }
     });
+    comp_notes(ui, comp);
     for (title, entries) in [
         (tr("Kiedy rollować", "When to roll"), &plan.roll),
         (tr("Zmiana planu", "Change of plan"), &plan.reset),

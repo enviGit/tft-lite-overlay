@@ -8,6 +8,7 @@ mod bench;
 mod board;
 mod capture;
 mod frame;
+mod hints;
 mod hotkey;
 mod hud;
 mod icons;

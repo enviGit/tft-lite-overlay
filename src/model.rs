@@ -319,6 +319,17 @@ pub struct Unlock {
     pub text_pl: Option<String>,
     /// The player's level that is needed as well.
     pub level: Option<u8>,
+    /// The condition, where a scan can check it.
+    pub needs: Option<Needs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Needs {
+    /// Different champions with any of these traits.
+    Champions { count: u8, traits: Vec<String> },
+    /// Gold at the end of combat.
+    Gold(u32),
 }
 
 #[derive(Debug, Clone, Deserialize)]

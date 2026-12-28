@@ -14,7 +14,7 @@ use crate::{
         BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier, UserSettings,
         grade,
     },
-    sources::{FORMAT, Scores, SyncResult, Synced, now},
+    sources::{Before, FORMAT, Scores, SyncResult, Synced, now},
 };
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
@@ -225,6 +225,7 @@ impl Store {
         if self.synced.set != self.data.set {
             self.synced = Synced::default();
         }
+        let before = self.snapshot();
         let mut keep = |name: &str, outcome: Result<(), String>| match outcome {
             Ok(()) => updated = true,
             Err(e) => errors.push(format!("{name}: {e}")),
@@ -280,6 +281,9 @@ impl Store {
         }
         if updated {
             self.synced.set = self.data.set;
+            if !before.patch.is_empty() && before.patch != self.synced.patch {
+                self.synced.before = Some(before);
+            }
             self.synced.format = FORMAT;
             self.synced.fetched = now();
             self.comps = all_comps(&self.data, &self.synced);
@@ -306,6 +310,52 @@ impl Store {
         Some(Rating {
             tier: Tier::from_score(score),
             score,
+        })
+    }
+
+    /// Ratings and results as they are now, to compare the next patch with.
+    fn snapshot(&self) -> Before {
+        let augments = self.data.augments.iter().enumerate();
+        let results = |mode: usize| {
+            let comps = self.comps.iter().zip(&self.stats);
+            comps
+                .filter_map(|(comp, stats)| {
+                    Some((favourite_key(comp), stats[mode].as_ref()?.average))
+                })
+                .collect()
+        };
+        Before {
+            patch: self.synced.patch.clone(),
+            augments: augments
+                .filter_map(|(index, augment)| {
+                    Some((augment.id.clone(), self.rating(index)?.score))
+                })
+                .collect(),
+            comps: [results(0), results(1)],
+        }
+    }
+
+    /// Whether an augment got better since the last patch, and what it was
+    /// then. None when it moved by less than a grade.
+    pub fn augment_trend(&self, index: usize) -> Option<(bool, String)> {
+        let before = self.synced.before.as_ref()?;
+        let old = *before.augments.get(&self.data.augments.get(index)?.id)?;
+        let new = self.rating(index)?.score;
+        ((new - old).abs() >= 0.3).then(|| {
+            let text = format!("Patch {}: {}", before.patch, grade(old));
+            (new > old, text)
+        })
+    }
+
+    /// The same for the average placement of a comp in the selected mode.
+    pub fn comp_trend(&self, comp: usize) -> Option<(bool, String)> {
+        let before = self.synced.before.as_ref()?;
+        let key = favourite_key(self.comps.get(comp)?);
+        let old = *before.comps[self.settings.mode as usize].get(&key)?;
+        let new = self.comp_stat(comp)?.average;
+        ((new - old).abs() >= 0.1).then(|| {
+            let text = format!("Patch {}: {old:.2}", before.patch);
+            (new < old, text)
         })
     }
 
@@ -960,7 +1010,7 @@ mod tests {
                 metatft: scores(3.0),
                 comps: Ok(vec![store.data.comps[0].clone()]),
                 ranked: Ok(Vec::new()),
-                double_up: Ok(vec![stat]),
+                double_up: Ok(vec![stat.clone()]),
                 item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
                 patch: Ok("19.2b".into()),
                 pro: Ok(vec![guide]),
@@ -973,6 +1023,9 @@ mod tests {
         assert_eq!(store.comps.len(), store.data.comps.len() + 1);
         assert_eq!(store.comps[0].notes.last().unwrap().get(), "Roll at 6");
         assert!(store.augment_fit(0, 0) > 0.5);
+
+        // The first download has nothing to compare with.
+        assert_eq!(store.augment_trend(0), None);
 
         // A failed refresh keeps the old copy and is reported.
         let failed = store.apply_sync(SyncResult {
@@ -989,6 +1042,33 @@ mod tests {
         assert!(failed.is_err());
         assert_eq!(store.synced.patch, "19.2b");
         assert_eq!(tier(&store), Some(Tier::A));
+        assert!(store.synced.before.is_none());
+
+        // The next patch is worse for the augment and better for the comp.
+        let better = CompStat {
+            average: 3.7,
+            ..stat.clone()
+        };
+        store
+            .apply_sync(SyncResult {
+                academy: scores(4.0),
+                metatft: scores(3.0),
+                comps: Ok(vec![store.data.comps[0].clone()]),
+                ranked: Ok(Vec::new()),
+                double_up: Ok(vec![better]),
+                item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
+                patch: Ok("19.3".into()),
+                pro: Ok(Vec::new()),
+                game_data: Ok(EMBEDDED.into()),
+            })
+            .unwrap();
+        let trend = store.augment_trend(0);
+        assert_eq!(trend, Some((false, "Patch 19.2b: A+".into())));
+        assert_eq!(store.comp_trend(0), None, "no Ranked results");
+        store.settings.mode = Mode::DoubleUp;
+        let trend = store.comp_trend(0);
+        assert_eq!(trend, Some((true, "Patch 19.2b: 4.00".into())));
+        store.settings.mode = Mode::default();
 
         store.save_settings().unwrap();
         store.save_settings().unwrap();

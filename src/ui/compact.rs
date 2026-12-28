@@ -11,6 +11,7 @@ use super::{
     theme::{TEXT, badge, bold, glow, grade_badge},
 };
 use crate::{
+    hints::Hint,
     lang::tr,
     model::Round,
     odds::Calculator,
@@ -109,6 +110,7 @@ pub fn show(
     calculator: &Calculator,
     selected: usize,
     round: Option<Round>,
+    hints: &[Hint],
 ) -> Output {
     let mut output = Output::default();
     let store = view.store;
@@ -257,5 +259,6 @@ pub fn show(
             ui.add_space(8.0);
         }
     });
+    super::hints::line(ui, view, hints);
     output
 }

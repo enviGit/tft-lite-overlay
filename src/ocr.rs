@@ -25,6 +25,9 @@ pub struct Word {
 
 pub type Line = Vec<Word>;
 
+/// Names closer than this, as a fraction of the shop, are on the same card.
+const SAME_CARD: f32 = 0.08;
+
 pub struct Ocr {
     engine: OcrEngine,
     pub max_side: u32,
@@ -110,16 +113,29 @@ pub fn find_augments(lines: &[Line], index: &NameIndex) -> [Option<usize>; 3] {
     })
 }
 
-/// All names present in the lines, trying runs of up to three words.
-pub fn find_names(lines: &[Line], index: &NameIndex) -> BTreeSet<usize> {
-    find_placed(lines, index)
-        .into_iter()
-        .map(|(name, _)| name)
-        .collect()
+/// Champions in the shop from left to right, repeats included. The lines may
+/// come from several reads of the same shop.
+pub fn find_cards(lines: &[Line], index: &NameIndex) -> Vec<usize> {
+    let mut cards: Vec<(usize, f32)> = Vec::new();
+    for (name, left) in find_every(lines, index) {
+        if cards.iter().all(|(_, other)| (other - left).abs() > SAME_CARD) {
+            cards.push((name, left));
+        }
+    }
+    cards.sort_by(|a, b| a.1.total_cmp(&b.1));
+    cards.into_iter().map(|(name, _)| name).collect()
 }
 
-/// Like `find_names`, with the left edge of each name. No name repeats.
+/// All names in the lines with the left edge of each. No name repeats.
 pub fn find_placed(lines: &[Line], index: &NameIndex) -> Vec<(usize, f32)> {
+    let mut found = find_every(lines, index);
+    let mut known = BTreeSet::new();
+    found.retain(|(name, _)| known.insert(*name));
+    found
+}
+
+/// Tries runs of up to three words.
+fn find_every(lines: &[Line], index: &NameIndex) -> Vec<(usize, f32)> {
     let mut found: Vec<(usize, f32)> = Vec::new();
     for line in lines {
         let mut start = 0;
@@ -140,9 +156,7 @@ pub fn find_placed(lines: &[Line], index: &NameIndex) -> Vec<(usize, f32)> {
             });
             match hit {
                 Some((name, count)) => {
-                    if found.iter().all(|(other, _)| *other != name) {
-                        found.push((name, line[start].left));
-                    }
+                    found.push((name, line[start].left));
                     start += count;
                 }
                 None => start += 1,
@@ -201,8 +215,16 @@ mod tests {
             ("4", 0.25),
             ("Jax", 0.4),
         ])];
-        assert_eq!(find_names(&lines, &index), BTreeSet::from([0, 2]));
+        assert_eq!(find_cards(&lines, &index), [0, 2]);
         assert_eq!(find_placed(&lines, &index), [(0, 0.1), (2, 0.4)]);
+    }
+
+    #[test]
+    fn cards_repeat_but_a_second_read_does_not_add_any() {
+        let index = NameIndex::new([("Jhin", None), ("Graves", None)]);
+        let first = line(&[("Graves", 0.44), ("Jhin", 0.05)]);
+        let second = line(&[("Jhin", 0.06), ("Jhin", 0.25), ("Graves", 0.45)]);
+        assert_eq!(find_cards(&[first, second], &index), [0, 0, 1]);
     }
 
     /// Draws text with GDI and reads it back through the real Windows engine.

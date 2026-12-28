@@ -402,6 +402,21 @@ pub fn paint_star(painter: &Painter, center: Pos2, radius: f32, color: Color32) 
 }
 
 /// Marks a favourite: gold when it is one.
+/// A small arrow: better or worse than in the patch before.
+pub fn paint_trend(painter: &Painter, center: Pos2, better: bool) {
+    let (up, color) = if better {
+        (-1.0, Color32::from_rgb(104, 208, 132))
+    } else {
+        (1.0, Color32::from_rgb(236, 108, 108))
+    };
+    let points = vec![
+        center + vec2(0.0, 4.0 * up),
+        center + vec2(4.5, -3.0 * up),
+        center + vec2(-4.5, -3.0 * up),
+    ];
+    painter.add(egui::Shape::convex_polygon(points, color, Stroke::NONE));
+}
+
 pub fn star_button(ui: &mut egui::Ui, on: bool) -> Response {
     let (rect, response) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
     let color = match (on, response.hovered()) {

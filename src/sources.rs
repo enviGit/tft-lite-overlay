@@ -100,6 +100,18 @@ pub struct Synced {
     /// Patch of the statistics, with the letter of a hotfix: 19.2b.
     pub patch: String,
     pub pro: Vec<ProComp>,
+    /// How things stood when the patch before this one ended.
+    pub before: Option<Before>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Before {
+    pub patch: String,
+    /// Average rating per augment.
+    pub augments: Scores,
+    /// Average placement per comp, for Ranked and Double Up.
+    pub comps: [BTreeMap<String, f32>; 2],
 }
 
 impl Synced {

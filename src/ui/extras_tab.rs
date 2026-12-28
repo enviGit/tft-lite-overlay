@@ -195,6 +195,10 @@ fn about(payout: &Payout) -> (&str, &'static str, &'static str) {
     }
 }
 
+pub fn hand_name(hand: &str) -> &'static str {
+    about_hand(hand).0
+}
+
 /// Name of a hand of Twisted Fate and what has to be in the shop.
 fn about_hand(hand: &str) -> (&'static str, &'static str) {
     match hand {

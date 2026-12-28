@@ -9,7 +9,7 @@ use eframe::egui::{
 
 use super::{
     ACCENT, GOLD, MUTED, View, card,
-    theme::{glow, grade_badge},
+    theme::{glow, grade_badge, paint_trend},
     tier_text,
 };
 use crate::{
@@ -247,7 +247,12 @@ fn row(
         icons.paint(painter, &augment.id, icon);
     }
     let view = View { store, icons };
-    let mark = paint_mark(painter, &view, rect, comp, index, best);
+    let mut mark = paint_mark(painter, &view, rect, comp, index, best);
+    let trend = store.augment_trend(index);
+    if let Some((better, _)) = &trend {
+        paint_trend(painter, pos2(mark - 8.0, middle), *better);
+        mark -= 18.0;
+    }
     let name_rect = Rect::from_min_max(
         pos2(rect.left() + 68.0, rect.top()),
         pos2(mark, rect.bottom()),
@@ -259,8 +264,10 @@ fn row(
         ui.add(Label::new(name).truncate());
     });
     // The name in the other language.
-    if let Some(other) = other {
-        response.on_hover_text(other);
+    let trend = trend.map(|(_, text)| text);
+    let tip: Vec<&str> = other.into_iter().chain(trend.as_deref()).collect();
+    if !tip.is_empty() {
+        response.on_hover_text(tip.join("\n"));
     }
     rect
 }

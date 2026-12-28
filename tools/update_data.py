@@ -290,7 +290,20 @@ def hands(loot):
     ]
 
 
-def add_unlocks(champions, english, polish):
+def unlock_needs(text, traits):
+    """The condition in a form the app can check after a scan, if it can."""
+    known = {t["name"] for t in traits}
+    found = re.match(r"(\d+) unique (.+?)(?: or (.+?))? champions", text)
+    if found:
+        names = [name for name in found.groups()[1:] if name]
+        # "6 unique star levels of ..." is something else.
+        if set(names) <= known:
+            return {"champions": {"count": int(found[1]), "traits": names}}
+    found = re.match(r"Have (\d+) or more gold", text)
+    return {"gold": int(found[1])} if found else None
+
+
+def add_unlocks(champions, traits, english, polish):
     """What has to be done before a champion shows up in the shop."""
     local = {u["apiName"]: u for u in polish["units"]}
     clean = lambda text: re.sub(r"\s+", " ", re.sub(r"<[^>]*>|\(\s*\)", "", text or "")).replace(" )", ")").strip()
@@ -306,6 +319,9 @@ def add_unlocks(champions, english, polish):
         }
         if unlock.get("levelRequired"):
             champion["unlock"]["level"] = unlock["levelRequired"]
+        needs = unlock_needs(champion["unlock"]["text"], traits)
+        if needs:
+            champion["unlock"]["needs"] = needs
 
 
 def shop_tables(data):
@@ -381,7 +397,7 @@ def main():
             item["recipe"] = recipes[item["id"]]
     tables = get(TABLES)
     shop, paid = shop_tables(tables), payouts(tables, champions, items)
-    add_unlocks(champions, metatft, get(METATFT_NAMES.format("pl_pl")))
+    add_unlocks(champions, traits, metatft, get(METATFT_NAMES.format("pl_pl")))
     fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items, "encounters": encounters}
     # A site that answers with half of its data must not empty the file.
     for kind, rows in fresh.items():

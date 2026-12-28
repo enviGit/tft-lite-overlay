@@ -4,6 +4,7 @@ mod augments_tab;
 mod board_tab;
 mod compact;
 mod extras_tab;
+mod hints;
 mod odds_panel;
 mod start_tab;
 mod tempo_tab;
@@ -26,6 +27,7 @@ use crate::{
     bench::Component,
     board,
     capture::{keep_on_top, on_a_screen},
+    hints::{self as scan_hints, Hint},
     hotkey::{self, Event, Hotkeys, ScanConfig},
     hud::ROUND,
     icons::{Icons, Jobs, Pack},
@@ -121,6 +123,9 @@ pub struct App {
     /// What was held and which comp was on after the last state scan.
     scanned: (Opener, usize),
     calculator: Calculator,
+    /// What the last scan says about payouts and unlocks. Clicks do not
+    /// change it, so nothing moves under the mouse.
+    hints: Vec<Hint>,
     /// The numbers of the scan regions are on show in Options.
     regions_open: bool,
     extras: extras_tab::State,
@@ -196,6 +201,7 @@ impl App {
             round: None,
             scanned: (Opener::default(), 0),
             calculator: Calculator::default(),
+            hints: Vec::new(),
             regions_open: false,
             extras: extras_tab::State::default(),
             place: None,
@@ -373,7 +379,7 @@ impl App {
             }
             Event::State(Ok(scan)) => {
                 let nothing =
-                    scan.traits.is_empty() && scan.champions.is_empty() && scan.items.is_empty();
+                    scan.traits.is_empty() && scan.shop.is_empty() && scan.items.is_empty();
                 self.status = nothing.then(|| {
                     tr(
                         "Nic nie rozpoznano. Sprawdź obszary w Opcjach.",
@@ -404,7 +410,7 @@ impl App {
                 self.opener.board = board::infer(data, &scan.traits, scan.unread, &before);
                 // The shop is on sale, not owned; clicks by hand stay.
                 self.opener.shop = scan
-                    .champions
+                    .shop
                     .iter()
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
                     .collect();
@@ -414,6 +420,15 @@ impl App {
                 self.round = scan.round.or(self.round);
                 self.scanned = (self.opener.clone(), self.comp);
                 self.calculator.update(scan.purse);
+                let comp = self.store.comps.get(self.comp).filter(|_| self.chosen);
+                let wanted = comp.into_iter().flat_map(|comp| &comp.board);
+                self.hints = scan_hints::find(
+                    data,
+                    &self.opener,
+                    &scan.shop,
+                    scan.purse,
+                    &wanted.map(|unit| unit.name.as_str()).collect(),
+                );
                 if !self.compact {
                     self.open_tab(Tab::Start);
                 }
@@ -576,6 +591,7 @@ impl App {
                 &self.calculator,
                 self.comp,
                 self.round,
+                &self.hints,
             ),
         };
         if let Some(comp) = output.pick {
@@ -899,6 +915,7 @@ impl eframe::App for App {
                                                 &self.store,
                                                 self.icons.as_ref(),
                                                 &mut self.opener,
+                                                &mut self.hints,
                                                 &mut self.comp,
                                                 grown,
                                             );
@@ -1174,6 +1191,8 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
             )
         ),
     };
+    let trend = store.comp_trend(*selected);
+    let text = trend.map_or(text.clone(), |(_, before)| format!("{text} | {before}"));
     let age = store.patch().map(|age| format!(" | {age}"));
     let text = text + &age.unwrap_or_default();
     ui.label(RichText::new(text).small().color(MUTED));
