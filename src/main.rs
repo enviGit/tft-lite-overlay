@@ -18,6 +18,7 @@ mod sources;
 mod store;
 mod suggest;
 mod ui;
+mod update;
 
 use eframe::egui::ViewportBuilder;
 
@@ -36,9 +37,11 @@ fn main() -> eframe::Result {
             .with_always_on_top(),
         ..Default::default()
     };
-    eframe::run_native(
+    let closed = eframe::run_native(
         "tft-lite-overlay",
         options,
         Box::new(move |cc| Ok(Box::new(ui::App::new(cc, store::Store::load(), tab)))),
-    )
+    );
+    update::restart();
+    closed
 }

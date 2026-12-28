@@ -39,6 +39,7 @@ use crate::{
     ocr::{Ocr, find_augments, find_names, find_placed},
     sources::SyncResult,
     store::NameIndex,
+    update::Release,
 };
 
 const SHOW_HIDE: i32 = 1;
@@ -124,6 +125,10 @@ pub enum Event {
     State(Result<StateScan, String>),
     Synced(Box<SyncResult>),
     Icons(Result<Pack, String>),
+    /// A newer release, if there is one.
+    Release(Result<Option<Release>, String>),
+    /// The newer release is in place.
+    Installed(Result<(), String>),
     Problem(String),
 }
 

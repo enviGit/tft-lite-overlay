@@ -88,12 +88,12 @@ pub fn read_traits(ocr: &Ocr, image: &Image, index: &NameIndex) -> Result<TraitR
     let Some(last) = last else {
         return Ok(settle(&rows));
     };
-    for row in 0..=(last + 1).min(ROWS - 1) {
+    for (row, name) in rows.iter_mut().enumerate().take(last + 2) {
         for scale in [2, 4] {
-            if rows[row].is_none() {
+            if name.is_none() {
                 let lines = ocr.read(&clear(row, scale, PADDING))?;
                 let found = find_placed(&lines, index).first().copied();
-                rows[row] = found.map(|found| place(found, scale, PADDING));
+                *name = found.map(|found| place(found, scale, PADDING));
             }
         }
     }

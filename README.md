@@ -27,7 +27,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 2. Set the game to **Borderless**.
 3. Run `tft-lite-overlay.exe`.
 
-Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
+Later versions are one click away in Options. Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 
 | Key | Action |
 |---|---|

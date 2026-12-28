@@ -124,13 +124,13 @@ Save-Screen "effect-1"; Save-Screen "effect-2"
 Start-Sleep 1
 Send-Click 300 28 # back to Options
 Start-Sleep 1
-Send-Click 165 347 # the scan regions, drawn on the screen
+Send-Click 165 550 # the scan regions, drawn on the screen
 Start-Sleep 1
 Save-Screen "regions"
-Send-Click 115 148
+Send-Click 115 306
 Start-Sleep -Milliseconds 500
 Save-Screen "keys"
-Send-Click 110 176
+Send-Click 110 334
 Start-Sleep 1
 $keys = (Get-Content $settings -Raw | ConvertFrom-Json).keys
 "Keys after the change: $($keys | ConvertTo-Json -Compress)"
@@ -339,3 +339,24 @@ try {
 finally {
     if (-not $process.HasExited) { Stop-Process $process }
 }
+
+# An older version offers the latest release and replaces itself with it.
+$copy = Join-Path $env:TEMP "tft-lite-old"
+Remove-Item $copy -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item (Split-Path $Exe) $copy -Recurse
+$old = Join-Path $copy (Split-Path $Exe -Leaf)
+$before = (Get-FileHash $old).Hash
+$process = Start-Process $old -ArgumentList "--tab=settings", "--pretend-version=0.1.0" -PassThru
+Start-Sleep 8
+$process.Refresh()
+Save-Screen "update"
+Send-Click 250 97
+for ($i = 0; $i -lt 60 -and -not $process.HasExited; $i++) { Start-Sleep 1 }
+if (-not $process.HasExited) { Save-Screen "update-failed"; Stop-Process $process; throw "The update did not finish" }
+Start-Sleep 4
+$new = Get-Process "tft-lite-overlay" -ErrorAction SilentlyContinue
+if (-not $new) { throw "The new version did not start" }
+Save-Screen "updated"
+"Updated to $((Get-Item $old).VersionInfo.FileVersion), leftovers: $((Get-ChildItem $copy).Name -join ', ')"
+Stop-Process $new
+if ((Get-FileHash $old).Hash -eq $before) { throw "The program was not replaced" }

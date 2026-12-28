@@ -33,6 +33,7 @@ use crate::{
     sources::{self, Lookup},
     store::Store,
     suggest::{Opener, is_new_game},
+    update::{self, Release},
 };
 
 use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, tier_color};
@@ -67,6 +68,16 @@ impl Tab {
     }
 }
 
+/// What is known about newer releases.
+enum Updates {
+    Checking,
+    Latest,
+    Available(Release),
+    Installing(Release),
+    /// Could not check, for example offline.
+    Unknown,
+}
+
 /// What the tabs need to draw champions and items.
 struct View<'a> {
     store: &'a Store,
@@ -79,6 +90,7 @@ pub struct App {
     events: Receiver<Event>,
     sender: Sender<Event>,
     syncing: bool,
+    updates: Updates,
     scan_config: Arc<Mutex<ScanConfig>>,
     hotkeys: Hotkeys,
     visible: bool,
@@ -147,6 +159,7 @@ impl App {
             events,
             sender,
             syncing: false,
+            updates: Updates::Unknown,
             scan_config,
             hotkeys,
             visible: true,
@@ -172,7 +185,70 @@ impl App {
             app.start_sync(ctx);
         }
         app.load_icons(ctx);
+        app.check_updates(ctx);
         app
+    }
+
+    fn check_updates(&mut self, ctx: &egui::Context) {
+        if matches!(self.updates, Updates::Checking | Updates::Installing(_)) {
+            return;
+        }
+        let (sender, ctx) = (self.sender.clone(), ctx.clone());
+        let started = sources::spawn("release", move || {
+            let _ = sender.send(Event::Release(update::check()));
+            ctx.request_repaint();
+        });
+        if started.is_ok() {
+            self.updates = Updates::Checking;
+        }
+    }
+
+    fn install_update(&mut self, release: Release, ctx: &egui::Context) {
+        let (sender, ctx) = (self.sender.clone(), ctx.clone());
+        let wanted = release.clone();
+        let started = sources::spawn("install", move || {
+            let _ = sender.send(Event::Installed(update::install(&wanted)));
+            ctx.request_repaint();
+        });
+        match started {
+            Ok(()) => self.updates = Updates::Installing(release),
+            Err(e) => self.status = Some(e),
+        }
+    }
+
+    /// Version of the program and what to do about a newer one.
+    fn version_row(&mut self, ui: &mut egui::Ui) {
+        let mut install = None;
+        ui.horizontal(|ui| {
+            let version = format!("TFT Lite Overlay {}", update::current());
+            ui.label(RichText::new(version).font(bold(13.5)).color(GOLD));
+            let note = match &self.updates {
+                Updates::Checking => tr("sprawdzam...", "checking..."),
+                Updates::Latest => tr("najnowsza wersja", "the latest version"),
+                Updates::Installing(_) => tr(
+                    "aktualizuję, za chwilę uruchomi się ponownie...",
+                    "updating, it will restart in a moment...",
+                ),
+                Updates::Unknown => tr("nie sprawdzono wersji", "version not checked"),
+                Updates::Available(release) => {
+                    let text = tr("Zaktualizuj do", "Update to");
+                    let button = Button::new(
+                        RichText::new(format!("{text} {}", release.version)).color(GOLD),
+                    );
+                    if ui.add(button).clicked() {
+                        install = Some(release.clone());
+                    }
+                    if ui.button(tr("Co nowego", "What's new")).clicked() {
+                        update::open_page(release);
+                    }
+                    return;
+                }
+            };
+            ui.label(RichText::new(note).small().color(MUTED));
+        });
+        if let Some(release) = install {
+            self.install_update(release, &ui.ctx().clone());
+        }
     }
 
     fn start_sync(&mut self, ctx: &egui::Context) {
@@ -317,6 +393,27 @@ impl App {
                 self.comp = same
                     .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);
+            }
+            Event::Release(Ok(Some(release))) => {
+                let text = tr(
+                    "Jest nowa wersja, zaktualizujesz ją w Opcjach:",
+                    "There is a new version, update it in Options:",
+                );
+                self.status = Some(format!("{text} {}", release.version));
+                self.updates = Updates::Available(release);
+            }
+            Event::Release(Ok(None)) => self.updates = Updates::Latest,
+            Event::Release(Err(_)) => self.updates = Updates::Unknown,
+            Event::Installed(Ok(())) => ctx.send_viewport_cmd(ViewportCommand::Close),
+            Event::Installed(Err(e)) => {
+                let text = tr("Aktualizacja się nie udała", "The update failed");
+                self.status = Some(format!("{text}: {e}"));
+                let before = std::mem::replace(&mut self.updates, Updates::Unknown);
+                if let Updates::Installing(release) = before {
+                    // The page still offers the archive to unpack by hand.
+                    update::open_page(&release);
+                    self.updates = Updates::Available(release);
+                }
             }
             Event::Icons(Ok(pack)) => self.use_icons(pack, ctx),
             Event::Icons(Err(e)) => {
@@ -471,23 +568,18 @@ impl App {
     }
 
     fn settings_tab(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            ui.label(tr("Język", "Language"));
-            for (lang, name) in [(Lang::En, "English"), (Lang::Pl, "Polski")] {
-                let current = &mut self.store.settings.lang;
-                if ui.selectable_value(current, lang, name).changed() {
-                    lang.activate();
-                    self.settings_dirty = true;
-                }
-            }
-        });
+        ui.spacing_mut().item_spacing.y = 8.0;
+        section(ui, tr("Aplikacja", "Application"));
+        self.version_row(ui);
         ui.horizontal(|ui| {
             let button = ui.add_enabled(
                 !self.syncing,
                 Button::new(tr("Aktualizuj dane", "Update data")),
             );
             if button.clicked() {
-                self.start_sync(&ui.ctx().clone());
+                let ctx = ui.ctx().clone();
+                self.start_sync(&ctx);
+                self.check_updates(&ctx);
             }
             if let Some(patch) = self.store.patch() {
                 ui.label(RichText::new(patch).font(bold(13.5)).color(GOLD));
@@ -500,6 +592,18 @@ impl App {
             };
             ui.label(RichText::new(text).small().color(MUTED));
         });
+        ui.horizontal(|ui| {
+            ui.label(tr("Język", "Language"));
+            for (lang, name) in [(Lang::En, "English"), (Lang::Pl, "Polski")] {
+                let current = &mut self.store.settings.lang;
+                if ui.selectable_value(current, lang, name).changed() {
+                    lang.activate();
+                    self.settings_dirty = true;
+                }
+            }
+        });
+
+        section(ui, tr("Wygląd", "Look"));
         let settings = &mut self.store.settings;
         ui.horizontal(|ui| {
             ui.label(tr("Krycie tła", "Background opacity"));
@@ -513,10 +617,13 @@ impl App {
                 self.opened = settings.effects.then(Instant::now);
             }
         });
-        ui.separator();
+
+        section(ui, tr("Klawisze", "Keys"));
         ui.horizontal(|ui| {
             self.settings_dirty |= key_picker(ui, &mut settings.keys);
         });
+
+        section(ui, tr("Odczyt ekranu", "Reading the screen"));
         self.settings_dirty |= ui
             .checkbox(
                 &mut settings.read_items,
@@ -526,7 +633,6 @@ impl App {
                 ),
             )
             .changed();
-        ui.separator();
         ui.label(tr(
             "Obszary odczytu (% ekranu: lewo, góra, szerokość, wysokość)",
             "Scan regions (% of screen: left, top, width, height)",
@@ -733,6 +839,12 @@ impl eframe::App for App {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         [0.0; 4]
     }
+}
+
+/// Title of a group of options, with room above it.
+fn section(ui: &mut egui::Ui, title: &str) {
+    ui.add_space(6.0);
+    heading(ui, title);
 }
 
 fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {

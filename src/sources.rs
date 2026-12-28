@@ -228,18 +228,20 @@ impl Http {
             .join()
     }
 
-    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
-        let read = || -> windows::core::Result<Vec<u8>> {
-            let buffer = self.buffer(url)?;
-            let mut bytes = vec![0; buffer.Length()? as usize];
-            DataReader::FromBuffer(&buffer)?.ReadBytes(&mut bytes)?;
-            Ok(bytes)
-        };
-        read().map_err(|e| e.message().trim().to_owned())
+    pub fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+        self.buffer(url)
+            .and_then(|buffer| bytes_of(&buffer))
+            .map_err(|e| e.message().trim().to_owned())
     }
 }
 
-fn decode<T: DeserializeOwned>(raw: &[u8]) -> Result<T, String> {
+pub fn bytes_of(buffer: &IBuffer) -> windows::core::Result<Vec<u8>> {
+    let mut bytes = vec![0; buffer.Length()? as usize];
+    DataReader::FromBuffer(buffer)?.ReadBytes(&mut bytes)?;
+    Ok(bytes)
+}
+
+pub fn decode<T: DeserializeOwned>(raw: &[u8]) -> Result<T, String> {
     serde_json::from_slice(raw).map_err(|e| {
         format!(
             "{}: {e}",
