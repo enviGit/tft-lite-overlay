@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     lang::tr,
-    model::{Favour, Item, ItemKind},
+    model::{Encounter, Favour, Item, ItemKind},
     store::Store,
     suggest::{Opener, Reason, Why, suggest},
 };
@@ -289,16 +289,25 @@ fn encounter_picker(ui: &mut egui::Ui, store: &Store, opener: &mut Opener) {
         .selected_text(current.map_or(none, |encounter| encounter.name.as_str()))
         .show_ui(ui, |ui| {
             ui.selectable_value(&mut opener.encounter, None, none);
-            for encounter in &store.data.encounters {
+            let (useful, neutral): (Vec<&Encounter>, Vec<&Encounter>) = store
+                .data
+                .encounters
+                .iter()
+                .partition(|encounter| encounter.favours.is_some());
+            let mut choice = |ui: &mut egui::Ui, encounter: &Encounter| {
                 let id = Some(encounter.id.clone());
-                let text = RichText::new(&encounter.name);
-                // Muted: it changes little for the choice of a comp.
-                let text = match encounter.favours {
-                    Some(_) => text,
-                    None => text.color(MUTED),
-                };
-                ui.selectable_value(&mut opener.encounter, id, text)
+                let name = RichText::new(&encounter.name);
+                ui.selectable_value(&mut opener.encounter, id, name)
                     .on_hover_text(&encounter.about);
+            };
+            for encounter in useful {
+                choice(ui, encounter);
+            }
+            ui.separator();
+            let title = tr("Bez wpływu na wybór kompozycji", "No effect on the comp");
+            ui.label(RichText::new(title).small().color(MUTED));
+            for encounter in neutral {
+                choice(ui, encounter);
             }
         });
     if let Some(encounter) = current {

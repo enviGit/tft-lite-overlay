@@ -137,7 +137,7 @@ Save-Screen "start"
 # Pick an encounter from the list.
 Send-Click 374 59
 Save-Screen "encounter-list"
-Send-Click 374 399
+Send-Click 374 315
 Save-Screen "encounter"
 # Drag by the very top edge, above the tabs.
 $before = Get-Left $process.MainWindowHandle
