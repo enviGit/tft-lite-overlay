@@ -118,7 +118,10 @@ fn repeat_number(image: &Image) -> Option<Image> {
     shapes.sort();
     let mut digits: Vec<(usize, usize, Vec<usize>)> = Vec::new();
     for shape in shapes {
-        if digits.last().is_some_and(|last| shape.0 > last.1 + height / 10) {
+        if digits
+            .last()
+            .is_some_and(|last| shape.0 > last.1 + height / 10)
+        {
             digits.clear();
         }
         digits.push(shape);
@@ -149,7 +152,8 @@ fn one_of_three(text: &str) -> Option<u32> {
     let digits: String = text.chars().filter(char::is_ascii_digit).collect();
     let (first, rest) = digits.split_at(digits.len() / 3);
     let same = !first.is_empty() && rest == first.repeat(2);
-    same.then(|| first.parse().ok())?.filter(|gold| *gold <= 300)
+    same.then(|| first.parse().ok())?
+        .filter(|gold| *gold <= 300)
 }
 
 /// From words such as "Lvl.", "7", "6/60".
@@ -282,7 +286,12 @@ mod tests {
         let number = repeat_number(&image).unwrap();
         // 12 wide and 10 apart, three times.
         assert_eq!(number.width, 3 * 22 + 2 * PADDING);
-        let dark = number.pixels.as_chunks::<4>().0.iter().filter(|p| p[0] == 0);
+        let dark = number
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[0] == 0);
         assert_eq!(dark.count(), 3 * 2 * 5 * 14);
 
         assert_eq!(one_of_three("50 50 50"), Some(50));

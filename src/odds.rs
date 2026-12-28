@@ -117,12 +117,17 @@ impl Calculator {
                 names.max_by_key(|name| sold(name))
             })?;
         let cost = sold(unit)?;
-        let goal = wanted(unit).and_then(|unit| unit.stars);
+        let owned = self.owned.unwrap_or(u32::from(held(unit)));
+        // Three stars are no goal for a single roll before the second one.
+        let goal = match owned {
+            0..3 => None,
+            _ => wanted(unit).and_then(|unit| unit.stars),
+        };
         Some(Question {
             unit: unit.clone(),
             cost,
             stars: self.stars.or(goal).unwrap_or(2).clamp(1, 3),
-            owned: self.owned.unwrap_or(u32::from(held(unit))),
+            owned,
             others: self.others,
             level: self.level.or(self.screen.level)?,
             gold: self.gold.or(self.screen.gold).unwrap_or(0),
@@ -291,6 +296,7 @@ mod tests {
         assert_eq!(level(&calculator), 8);
         let question = calculator.question(&store, comp, |_| true).unwrap();
         assert_eq!((question.gold, question.owned), (44, 1));
+        assert_eq!(question.stars, 2);
         calculator.level = None;
         assert_eq!(level(&calculator), 7);
     }
