@@ -25,6 +25,7 @@ pub const LINE: Color32 = Color32::from_rgb(52, 62, 84);
 pub const EMPTY: Color32 = Color32::from_rgb(44, 52, 72);
 const CLOSE: Color32 = Color32::from_rgb(196, 62, 62);
 pub const TITLE_HEIGHT: f32 = 28.0;
+const HOVER: Color32 = Color32::from_rgb(62, 73, 98);
 const CARD: Color32 = Color32::from_rgb(24, 30, 44);
 const CARD_HOVER: Color32 = Color32::from_rgb(34, 43, 62);
 const CARD_SELECTED: Color32 = Color32::from_rgb(38, 50, 66);
@@ -63,19 +64,21 @@ pub fn apply(ctx: &Context) {
         visuals.window_stroke = Stroke::new(1.0, GOLD.gamma_multiply(0.5));
         visuals.popup_shadow = Shadow::NONE;
         visuals.window_shadow = Shadow::NONE;
-        let radius = CornerRadius::same(4);
+        visuals.text_edit_bg_color = Some(CARD);
+        let radius = CornerRadius::same(6);
         visuals.menu_corner_radius = radius;
         let widgets = &mut visuals.widgets;
         widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE);
-        for (widget, fill, line) in [
-            (&mut widgets.inactive, CARD, LINE),
-            (&mut widgets.hovered, CARD_HOVER, GOLD),
-            (&mut widgets.active, CARD_SELECTED, GOLD),
-            (&mut widgets.open, CARD_HOVER, GOLD),
+        // Controls are filled and have no outline.
+        for (widget, fill) in [
+            (&mut widgets.inactive, EMPTY),
+            (&mut widgets.hovered, HOVER),
+            (&mut widgets.active, HOVER),
+            (&mut widgets.open, HOVER),
         ] {
             widget.bg_fill = fill;
             widget.weak_bg_fill = fill;
-            widget.bg_stroke = Stroke::new(1.0, line);
+            widget.bg_stroke = Stroke::NONE;
             widget.corner_radius = radius;
         }
         // Slider rails and scroll bars need to stand out from the background.
@@ -200,26 +203,116 @@ pub fn badge(ui: &mut egui::Ui, size: f32, tier: Option<Tier>) {
     paint_badge(ui.painter(), rect.center(), size, tier);
 }
 
-/// Tab with a gold underline when selected, as tall as the title bar.
+/// Tab in the title bar, on a filled capsule when selected.
 pub fn tab(ui: &mut egui::Ui, text: &str, selected: bool) -> Response {
-    let color = if selected { GOLD } else { MUTED };
+    let color = if selected { TEXT } else { MUTED };
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_owned(), bold(14.0), color);
-    let size = vec2(galley.size().x + 12.0, TITLE_HEIGHT);
+    let size = vec2(galley.size().x + 14.0, TITLE_HEIGHT);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let text_color = if response.hovered() { TEXT } else { color };
+    if selected {
+        let capsule = rect.shrink2(vec2(0.0, 2.0));
+        ui.painter().rect_filled(capsule, 7.0, EMPTY);
+    }
     let at = rect.center() - galley.size() / 2.0;
     ui.painter()
         .galley_with_override_text_color(at, galley, text_color);
-    if selected {
-        let y = rect.bottom() - 1.0;
-        ui.painter().line_segment(
-            [pos2(rect.left() + 6.0, y), pos2(rect.right() - 6.0, y)],
-            Stroke::new(2.0, GOLD),
-        );
-    }
     response
+}
+
+/// Settings that belong together: a quiet title over a rounded card.
+pub fn group(ui: &mut egui::Ui, title: &str, rows: impl FnOnce(&mut egui::Ui)) {
+    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;
+    let width = (right - ui.cursor().left()).max(200.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 22.0), Sense::hover());
+    let at = pos2(rect.left() + 12.0, rect.center().y);
+    ui.painter()
+        .text(at, Align2::LEFT_CENTER, title, bold(12.0), MUTED);
+    egui::Frame::new()
+        .fill(CARD)
+        .corner_radius(CornerRadius::same(10))
+        .show(ui, |ui| {
+            ui.set_width(width);
+            ui.spacing_mut().item_spacing.y = 0.0;
+            rows(ui);
+        });
+    ui.add_space(12.0);
+}
+
+/// One line of a group: name on the left, controls on the right, added from
+/// the right edge. All but the first line of a group have a line above.
+pub fn row(
+    ui: &mut egui::Ui,
+    first: bool,
+    title: &str,
+    note: &str,
+    controls: impl FnOnce(&mut egui::Ui),
+) -> Response {
+    let height = if note.is_empty() { 36.0 } else { 42.0 };
+    let size = vec2(ui.available_width(), height);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    let left = rect.left() + 12.0;
+    let painter = ui.painter();
+    if !first {
+        let line = [pos2(left, rect.top()), pos2(rect.right(), rect.top())];
+        painter.line_segment(line, Stroke::new(1.0, LINE));
+    }
+    let shift = if note.is_empty() { 0.0 } else { 8.0 };
+    let at = pos2(left, rect.center().y - shift);
+    let font = FontId::proportional(13.5);
+    painter.text(at, Align2::LEFT_CENTER, title, font, TEXT);
+    let at = pos2(left, rect.center().y + shift);
+    let font = FontId::proportional(11.0);
+    painter.text(at, Align2::LEFT_CENTER, note, font, MUTED);
+    let content = egui::UiBuilder::new()
+        .max_rect(rect.shrink2(vec2(12.0, 0.0)))
+        .layout(egui::Layout::right_to_left(egui::Align::Center));
+    controls(&mut ui.new_child(content));
+    response
+}
+
+/// A switch for something that is on or off. Returns true when it changed.
+pub fn toggle(ui: &mut egui::Ui, on: &mut bool) -> bool {
+    let (rect, response) = ui.allocate_exact_size(vec2(36.0, 20.0), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+    }
+    let (fill, x) = if *on {
+        (GOLD, rect.right() - 10.0)
+    } else {
+        (LINE, rect.left() + 10.0)
+    };
+    ui.painter().rect_filled(rect, 10.0, fill);
+    let knob = pos2(x, rect.center().y);
+    ui.painter().circle_filled(knob, 8.0, Color32::WHITE);
+    response.clicked()
+}
+
+/// Choices side by side in one capsule. Returns the one that was clicked.
+pub fn segments(ui: &mut egui::Ui, width: f32, names: &[&str], chosen: usize) -> Option<usize> {
+    let part = vec2(width, 24.0);
+    let size = vec2(part.x * names.len() as f32, part.y);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    ui.painter().rect_filled(rect, 6.0, DARK);
+    let mut left = rect.left();
+    for (index, name) in names.iter().enumerate() {
+        let part = Rect::from_min_size(pos2(left, rect.top()), part);
+        left = part.right();
+        let color = if index == chosen {
+            ui.painter().rect_filled(part.shrink(2.0), 5.0, EMPTY);
+            TEXT
+        } else {
+            MUTED
+        };
+        let font = FontId::proportional(12.5);
+        ui.painter()
+            .text(part.center(), Align2::CENTER_CENTER, name, font, color);
+    }
+    let at = response.interact_pointer_pos().filter(|_| response.clicked())?;
+    let index = ((at.x - rect.left()) / part.x) as usize;
+    (index < names.len() && index != chosen).then_some(index)
 }
 
 /// Frame of a small button with a drawn picture; returns its colour too.
@@ -321,17 +414,35 @@ pub fn star_button(ui: &mut egui::Ui, on: bool) -> Response {
     response
 }
 
-/// Section title followed by a thin line.
+/// Title of a part of a tab.
 pub fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(6.0);
-    let label = ui.label(RichText::new(text).font(bold(13.5)).color(GOLD));
-    let y = label.rect.center().y + 1.0;
-    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 12.0;
-    if label.rect.right() + 8.0 < right {
-        ui.painter().line_segment(
-            [pos2(label.rect.right() + 8.0, y), pos2(right, y)],
-            Stroke::new(1.0, LINE),
-        );
+    ui.add_space(8.0);
+    ui.label(RichText::new(text).font(bold(14.5)).color(TEXT));
+}
+
+/// A title over a rounded card with what belongs to it.
+pub fn section(ui: &mut egui::Ui, title: &str, content: impl FnOnce(&mut egui::Ui)) {
+    heading(ui, title);
+    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;
+    let width = (right - ui.cursor().left()).max(200.0);
+    egui::Frame::new()
+        .fill(CARD)
+        .corner_radius(CornerRadius::same(10))
+        .inner_margin(egui::Margin::symmetric(12, 10))
+        .show(ui, |ui| {
+            ui.set_width(width - 24.0);
+            ui.spacing_mut().item_spacing.y = 6.0;
+            content(ui);
+        });
+}
+
+/// Paragraphs with a thin line between them.
+pub fn paragraphs<'a>(ui: &mut egui::Ui, texts: impl Iterator<Item = &'a str>) {
+    for (index, text) in texts.enumerate() {
+        if index > 0 {
+            ui.separator();
+        }
+        ui.label(text);
     }
 }
 
@@ -347,10 +458,10 @@ pub fn card(ui: &mut egui::Ui, height: f32, selected: bool) -> Response {
     } else {
         CARD
     };
-    ui.painter().rect_filled(rect, 5.0, fill);
+    ui.painter().rect_filled(rect, 8.0, fill);
     if selected {
         ui.painter()
-            .rect_stroke(rect, 5.0, Stroke::new(1.0, GOLD), StrokeKind::Inside);
+            .rect_stroke(rect, 8.0, Stroke::new(1.0, GOLD), StrokeKind::Inside);
     }
     response
 }

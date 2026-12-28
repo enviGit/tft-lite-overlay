@@ -4,7 +4,7 @@
 use eframe::egui::{self, Button, DragValue, RichText, Sense, vec2};
 
 use super::{
-    ACCENT, GOLD, MUTED, View, heading,
+    ACCENT, GOLD, MUTED, View, section,
     theme::{EMPTY, TEXT, bold},
 };
 use crate::{
@@ -34,7 +34,7 @@ pub fn show(ui: &mut egui::Ui, view: &View, comp: &Comp, opener: &Opener, state:
     let Some(tables) = &store.data.shop else {
         return;
     };
-    heading(ui, tr("Kalkulator rolowania", "Roll calculator"));
+    section(ui, tr("Kalkulator rolowania", "Roll calculator"), |ui| {
 
     let question = state.question(store, comp, |unit| opener.has(unit));
     // The champions of the comp, a click picks the one to look for.
@@ -83,6 +83,7 @@ pub fn show(ui: &mut egui::Ui, view: &View, comp: &Comp, opener: &Opener, state:
     if let Some(answer) = state.answer(tables, &question) {
         result(ui, store.local(&question.unit), &question, &answer);
     }
+    });
 }
 
 /// Level and gold, each with its source: the screen, or set by hand.

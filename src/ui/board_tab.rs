@@ -8,7 +8,7 @@ use eframe::egui::{
 use super::{
     ACCENT, Header, MUTED, View,
     augments_tab::names,
-    badge, card, comp_header, comp_notes, cost_color, heading,
+    badge, card, comp_header, comp_notes, cost_color, heading, section,
     theme::{EMPTY, bold},
 };
 use crate::{
@@ -48,19 +48,17 @@ pub fn show(
 
     carousel(ui, &view, comp);
     if comp.early.iter().any(|unit| !unit.items.is_empty()) {
-        heading(
-            ui,
-            tr("Pierwsze itemy (kto trzyma)", "First items (holder)"),
-        );
-        ui.horizontal_wrapped(|ui| {
-            for unit in comp.early.iter().filter(|unit| !unit.items.is_empty()) {
-                unit_items(ui, &view, &unit.name, &unit.items);
-                ui.add_space(8.0);
-            }
+        let title = tr("Pierwsze itemy (kto trzyma)", "First items (holder)");
+        section(ui, title, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for unit in comp.early.iter().filter(|unit| !unit.items.is_empty()) {
+                    unit_items(ui, &view, &unit.name, &unit.items);
+                    ui.add_space(8.0);
+                }
+            });
         });
     }
 
-    heading(ui, tr("Najlepsze itemy (BiS)", "Best in slot"));
     let mut carriers: Vec<&BoardUnit> = comp.board.iter().filter(|u| !u.items.is_empty()).collect();
     carriers.sort_by_key(|unit| {
         (
@@ -68,14 +66,21 @@ pub fn show(
             std::cmp::Reverse(unit.items.len()),
         )
     });
-    for unit in carriers {
-        ui.horizontal(|ui| unit_items(ui, &view, &unit.name, &unit.items));
-    }
+    let builds = carriers.iter().map(|unit| (&unit.name, &unit.items));
+    build_rows(
+        ui,
+        &view,
+        tr("Najlepsze itemy (BiS)", "Best in slot"),
+        builds.collect(),
+    );
     if !comp.alt_builds.is_empty() {
-        heading(ui, tr("Inne dobre buildy", "Other good builds"));
-        for build in &comp.alt_builds {
-            ui.horizontal(|ui| unit_items(ui, &view, &build.name, &build.items));
-        }
+        let builds = comp.alt_builds.iter().map(|b| (&b.name, &b.items));
+        build_rows(
+            ui,
+            &view,
+            tr("Inne dobre buildy", "Other good builds"),
+            builds.collect(),
+        );
     }
 
     let three_stars: Vec<&BoardUnit> = comp
@@ -84,33 +89,33 @@ pub fn show(
         .filter(|unit| unit.stars.is_some_and(|stars| stars >= 3))
         .collect();
     if !three_stars.is_empty() {
-        heading(ui, tr("Rób na 3 gwiazdki", "Worth 3-starring"));
-        ui.horizontal_wrapped(|ui| {
-            for unit in three_stars {
-                view.icon(ui, &unit.name, 28.0, false);
-                ui.label(&unit.name);
-            }
+        section(ui, tr("Rób na 3 gwiazdki", "Worth 3-starring"), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for unit in three_stars {
+                    view.icon(ui, &unit.name, 28.0, false);
+                    ui.label(&unit.name);
+                }
+            });
         });
     }
 
     if comp.board.iter().any(|unit| !unit.alternatives.is_empty()) {
         // TFTAcademy lists late game upgrades, BunnyMuffins equal substitutes.
-        heading(
-            ui,
-            match comp.origin {
-                CompOrigin::TftAcademy => tr("Do wymiany w late game", "Swap out late game"),
-                CompOrigin::BunnyMuffins => tr("Zamienniki", "Substitutes"),
-            },
-        );
-        ui.horizontal_wrapped(|ui| {
-            for unit in comp.board.iter().filter(|u| !u.alternatives.is_empty()) {
-                view.icon(ui, &unit.name, 24.0, false);
-                ui.label(">");
-                for name in &unit.alternatives {
-                    view.icon(ui, name, 24.0, false);
+        let title = match comp.origin {
+            CompOrigin::TftAcademy => tr("Do wymiany w late game", "Swap out late game"),
+            CompOrigin::BunnyMuffins => tr("Zamienniki", "Substitutes"),
+        };
+        section(ui, title, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for unit in comp.board.iter().filter(|u| !u.alternatives.is_empty()) {
+                    view.icon(ui, &unit.name, 24.0, false);
+                    ui.label(">");
+                    for name in &unit.alternatives {
+                        view.icon(ui, name, 24.0, false);
+                    }
+                    ui.add_space(10.0);
                 }
-                ui.add_space(10.0);
-            }
+            });
         });
     }
 
@@ -122,6 +127,26 @@ pub fn show(
         *selected = next;
     }
     header
+}
+
+/// A champion with its items in each line.
+fn build_rows(
+    ui: &mut egui::Ui,
+    view: &View<'_>,
+    title: &str,
+    builds: Vec<(&String, &Vec<String>)>,
+) {
+    if builds.is_empty() {
+        return;
+    }
+    section(ui, title, |ui| {
+        for (index, (unit, items)) in builds.into_iter().enumerate() {
+            if index > 0 {
+                ui.separator();
+            }
+            ui.horizontal(|ui| unit_items(ui, view, unit, items));
+        }
+    });
 }
 
 fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) {
@@ -148,11 +173,12 @@ fn carousel(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
     if names.is_empty() {
         return;
     }
-    heading(ui, title);
-    ui.horizontal(|ui| {
-        for name in names {
-            view.icon(ui, name, 28.0, false);
-        }
+    section(ui, title, |ui| {
+        ui.horizontal(|ui| {
+            for name in names {
+                view.icon(ui, name, 28.0, false);
+            }
+        });
     });
 }
 
@@ -296,10 +322,8 @@ fn augments(ui: &mut egui::Ui, view: &View, selected: usize) {
         return;
     }
     wanted.sort_by(|a, b| b.0.total_cmp(&a.0));
-    heading(
-        ui,
-        tr("Augmenty pod tę kompozycję", "Augments for this comp"),
-    );
+    let title = tr("Augmenty pod tę kompozycję", "Augments for this comp");
+    section(ui, title, |ui| {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
         for (_, index) in wanted.into_iter().take(24) {
@@ -315,6 +339,7 @@ fn augments(ui: &mut egui::Ui, view: &View, selected: usize) {
             let grade = view.store.rating(index).map_or("-", |r| r.grade());
             response.on_hover_text(format!("{name} ({grade})"));
         }
+    });
     });
 }
 

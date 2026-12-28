@@ -134,13 +134,13 @@ Save-Screen "effect-1"; Save-Screen "effect-2"
 Start-Sleep 1
 Send-Click 478 28 # the gear: back to Options
 Start-Sleep 1
-Send-Click 165 550 # the scan regions, drawn on the screen
+Send-Click 450 563 # the scan regions, drawn on the screen
 Start-Sleep 1
 Save-Screen "regions"
-Send-Click 115 306
+Send-Click 465 382
 Start-Sleep -Milliseconds 500
 Save-Screen "keys"
-Send-Click 110 334
+Send-Click 465 410
 Start-Sleep 1
 $keys = (Get-Content $settings -Raw | ConvertFrom-Json).keys
 "Keys after the change: $($keys | ConvertTo-Json -Compress)"
@@ -195,9 +195,9 @@ foreach ($shot in @(
     $process = Start-Overlay $shot.Tab
     Save-Screen $shot.Name
     if ($shot.Name -eq "extras") {
-        Send-Click 128 60; Send-Click 5 200; Save-Screen "extras-payouts"
-        Send-Click 215 60; Save-Screen "extras-pool"
-        Send-Click 320 60; Save-Screen "extras-eggs"
+        Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"
+        Send-Click 314 60; Save-Screen "extras-pool"
+        Send-Click 436 60; Save-Screen "extras-eggs"
     }
     Stop-Process $process
     $process.WaitForExit()
@@ -374,7 +374,7 @@ $process = Start-Process $old -ArgumentList "--tab=settings", "--pretend-version
 Start-Sleep 8
 $process.Refresh()
 Save-Screen "update"
-Send-Click 250 97
+Send-Click 470 89
 for ($i = 0; $i -lt 60 -and -not $process.HasExited; $i++) { Start-Sleep 1 }
 if (-not $process.HasExited) { Save-Screen "update-failed"; Stop-Process $process; throw "The update did not finish" }
 Start-Sleep 4

@@ -3,7 +3,7 @@
 
 use eframe::egui::{self, Grid, RichText};
 
-use super::{ACCENT, Header, MUTED, View, comp_header, comp_notes, heading, odds_panel};
+use super::{ACCENT, Header, MUTED, View, comp_header, comp_notes, odds_panel, paragraphs, section};
 use crate::{lang::tr, odds::Calculator, suggest::Opener};
 
 pub fn show(
@@ -39,7 +39,7 @@ pub fn show(
         return header;
     };
 
-    heading(ui, plan.name.get());
+    section(ui, plan.name.get(), |ui| {
     for line in &plan.lines {
         ui.label(RichText::new(line.name.get()).color(ACCENT));
         Grid::new(line.name.get())
@@ -58,14 +58,14 @@ pub fn show(
             });
         ui.add_space(4.0);
     }
+    });
     for (title, entries) in [
         (tr("Kiedy rollować", "When to roll"), &plan.roll),
         (tr("Zmiana planu", "Change of plan"), &plan.reset),
     ] {
-        heading(ui, title);
-        for entry in entries {
-            ui.label(format!("- {}", entry.get()));
-        }
+        section(ui, title, |ui| {
+            paragraphs(ui, entries.iter().map(|entry| entry.get()));
+        });
     }
     ui.label(RichText::new(&plan.source).small().color(MUTED));
     header

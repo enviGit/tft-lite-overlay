@@ -39,7 +39,7 @@ use crate::{
     update::{self, Release},
 };
 
-use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, tier_color};
+use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, paragraphs, section, tier_color};
 
 /// Wide enough for all 16 champions of cost 3 in one row.
 pub const SIZE: Vec2 = vec2(530.0, 620.0);
@@ -119,6 +119,8 @@ pub struct App {
     /// What was held and which comp was on after the last state scan.
     scanned: (Opener, usize),
     calculator: Calculator,
+    /// The numbers of the scan regions are on show in Options.
+    regions_open: bool,
     extras: extras_tab::State,
     /// Place of the window in the last frame, for saving it at the end.
     place: Option<egui::Rect>,
@@ -192,6 +194,7 @@ impl App {
             round: None,
             scanned: (Opener::default(), 0),
             calculator: Calculator::default(),
+            regions_open: false,
             extras: extras_tab::State::default(),
             place: None,
             preview: Preview::default(),
@@ -248,43 +251,46 @@ impl App {
         }
         let mut install = None;
         let mut check = false;
-        ui.horizontal(|ui| {
-            let version = format!("TFT Lite Overlay {}", update::current());
-            ui.label(RichText::new(version).font(bold(13.5)).color(GOLD));
-            let note = match &self.updates {
-                Updates::Checking => tr("sprawdzam wersję...", "checking the version..."),
-                Updates::Latest => tr("najnowsza wersja", "the latest version"),
-                Updates::Installing(_) => tr(
-                    "aktualizuję, za chwilę uruchomi się ponownie...",
-                    "updating, it will restart in a moment...",
-                ),
-                Updates::Unknown(_) => tr(
-                    "nie udało się sprawdzić wersji",
-                    "could not check the version",
-                ),
-                Updates::Available(release) => {
-                    let text = tr("Zaktualizuj do", "Update to");
-                    let button = Button::new(
-                        RichText::new(format!("{text} {}", release.version)).color(GOLD),
-                    );
-                    if ui.add(button).clicked() {
-                        install = Some(release.clone());
-                    }
-                    if ui.button(tr("Co nowego", "What's new")).clicked() {
-                        update::open_page(release);
-                    }
-                    return;
+        let title = format!("TFT Lite Overlay {}", update::current());
+        let new;
+        let note = match &self.updates {
+            Updates::Checking => tr("Sprawdzam wersję...", "Checking the version..."),
+            Updates::Latest => tr("Najnowsza wersja", "The latest version"),
+            Updates::Installing(_) => tr(
+                "Aktualizuję, za chwilę uruchomi się ponownie...",
+                "Updating, it will restart in a moment...",
+            ),
+            Updates::Unknown(_) => tr(
+                "Nie udało się sprawdzić wersji",
+                "Could not check the version",
+            ),
+            Updates::Available(release) => {
+                let text = tr("Dostępna wersja", "Available version:");
+                new = format!("{text} {}", release.version);
+                &new
+            }
+        };
+        let row = theme::row(ui, true, &title, note, |ui| match &self.updates {
+            Updates::Available(release) => {
+                let text = RichText::new(tr("Zaktualizuj", "Update")).color(GOLD);
+                if ui.button(text).clicked() {
+                    install = Some(release.clone());
                 }
-            };
-            let note = ui.label(RichText::new(note).small().color(MUTED));
-            if let Updates::Unknown(reason) = &self.updates {
-                note.on_hover_text(reason);
+                if ui.button(tr("Co nowego", "What's new")).clicked() {
+                    update::open_page(release);
+                }
             }
-            if matches!(self.updates, Updates::Latest | Updates::Unknown(_)) {
-                let button = Button::new(tr("Sprawdź wersję", "Check version")).small();
-                check = ui.add(button).clicked();
+            Updates::Latest | Updates::Unknown(_) => {
+                check = ui.button(tr("Sprawdź", "Check")).clicked();
             }
+            // The note says it; a spinner would redraw all the time.
+            Updates::Checking | Updates::Installing(_) => {}
         });
+        if let Updates::Unknown(reason) = &self.updates
+            && !reason.is_empty()
+        {
+            row.on_hover_text(reason);
+        }
         if check {
             self.check_updates(&ui.ctx().clone());
         }
@@ -639,138 +645,154 @@ impl App {
     }
 
     fn settings_tab(&mut self, ui: &mut egui::Ui) {
-        ui.spacing_mut().item_spacing.y = 8.0;
-        section(ui, tr("Aplikacja", "Application"));
-        self.version_row(ui);
-        ui.horizontal(|ui| {
-            let button = ui.add_enabled(
-                !self.syncing,
-                Button::new(tr("Aktualizuj dane", "Update data")),
-            );
-            if button.clicked() {
-                let ctx = ui.ctx().clone();
-                self.start_sync(&ctx);
-                self.check_updates(&ctx);
-            }
-            if let Some(patch) = self.store.patch() {
-                ui.label(RichText::new(patch).font(bold(13.5)).color(GOLD));
-            }
-            let text = if self.syncing {
-                tr("sprawdzam...", "checking...").to_owned()
-            } else {
-                let checked = tr("Ostatnie sprawdzenie", "Last checked");
-                format!("{checked}: {}", self.store.last_check())
-            };
-            ui.label(RichText::new(text).small().color(MUTED));
-        });
-        ui.horizontal(|ui| {
-            ui.label(tr("Język", "Language"));
-            for (lang, name) in [(Lang::En, "English"), (Lang::Pl, "Polski")] {
-                let current = &mut self.store.settings.lang;
-                if ui.selectable_value(current, lang, name).changed() {
-                    lang.activate();
+        ui.spacing_mut().item_spacing.y = 0.0;
+        theme::group(ui, tr("Aplikacja", "Application"), |ui| {
+            self.version_row(ui);
+            self.data_row(ui);
+            theme::row(ui, false, tr("Język", "Language"), "", |ui| {
+                let langs = [Lang::En, Lang::Pl];
+                let current = usize::from(self.store.settings.lang == Lang::Pl);
+                if let Some(index) = theme::segments(ui, 72.0, &["English", "Polski"], current) {
+                    self.store.settings.lang = langs[index];
+                    langs[index].activate();
                     self.settings_dirty = true;
                 }
-            }
+            });
         });
 
-        section(ui, tr("Wygląd", "Look"));
         let mut reset_window = false;
-        let settings = &mut self.store.settings;
-        ui.horizontal(|ui| {
-            ui.label(tr("Krycie tła", "Background opacity"));
-            self.settings_dirty |= ui
-                .add(Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false))
-                .changed();
-            let effects = ui.checkbox(&mut settings.effects, tr("Efekty", "Effects"));
-            if effects.changed() {
-                self.settings_dirty = true;
-                // Shows at once what was switched on.
-                self.opened = settings.effects.then(Instant::now);
-            }
-            ui.add_space(12.0);
-            let hint = tr(
-                "Rozmiar i miejsce okna oraz paska jak na początku",
-                "Size and place of the window and the bar as at the start",
-            );
-            let reset = ui.button(tr("Domyślne okno", "Default window"));
-            reset_window = reset.on_hover_text(hint).clicked();
-        });
-
-        section(ui, tr("Klawisze", "Keys"));
-        ui.horizontal(|ui| {
-            self.settings_dirty |= key_picker(ui, &mut settings.keys);
-        });
-
-        section(ui, tr("Odczyt ekranu", "Reading the screen"));
-        self.settings_dirty |= ui
-            .checkbox(
-                &mut settings.read_items,
-                tr(
-                    "Rozpoznawaj też itemy na ławce i na postaciach",
-                    "Also recognise items on the bench and on champions",
-                ),
-            )
-            .changed();
-        ui.label(tr(
-            "Obszary odczytu (% ekranu: lewo, góra, szerokość, wysokość)",
-            "Scan regions (% of screen: left, top, width, height)",
-        ));
-        let mut moved = false;
-        for (name, roi) in [
-            (tr("Augmenty", "Augments"), &mut settings.roi_augments),
-            (tr("Traity", "Traits"), &mut settings.roi_traits),
-            (tr("Sklep", "Shop"), &mut settings.roi_shop),
-            (tr("Itemy", "Items"), &mut settings.roi_items),
-        ] {
-            ui.horizontal(|ui| {
-                ui.add_sized(vec2(90.0, 18.0), egui::Label::new(name));
-                for value in [&mut roi.x, &mut roi.y, &mut roi.w, &mut roi.h] {
-                    let mut percent = *value * 100.0;
-                    let drag = egui::DragValue::new(&mut percent)
-                        .range(0.0..=100.0)
-                        .speed(0.25)
-                        .max_decimals(1);
-                    if ui.add(drag).changed() {
-                        *value = percent / 100.0;
-                        moved = true;
-                    }
+        theme::group(ui, tr("Wygląd", "Look"), |ui| {
+            let settings = &mut self.store.settings;
+            theme::row(ui, true, tr("Krycie tła", "Background opacity"), "", |ui| {
+                let slider = Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false);
+                self.settings_dirty |= ui.add(slider).changed();
+            });
+            theme::row(ui, false, tr("Efekty", "Effects"), "", |ui| {
+                if theme::toggle(ui, &mut settings.effects) {
+                    self.settings_dirty = true;
+                    // Shows at once what was switched on.
+                    self.opened = settings.effects.then(Instant::now);
                 }
             });
-            roi.w = roi.w.clamp(0.01, 1.0);
-            roi.h = roi.h.clamp(0.01, 1.0);
-            roi.x = roi.x.clamp(0.0, 1.0 - roi.w);
-            roi.y = roi.y.clamp(0.0, 1.0 - roi.h);
-        }
-        self.settings_dirty |= moved;
-        ui.horizontal(|ui| {
-            let reset = ui.button(tr("Przywróć domyślne obszary", "Reset regions"));
-            if reset.clicked() {
-                let default = UserSettings::default();
-                settings.roi_augments = default.roi_augments;
-                settings.roi_traits = default.roi_traits;
-                settings.roi_shop = default.roi_shop;
-                settings.roi_items = default.roi_items;
-                self.settings_dirty = true;
-                moved = true;
-            }
-            let hint = tr(
-                "Rysuje ramki na ekranie przez 6 s. Zrób to w grze, przy zmianach pojawiają się same.",
-                "Draws frames on the screen for 6 s. Do it in the game; they also show up on changes.",
+            let name = tr("Rozmiar i miejsce okna", "Window size and place");
+            theme::row(ui, false, name, "", |ui| {
+                reset_window = ui.button(tr("Przywróć", "Reset")).clicked();
+            });
+        });
+
+        theme::group(ui, tr("Klawisze", "Keys"), |ui| {
+            self.settings_dirty |= key_picker(ui, &mut self.store.settings.keys);
+        });
+
+        theme::group(ui, tr("Odczyt ekranu", "Reading the screen"), |ui| {
+            let name = tr(
+                "Rozpoznawaj itemy na ławce i na postaciach",
+                "Recognise items on the bench and on champions",
             );
-            let show = ui.button(tr("Pokaż na ekranie", "Show on screen"));
-            if show.on_hover_text(hint).clicked() || moved {
-                self.preview.show(vec![
-                    (tr("Augmenty", "Augments"), settings.roi_augments),
-                    (tr("Traity", "Traits"), settings.roi_traits),
-                    (tr("Sklep", "Shop"), settings.roi_shop),
-                    (tr("Itemy", "Items"), settings.roi_items),
-                    (tr("Runda", "Round"), ROUND),
-                ]);
-            }
+            theme::row(ui, true, name, "", |ui| {
+                self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.read_items);
+            });
+            self.region_rows(ui);
         });
         if reset_window {
             self.reset_window(&ui.ctx().clone());
+        }
+    }
+
+    fn data_row(&mut self, ui: &mut egui::Ui) {
+        let patch = self.store.patch();
+        let title = patch.as_deref().unwrap_or(tr("Dane gry", "Game data"));
+        let note = if self.syncing {
+            tr("Sprawdzam...", "Checking...").to_owned()
+        } else {
+            let checked = tr("Ostatnie sprawdzenie", "Last checked");
+            format!("{checked}: {}", self.store.last_check())
+        };
+        let mut update = false;
+        theme::row(ui, false, title, &note, |ui| {
+            let button = Button::new(tr("Aktualizuj dane", "Update data"));
+            update = ui.add_enabled(!self.syncing, button).clicked();
+        });
+        if update {
+            let ctx = ui.ctx().clone();
+            self.start_sync(&ctx);
+            self.check_updates(&ctx);
+        }
+    }
+
+    /// Where on the screen to read; the numbers stay hidden until asked for.
+    fn region_rows(&mut self, ui: &mut egui::Ui) {
+        let settings = &mut self.store.settings;
+        let (mut show, mut moved) = (false, false);
+        let name = tr("Obszary odczytu", "Scan regions");
+        let note = tr("Podgląd na ekranie trwa 6 s", "The preview on the screen takes 6 s");
+        theme::row(ui, false, name, note, |ui| {
+            let hint = tr("Zrób to w grze", "Do it in the game");
+            let button = ui.button(tr("Pokaż na ekranie", "Show on screen"));
+            show = button.on_hover_text(hint).clicked();
+            let text = if self.regions_open {
+                tr("Gotowe", "Done")
+            } else {
+                tr("Dostosuj", "Adjust")
+            };
+            if ui.button(text).clicked() {
+                self.regions_open = !self.regions_open;
+            }
+        });
+        if self.regions_open {
+            for (name, roi) in [
+                (tr("Augmenty", "Augments"), &mut settings.roi_augments),
+                (tr("Traity", "Traits"), &mut settings.roi_traits),
+                (tr("Sklep", "Shop"), &mut settings.roi_shop),
+                (tr("Itemy", "Items"), &mut settings.roi_items),
+            ] {
+                theme::row(ui, false, name, "", |ui| {
+                    // From the right edge, so the last one goes first.
+                    for (hint, value) in [
+                        (tr("wysokość", "height"), &mut roi.h),
+                        (tr("szerokość", "width"), &mut roi.w),
+                        (tr("góra", "top"), &mut roi.y),
+                        (tr("lewo", "left"), &mut roi.x),
+                    ] {
+                        let mut percent = *value * 100.0;
+                        let drag = egui::DragValue::new(&mut percent)
+                            .range(0.0..=100.0)
+                            .speed(0.25)
+                            .max_decimals(1)
+                            .suffix("%");
+                        let drag = ui.add_sized(vec2(58.0, 22.0), drag);
+                        if drag.on_hover_text(hint).changed() {
+                            *value = percent / 100.0;
+                            moved = true;
+                        }
+                    }
+                });
+                roi.w = roi.w.clamp(0.01, 1.0);
+                roi.h = roi.h.clamp(0.01, 1.0);
+                roi.x = roi.x.clamp(0.0, 1.0 - roi.w);
+                roi.y = roi.y.clamp(0.0, 1.0 - roi.h);
+            }
+            let name = tr("Domyślne obszary", "Default regions");
+            theme::row(ui, false, name, "", |ui| {
+                if ui.button(tr("Przywróć", "Reset")).clicked() {
+                    let default = UserSettings::default();
+                    settings.roi_augments = default.roi_augments;
+                    settings.roi_traits = default.roi_traits;
+                    settings.roi_shop = default.roi_shop;
+                    settings.roi_items = default.roi_items;
+                    moved = true;
+                }
+            });
+        }
+        self.settings_dirty |= moved;
+        if show || moved {
+            self.preview.show(vec![
+                (tr("Augmenty", "Augments"), settings.roi_augments),
+                (tr("Traity", "Traits"), settings.roi_traits),
+                (tr("Sklep", "Shop"), settings.roi_shop),
+                (tr("Itemy", "Items"), settings.roi_items),
+                (tr("Runda", "Round"), ROUND),
+            ]);
         }
     }
 }
@@ -979,12 +1001,6 @@ impl eframe::App for App {
     }
 }
 
-/// Title of a group of options, with room above it.
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(6.0);
-    heading(ui, title);
-}
-
 fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
     let actions: [(&str, KeyOf); 3] = [
         (tr("Pokaż / ukryj", "Show / hide"), |keys| &mut keys.show),
@@ -992,20 +1008,21 @@ fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
         (tr("Traity i sklep", "Traits, shop"), |keys| &mut keys.state),
     ];
     let mut changed = false;
-    for (name, action) in actions {
-        ui.label(name);
-        let current = *action(keys);
-        egui::ComboBox::from_id_salt(name)
-            .width(56.0)
-            .selected_text(current.label())
-            .show_ui(ui, |ui| {
-                for (key, _, label) in Key::ALL {
-                    if ui.selectable_label(key == current, label).clicked() && key != current {
-                        keys.rebind(action, key);
-                        changed = true;
+    for (index, (name, action)) in actions.into_iter().enumerate() {
+        theme::row(ui, index == 0, name, "", |ui| {
+            let current = *action(keys);
+            egui::ComboBox::from_id_salt(name)
+                .width(64.0)
+                .selected_text(current.label())
+                .show_ui(ui, |ui| {
+                    for (key, _, label) in Key::ALL {
+                        if ui.selectable_label(key == current, label).clicked() && key != current {
+                            keys.rebind(action, key);
+                            changed = true;
+                        }
                     }
-                }
-            });
+                });
+        });
     }
     changed
 }
@@ -1156,8 +1173,7 @@ fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {
     if comp.notes.is_empty() {
         return;
     }
-    heading(ui, tr("Porady", "Tips"));
-    for note in &comp.notes {
-        ui.label(format!("- {}", note.get()));
-    }
+    section(ui, tr("Porady", "Tips"), |ui| {
+        paragraphs(ui, comp.notes.iter().map(|note| note.get()));
+    });
 }

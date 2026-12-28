@@ -6,12 +6,16 @@ use eframe::egui::{self, Align, Layout, RichText, UiBuilder, vec2};
 use super::{
     ACCENT, GOLD, MUTED, View, card, cost_color,
     odds_panel::percent,
-    theme::{TEXT, bold},
+    section,
+    theme::{TEXT, bold, segments},
 };
 use crate::{
     lang::{is_english, tr},
     model::{Champion, Drop, Payout, Unlock},
 };
+
+/// Width of one choice; four of them fill the narrowest window.
+const SEGMENT: f32 = 122.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Page {
@@ -31,17 +35,17 @@ pub struct State {
 
 /// `comp` is the comp the player chose; its champions go first.
 pub fn show(ui: &mut egui::Ui, view: &View, state: &mut State, comp: Option<usize>) {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
-        for (page, name) in [
-            (Page::Unlocks, tr("Odblokowania", "Unlocks")),
-            (Page::Payouts, tr("Wypłaty", "Payouts")),
-            (Page::Pool, tr("Pula postaci", "Champion pool")),
-            (Page::Eggs, tr("Sekrety i triki", "Secrets and tricks")),
-        ] {
-            ui.selectable_value(&mut state.page, page, name);
-        }
-    });
+    let pages = [Page::Unlocks, Page::Payouts, Page::Pool, Page::Eggs];
+    let names = [
+        tr("Odblokowania", "Unlocks"),
+        tr("Wypłaty", "Payouts"),
+        tr("Pula postaci", "Champion pool"),
+        tr("Sekrety i triki", "Secrets and tricks"),
+    ];
+    let current = pages.iter().position(|page| *page == state.page);
+    if let Some(index) = segments(ui, SEGMENT, &names, current.unwrap_or(0)) {
+        state.page = pages[index];
+    }
     ui.add_space(6.0);
     match state.page {
         Page::Unlocks => unlocks(ui, view, comp),
@@ -98,12 +102,11 @@ fn unlocks(ui: &mut egui::Ui, view: &View, comp: Option<usize>) {
 
 fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
     let all = &view.store.data.payouts;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
-        for (index, payout) in all.iter().enumerate() {
-            ui.selectable_value(chosen, index, about(payout).0);
-        }
-    });
+    let names: Vec<&str> = all.iter().map(|payout| about(payout).0).collect();
+    if let Some(index) = segments(ui, SEGMENT, &names, *chosen) {
+        *chosen = index;
+    }
+    ui.add_space(4.0);
     let Some(payout) = all.get(*chosen) else {
         return;
     };
@@ -111,11 +114,8 @@ fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
     ui.label(RichText::new(note).small().color(MUTED));
     ui.add_space(2.0);
     for step in &payout.steps {
-        ui.horizontal(|ui| {
-            let from = RichText::new(thousands(step.from));
-            ui.label(from.font(bold(15.0)).color(GOLD));
-            ui.label(RichText::new(counter).small().color(MUTED));
-        });
+        let title = format!("{} {counter}", thousands(step.from));
+        section(ui, &title, |ui| {
         for option in &step.options {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
@@ -134,7 +134,7 @@ fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
                 }
             });
         }
-        ui.add_space(4.0);
+        });
     }
 }
 
@@ -243,7 +243,7 @@ fn pool(ui: &mut egui::Ui, view: &View) {
         "Shared by all players. 2 stars take 3 copies, 3 stars take nine.",
     );
     ui.label(RichText::new(intro).small().color(MUTED));
-    ui.add_space(4.0);
+    section(ui, tr("Kopie", "Copies"), |ui| {
     egui::Grid::new("pool").spacing([22.0, 8.0]).show(ui, |ui| {
         for title in [
             tr("Koszt", "Cost"),
@@ -265,8 +265,8 @@ fn pool(ui: &mut egui::Ui, view: &View) {
             ui.end_row();
         }
     });
-    ui.add_space(10.0);
-    ui.label(RichText::new(tr("Szanse w sklepie", "Shop odds")).font(bold(13.5)).color(GOLD));
+    });
+    section(ui, tr("Szanse w sklepie", "Shop odds"), |ui| {
     egui::Grid::new("odds").spacing([22.0, 4.0]).show(ui, |ui| {
         ui.label(RichText::new(tr("Poziom", "Level")).small().color(MUTED));
         for cost in 1..=5_u8 {
@@ -281,6 +281,7 @@ fn pool(ui: &mut egui::Ui, view: &View) {
             }
             ui.end_row();
         }
+    });
     });
 }
 
@@ -317,13 +318,15 @@ fn eggs(ui: &mut egui::Ui, view: &View) {
         ),
     ];
     for (title, items, text) in eggs {
-        ui.horizontal(|ui| {
-            for item in items {
-                view.icon(ui, item, 30.0, false);
+        section(ui, title, |ui| {
+            if !items.is_empty() {
+                ui.horizontal(|ui| {
+                    for item in items {
+                        view.icon(ui, item, 30.0, false);
+                    }
+                });
             }
-            ui.label(RichText::new(title).font(bold(15.0)).color(GOLD));
+            ui.label(text);
         });
-        ui.label(text);
-        ui.add_space(12.0);
     }
 }

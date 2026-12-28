@@ -7,7 +7,7 @@ use eframe::egui::{
 
 use super::{
     ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading,
-    theme::{EMPTY, bold, paint_star},
+    theme::{EMPTY, TEXT, bold, paint_star},
 };
 use crate::{
     lang::tr,
@@ -106,7 +106,7 @@ pub fn show(
         ui.label(
             RichText::new(format!("{}: {}", tr("Traity", "Traits"), names.join(", ")))
                 .small()
-                .color(ACCENT),
+                .color(MUTED),
         );
     }
     if !opener.board.is_empty() {
@@ -118,7 +118,7 @@ pub fn show(
                 names.join(", ")
             ))
             .small()
-            .color(ACCENT),
+            .color(MUTED),
         );
     }
     heading(ui, tr("Pasujące kompozycje", "Matching comps"));
@@ -207,7 +207,7 @@ pub fn show(
                 Align2::LEFT_CENTER,
                 explain(store, reason),
                 FontId::proportional(12.0),
-                GOLD,
+                TEXT,
             );
         }
         // How well it fits, relative to the best one.
