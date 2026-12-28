@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-28T14:26Z",
+ "updated": "2026-12-28T15:02Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -4032,6 +4032,59 @@
   }
  ],
  "tempo": [
+  {
+   "id": "reroll1",
+   "name": {
+    "pl": "Reroll 1-kosztowych",
+    "en": "1-cost reroll"
+   },
+   "lines": [
+    {
+     "name": {
+      "en": "Standard"
+     },
+     "steps": [
+      {
+       "round": "2+",
+       "level": 4
+      },
+      {
+       "round": "3+",
+       "level": 5
+      },
+      {
+       "round": "4+",
+       "level": 6
+      },
+      {
+       "round": "5+",
+       "level": 8
+      }
+     ]
+    }
+   ],
+   "roll": [
+    {
+     "pl": "Etap 2: nie kupuj XP, wzmacniaj planszę itemami.",
+     "en": "Stage 2: buy no XP, put items on the board."
+    },
+    {
+     "pl": "Etap 3: zostań na 5 i slowroll powyżej 50 golda.",
+     "en": "Stage 3: stay on 5 and slow roll above 50 gold."
+    },
+    {
+     "pl": "Leveluj dopiero po trafieniu trzygwiazdkowych 1-kosztowych.",
+     "en": "Level only after hitting the 3-star 1-costs."
+    }
+   ],
+   "reset": [
+    {
+     "pl": "Poziomy od etapu 4 są orientacyjne: ważniejsze są trafione 3 gwiazdki.",
+     "en": "Levels from stage 4 are a guide only: hitting the 3-stars matters more."
+    }
+   ],
+   "source": "https://tftacademy.com/tierlist/comps"
+  },
   {
    "id": "reroll2",
    "name": {

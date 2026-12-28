@@ -55,7 +55,7 @@ const FOLLOW_MISSES: u8 = 3;
 const ITEMS_MAX_SIDE: u32 = 750;
 
 /// Where the game shows the round. Small text, so it needs more enlarging.
-const ROUND: Roi = Roi::new(0.36, 0.0, 0.08, 0.045);
+pub const ROUND: Roi = Roi::new(0.36, 0.0, 0.08, 0.045);
 
 type Cards = [Option<usize>; 3];
 

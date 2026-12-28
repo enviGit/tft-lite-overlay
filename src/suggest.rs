@@ -49,6 +49,23 @@ impl Opener {
         self.units.contains(unit) || self.board.contains(unit)
     }
 
+    /// Forgets the last game. `scanned` is the state after its last scan:
+    /// whatever was clicked since then already belongs to the new game.
+    pub fn start_over(&mut self, scanned: &Self) {
+        let mut fresh = Self::default();
+        for (name, held) in &self.items {
+            let before = scanned.items.get(name).copied().unwrap_or(0);
+            if *held > before {
+                fresh.items.insert(name.clone(), held - before);
+            }
+        }
+        fresh.units = self.units.difference(&scanned.units).cloned().collect();
+        if self.encounter != scanned.encounter {
+            fresh.encounter = self.encounter.take();
+        }
+        *self = fresh;
+    }
+
     /// Takes over what a scan saw on the bench. Artifacts, radiant items and
     /// emblems stay known, because they leave the bench once a champion wears
     /// them. A scan that saw nothing keeps what was clicked by hand.
@@ -78,6 +95,12 @@ impl Opener {
             self.units.insert(unit.to_owned());
         }
     }
+}
+
+/// The rounds went back to the start, so this is another game. Stage 3 and up
+/// is left alone: there a lower number is more likely a misread digit.
+pub fn is_new_game(before: Option<Round>, now: Option<Round>) -> bool {
+    matches!((before, now), (Some(before), Some(now)) if now.stage <= 2 && now.stage < before.stage)
 }
 
 /// Why a held item speaks for a comp.
@@ -873,6 +896,32 @@ mod tests {
             .push(crate::lang::Text::english("Good on Scouting Party.".into()));
         assert_eq!(fits(&store, "DA_19_ScoutingParty"), [2]);
         assert!(store.data.encounters.len() > 20);
+    }
+
+    #[test]
+    fn a_new_game_keeps_only_what_was_clicked_for_it() {
+        let round = |stage, round| Some(Round { stage, round });
+        assert!(is_new_game(round(5, 6), round(1, 2)));
+        assert!(is_new_game(round(3, 1), round(2, 1)));
+        assert!(!is_new_game(round(2, 1), round(2, 5)));
+        assert!(!is_new_game(round(5, 1), round(3, 5)));
+        assert!(!is_new_game(None, round(2, 1)));
+        assert!(!is_new_game(round(5, 1), None));
+
+        let mut scanned = opener(&[("Dawncore", 1), ("Chain Vest", 1)], &["Jax"]);
+        scanned.encounter = Some("old".into());
+        let mut now = scanned.clone();
+        now.start_over(&scanned);
+        assert!(now.is_empty());
+
+        let mut now = scanned.clone();
+        now.items.insert("Chain Vest".into(), 2);
+        now.units.insert("Mel".into());
+        now.encounter = Some("new".into());
+        now.start_over(&scanned);
+        assert_eq!(now.items, [("Chain Vest".to_owned(), 1)].into());
+        assert_eq!(now.units, ["Mel".to_owned()].into());
+        assert_eq!(now.encounter.as_deref(), Some("new"));
     }
 
     #[test]

@@ -37,7 +37,7 @@ Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 
 The keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
 
-It cannot read what it covers, so keep it off the augment names and the item bench on the left edge. If a scan still misses, adjust its region in Options. Reading items can be switched off there too.
+It cannot read what it covers, so keep it off the augment names and the item bench on the left edge. If a scan still misses, adjust its region in Options: **Show on screen** draws the regions over the game. Reading items can be switched off there too.
 
 ## Building
 

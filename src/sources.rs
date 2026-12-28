@@ -44,7 +44,7 @@ const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-stat-api/patch";
 const GAME_DATA: &str =
     "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
 /// Raised when more is kept, so that older copies are downloaded again.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -687,6 +687,7 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
 
 fn tempo_for(style: &str) -> Option<&'static str> {
     match style {
+        "1-Cost Reroll" => Some("reroll1"),
         "2-Cost Reroll" => Some("reroll2"),
         "3-Cost Reroll" => Some("reroll3"),
         "4-Cost Fast 8" | "Fast 9" => Some("fast"),

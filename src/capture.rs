@@ -30,10 +30,8 @@ pub struct Image {
     pub pixels: Vec<u8>,
 }
 
-/// Captures `roi` of the monitor showing the foreground window (the game),
-/// enlarged `scale` times because OCR struggles with small text.
-/// The result is kept within `max_side` pixels.
-pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
+/// The monitor that shows the foreground window, normally the game.
+pub fn monitor_area() -> Result<RECT, String> {
     let mut info = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
         ..Default::default()
@@ -46,7 +44,14 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
     if !found {
         return Err(tr("nie znaleziono monitora", "no monitor found").into());
     }
-    let area = info.rcMonitor;
+    Ok(info.rcMonitor)
+}
+
+/// Captures `roi` of the monitor showing the foreground window (the game),
+/// enlarged `scale` times because OCR struggles with small text.
+/// The result is kept within `max_side` pixels.
+pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
+    let area = monitor_area()?;
     let (screen_w, screen_h) = (
         (area.right - area.left) as f32,
         (area.bottom - area.top) as f32,

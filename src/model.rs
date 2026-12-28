@@ -589,6 +589,11 @@ mod tests {
         assert_eq!(Round::of_step("3-5 (40g+)"), round(3, 5));
         for plan in &crate::store::embedded().tempo {
             let line = plan.main_line().unwrap();
+            if plan.id == "reroll1" {
+                // Stays on 5 for all of stage 3.
+                assert_eq!(line.current(Round { stage: 3, round: 6 }), Some(1));
+                continue;
+            }
             assert_eq!(line.steps[0].round, "2-1");
             let level = |at: Option<Round>| line.current(at.unwrap()).map(|i| line.steps[i].level);
             assert_eq!(level(round(1, 3)), None);

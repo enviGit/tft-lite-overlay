@@ -113,6 +113,9 @@ else { Write-Warning "Icons were not downloaded" }
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 Set-Content $settings '{"lang":"en","opacity":1.0}'
 $process = Start-Overlay "settings"
+Send-Click 165 347 # the scan regions, drawn on the screen
+Start-Sleep 1
+Save-Screen "regions"
 Send-Click 115 148
 Start-Sleep -Milliseconds 500
 Save-Screen "keys"

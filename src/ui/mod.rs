@@ -24,13 +24,14 @@ use crate::{
     bench::Component,
     board,
     capture::keep_on_top,
-    hotkey::{self, Event, Hotkeys, ScanConfig},
+    hotkey::{self, Event, Hotkeys, ROUND, ScanConfig},
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
     model::{Comp, Key, KeyOf, Keys, Mode, Round, Tier, UserSettings},
+    preview::Preview,
     sources::{self, Lookup},
     store::Store,
-    suggest::Opener,
+    suggest::{Opener, is_new_game},
 };
 
 use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, tier_color};
@@ -91,8 +92,11 @@ pub struct App {
     /// The player picked that comp; until then it is only the top one.
     chosen: bool,
     opener: Opener,
-    /// At the last state scan.
+    /// The last one that was read.
     round: Option<Round>,
+    /// What was held and which comp was on after the last state scan.
+    scanned: (Opener, usize),
+    preview: Preview,
     /// The window is reduced to the bar with the pinned comp.
     compact: bool,
     /// Size of the full window while it is reduced.
@@ -153,6 +157,8 @@ impl App {
             chosen: false,
             opener: Opener::default(),
             round: None,
+            scanned: (Opener::default(), 0),
+            preview: Preview::default(),
             compact: false,
             full_size: SIZE,
             other_position: None,
@@ -248,6 +254,17 @@ impl App {
                     )
                     .into()
                 });
+                if is_new_game(self.round, scan.round) {
+                    self.opener.start_over(&self.scanned.0);
+                    // A comp picked since then is the plan for the new game.
+                    self.chosen &= self.comp != self.scanned.1;
+                    self.augments.scanned = None;
+                    let text = tr(
+                        "Nowa gra: wyczyszczono dane z poprzedniej.",
+                        "New game: cleared what was left from the last one.",
+                    );
+                    self.status = Some(text.into());
+                }
                 let data = &self.store.data;
                 self.opener.traits = scan
                     .traits
@@ -262,7 +279,9 @@ impl App {
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
                     .collect();
                 self.opener.update_items(&self.store, scan.items);
-                self.round = scan.round;
+                // One unreadable scan does not make the game start over.
+                self.round = scan.round.or(self.round);
+                self.scanned = (self.opener.clone(), self.comp);
                 if !self.compact {
                     self.open_tab(Tab::Start);
                 }
@@ -505,6 +524,7 @@ impl App {
             "Obszary odczytu (% ekranu: lewo, góra, szerokość, wysokość)",
             "Scan regions (% of screen: left, top, width, height)",
         ));
+        let mut moved = false;
         for (name, roi) in [
             (tr("Augmenty", "Augments"), &mut settings.roi_augments),
             (tr("Traity", "Traits"), &mut settings.roi_traits),
@@ -521,7 +541,7 @@ impl App {
                         .max_decimals(1);
                     if ui.add(drag).changed() {
                         *value = percent / 100.0;
-                        self.settings_dirty = true;
+                        moved = true;
                     }
                 }
             });
@@ -530,17 +550,33 @@ impl App {
             roi.x = roi.x.clamp(0.0, 1.0 - roi.w);
             roi.y = roi.y.clamp(0.0, 1.0 - roi.h);
         }
-        if ui
-            .button(tr("Przywróć domyślne obszary", "Reset regions"))
-            .clicked()
-        {
-            let default = UserSettings::default();
-            settings.roi_augments = default.roi_augments;
-            settings.roi_traits = default.roi_traits;
-            settings.roi_shop = default.roi_shop;
-            settings.roi_items = default.roi_items;
-            self.settings_dirty = true;
-        }
+        self.settings_dirty |= moved;
+        ui.horizontal(|ui| {
+            let reset = ui.button(tr("Przywróć domyślne obszary", "Reset regions"));
+            if reset.clicked() {
+                let default = UserSettings::default();
+                settings.roi_augments = default.roi_augments;
+                settings.roi_traits = default.roi_traits;
+                settings.roi_shop = default.roi_shop;
+                settings.roi_items = default.roi_items;
+                self.settings_dirty = true;
+                moved = true;
+            }
+            let hint = tr(
+                "Rysuje ramki na ekranie przez 6 s. Zrób to w grze, przy zmianach pojawiają się same.",
+                "Draws frames on the screen for 6 s. Do it in the game; they also show up on changes.",
+            );
+            let show = ui.button(tr("Pokaż na ekranie", "Show on screen"));
+            if show.on_hover_text(hint).clicked() || moved {
+                self.preview.show(vec![
+                    (tr("Augmenty", "Augments"), settings.roi_augments),
+                    (tr("Traity", "Traits"), settings.roi_traits),
+                    (tr("Sklep", "Shop"), settings.roi_shop),
+                    (tr("Itemy", "Items"), settings.roi_items),
+                    (tr("Runda", "Round"), ROUND),
+                ]);
+            }
+        });
     }
 }
 

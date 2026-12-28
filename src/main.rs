@@ -12,6 +12,7 @@ mod icons;
 mod lang;
 mod model;
 mod ocr;
+mod preview;
 mod sources;
 mod store;
 mod suggest;
