@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.6
+
+**One comp, one place on the list.**
+
+- Guides that describe the same comp are now variants of it. The list and the suggestions show the comp once and open the better rated variant.
+- A switch under the name changes the variant and says what is different: items, champions or positions.
+- When your items fit the other variant better, the suggestion points straight to it.
+- Plan B no longer offers the same comp under another name.
+
 ## 0.3.5
 
 **Who to play before the comp comes together.**

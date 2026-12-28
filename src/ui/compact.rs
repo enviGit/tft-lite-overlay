@@ -135,7 +135,8 @@ pub fn show(
                 );
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                ui.add(Label::new(RichText::new(&comp.name).font(bold(14.0))).truncate());
+                let name = RichText::new(store.comp_name(selected)).font(bold(14.0));
+                ui.add(Label::new(name).truncate());
             });
         });
     });
@@ -250,7 +251,7 @@ pub fn show(
             let icon = view.icon(ui, carry, ICON, false);
             let tip = other.describe(store);
             if icon
-                .on_hover_text(format!("{}\n{tip}", comp.name))
+                .on_hover_text(format!("{}\n{tip}", store.comp_name(other.comp)))
                 .clicked()
             {
                 output.pick = Some(other.comp);

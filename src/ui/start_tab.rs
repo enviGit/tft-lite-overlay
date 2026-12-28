@@ -147,9 +147,10 @@ pub fn show(
         let Some(comp) = store.comps.get(suggestion.comp) else {
             continue;
         };
+        let open = store.lead(*selected) == store.lead(suggestion.comp);
         let reasons = &suggestion.reasons[..suggestion.reasons.len().min(REASONS)];
         let extra = reasons.len() as f32 * REASON_HEIGHT;
-        let row = card(ui, CARD_HEIGHT + extra, *selected == suggestion.comp);
+        let row = card(ui, CARD_HEIGHT + extra, open);
         let inner = row.rect.shrink2(vec2(8.0, 0.0));
         let mut line = inner;
         line.set_height(CARD_HEIGHT);
@@ -165,7 +166,7 @@ pub fn show(
             if let Some(carry) = &comp.carry {
                 clicked |= view.icon(ui, carry, 30.0, false).clicked();
             }
-            ui.label(RichText::new(&comp.name).font(bold(13.5)));
+            ui.label(RichText::new(store.comp_name(suggestion.comp)).font(bold(13.5)));
             if store.is_favourite(suggestion.comp) {
                 let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                 paint_star(ui.painter(), rect.center(), 6.0, GOLD);

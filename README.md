@@ -25,6 +25,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Patch arrows** - what got better or worse since the last patch
 - **Bar** - pin a comp and the window shrinks to a small bar: who to buy, what to build, when to level
 - **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
+- **Variants** - two guides to the same comp share one place on the list, with a switch between them
 - **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
 - **Extras** - how to unlock champions, what payouts, loot orbs and the Golden Egg give and how likely, champion pool and shop odds, hidden tricks

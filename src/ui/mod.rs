@@ -37,7 +37,7 @@ use crate::{
     preview::Preview,
     sources::{self, Lookup},
     store::Store,
-    suggest::{Opener, is_new_game},
+    suggest::{Opener, differences, is_new_game},
     update::{self, Release},
 };
 
@@ -457,6 +457,8 @@ impl App {
                 let same = selected
                     .and_then(|source| self.store.comps.iter().position(|c| c.source == source));
                 self.chosen &= same.is_some();
+                // Until the player chooses, the best rated variant is open.
+                let same = same.map(|comp| if self.chosen { comp } else { self.store.lead(comp) });
                 self.comp = same
                     .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);
@@ -1117,12 +1119,10 @@ fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
 
 /// Name with the average placement in the selected mode.
 fn comp_title(store: &Store, index: usize) -> String {
-    let Some(comp) = store.comps.get(index) else {
-        return String::new();
-    };
+    let name = store.comp_name(index);
     match store.comp_stat(index) {
-        Some(stat) => format!("{} ({:.2})", comp.name, stat.average),
-        None => comp.name.clone(),
+        Some(stat) => format!("{name} ({:.2})", stat.average),
+        None => name,
     }
 }
 
@@ -1133,6 +1133,34 @@ struct Header {
     pin: bool,
     /// Mark the comp as a favourite, or no longer.
     star: bool,
+}
+
+/// Chooses between guides to the same comp, if there is more than one.
+fn variant_switch(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
+    let variants = store.variants(*selected);
+    let Some(current) = variants.iter().position(|comp| comp == selected) else {
+        return;
+    };
+    // The best rated one is compared with the next, the rest with the best.
+    let Some(other) = variants.get(usize::from(current == 0)) else {
+        return;
+    };
+    let names: Vec<String> = variants
+        .iter()
+        .enumerate()
+        .map(|(place, comp)| {
+            let tier = store.comps[*comp].tier.map_or("-", |tier| tier.label());
+            format!("{} {} ({tier})", tr("Wariant", "Variant"), place + 1)
+        })
+        .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    ui.horizontal(|ui| {
+        if let Some(place) = theme::segments(ui, 92.0, &names, current) {
+            *selected = variants[place];
+        }
+        let text = differences(store, &store.comps[variants[current]], &store.comps[*other]);
+        ui.add(egui::Label::new(RichText::new(text).small().color(MUTED)).truncate());
+    });
 }
 
 /// Comp picker and results, shared by the board and tempo tabs.
@@ -1150,7 +1178,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
         egui::ComboBox::from_id_salt("comp")
             .width((ui.available_width() - 8.0).min(310.0))
             .height(420.0)
-            .selected_text(comp_title(store, *selected))
+            .selected_text(comp_title(store, store.lead(*selected)))
             .show_ui(ui, |ui| {
                 for index in store.comp_order() {
                     ui.horizontal(|ui| {
@@ -1160,8 +1188,13 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
                             let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
                             theme::paint_star(ui.painter(), rect.center(), 6.0, GOLD);
                         }
-                        ui.selectable_value(selected, index, comp_title(store, index))
-                            .on_hover_text(store.comps[index].origin.label());
+                        let current = store.lead(*selected) == index;
+                        let title = ui.selectable_label(current, comp_title(store, index));
+                        let hint = store.comps[index].origin.label();
+                        // Picking the open comp again keeps its variant.
+                        if title.on_hover_text(hint).clicked() && !current {
+                            *selected = index;
+                        }
                     });
                 }
             });
@@ -1174,6 +1207,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
             .on_hover_text(hint)
             .clicked();
     });
+    variant_switch(ui, store, selected);
     let mode = mode_label(store.settings.mode);
     let text = match store.comp_stat(*selected) {
         Some(stat) => format!(

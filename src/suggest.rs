@@ -189,7 +189,14 @@ pub fn suggest(store: &Store, opener: &Opener) -> Vec<Suggestion> {
             suggestion
         })
         .collect();
-    suggestions.sort_by(|a, b| b.score.total_cmp(&a.score));
+    // Of variants that fit equally well the best rated goes first.
+    let variant = |suggestion: &Suggestion| store.lead(suggestion.comp) != suggestion.comp;
+    suggestions.sort_by(|a, b| {
+        let better = b.score.total_cmp(&a.score);
+        better.then(variant(a).cmp(&variant(b)))
+    });
+    let mut shown = BTreeSet::new();
+    suggestions.retain(|suggestion| shown.insert(store.lead(suggestion.comp)));
     suggestions
 }
 
@@ -257,7 +264,9 @@ pub fn plan_b(store: &Store, opener: &Opener, current: usize) -> Vec<Alternative
         .iter()
         .enumerate()
         .filter(|(index, comp)| {
-            *index != current && comp.carry.is_some() && comp.carry != now.carry
+            store.lead(*index) != store.lead(current)
+                && comp.carry.is_some()
+                && comp.carry != now.carry
         })
         .filter_map(|(index, comp)| {
             let shared = shared_units(comp);
@@ -295,12 +304,48 @@ pub fn plan_b(store: &Store, opener: &Opener, current: usize) -> Vec<Alternative
         .collect();
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut carries = BTreeSet::new();
+    let mut leads = BTreeSet::new();
     found
         .into_iter()
         .map(|(_, alternative)| alternative)
+        .filter(|alternative| leads.insert(store.lead(alternative.comp)))
         .filter(|alternative| carries.insert(store.comps[alternative.comp].carry.clone()))
         .take(3)
         .collect()
+}
+
+/// What sets two variants of a comp apart, in words.
+pub fn differences(store: &Store, a: &Comp, b: &Comp) -> String {
+    let find = |comp: &Comp, name: &str| {
+        let unit = comp.board.iter().find(|unit| unit.name == name)?;
+        let items: BTreeSet<String> = unit.items.iter().cloned().collect();
+        Some(items)
+    };
+    let mut champions: Vec<&str> = Vec::new();
+    let mut items: Vec<&str> = Vec::new();
+    for unit in &a.board {
+        match find(b, &unit.name) {
+            None => champions.push(store.local(&unit.name)),
+            Some(other) if find(a, &unit.name) != Some(other) => {
+                items.push(store.local(&unit.name));
+            }
+            Some(_) => {}
+        }
+    }
+    let new = b.board.iter().filter(|unit| find(a, &unit.name).is_none());
+    champions.extend(new.map(|unit| store.local(&unit.name)));
+    let mut parts = Vec::new();
+    if !items.is_empty() {
+        parts.push(format!("{}: {}", tr("itemy", "items"), items.join(", ")));
+    }
+    if !champions.is_empty() {
+        let text = tr("postacie", "champions");
+        parts.push(format!("{text}: {}", champions.join(", ")));
+    }
+    if parts.is_empty() {
+        parts.push(tr("ustawienie", "positions").into());
+    }
+    format!("{} {}", tr("Inne", "Different"), parts.join("; "))
 }
 
 /// The stage 2 board, split into champions that are also in the final comp and
@@ -882,6 +927,24 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].comp, 1);
         assert_eq!(found[0].reasons[0].why, Why::Copy { unit: expensive });
+    }
+
+    #[test]
+    fn variants_tell_what_sets_them_apart() {
+        crate::lang::Lang::En.activate();
+        let store = Store::for_tests();
+        let a = &store.comps[0];
+        let mut b = a.clone();
+        assert_eq!(differences(&store, a, &b), "Different positions");
+        let carrier = b.board.iter().position(|unit| !unit.items.is_empty());
+        let carrier = carrier.unwrap();
+        b.board[carrier].items.reverse();
+        assert_eq!(differences(&store, a, &b), "Different positions");
+        b.board[carrier].items.pop();
+        let text = differences(&store, a, &b);
+        assert!(text.contains(&b.board[carrier].name), "{text}");
+        b.board[carrier].name = "Somebody else".into();
+        assert!(differences(&store, a, &b).contains("Somebody else"));
     }
 
     #[test]

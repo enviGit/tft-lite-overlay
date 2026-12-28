@@ -215,6 +215,8 @@ foreach ($shot in @(
         @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl","mode":"double_up"}' },
         # A comp with a 7-cost champion: as a favourite it is first on the list.
         @{ Name = "board-prism"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0,"favourites":["https://tftacademy.com/tierlist/comps/set-19-xayah-flex#Xayah Flex"]}' },
+        # A comp with two guides.
+        @{ Name = "variants"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0,"favourites":["https://tftacademy.com/tierlist/comps/set-19-draven-kaisa#Draven Kai''Sa"]}' },
         @{ Name = "extras"; Tab = "extras"; Settings = '{"lang":"en","opacity":1.0}' },
         @{ Name = "extras-pl"; Tab = "extras"; Settings = '{"lang":"pl","opacity":1.0,"mode":"double_up"}' },
         @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' })) {
@@ -223,6 +225,10 @@ foreach ($shot in @(
     Save-Screen $shot.Name
     if ($shot.Name -eq "board-prism") {
         Send-Click 200 62; Save-Screen "board-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "board-prism"
+    }
+    if ($shot.Name -eq "variants") {
+        Send-Click 200 62; Save-Screen "variants-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "variants-1"
+        Send-Click 146 92; Send-Click 5 200; Save-Screen "variants-2"
     }
     if ($shot.Name -eq "extras") {
         Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"

@@ -109,6 +109,8 @@ pub struct Store {
     pub comps: Vec<Comp>,
     /// Per comp: Ranked and Double Up results.
     stats: Vec<[Option<CompStat>; 2]>,
+    /// Per comp: the one it is a variant of, which is often the comp itself.
+    leads: Vec<usize>,
     names: Names,
     pub settings: UserSettings,
     /// Non-fatal problems worth showing to the user.
@@ -202,6 +204,7 @@ impl Store {
         let comps = all_comps(&data, &synced);
         Self {
             stats: match_stats(&comps, &synced),
+            leads: find_leads(&comps),
             names: Names::new(&data),
             comps,
             synced,
@@ -288,6 +291,7 @@ impl Store {
             self.synced.fetched = now();
             self.comps = all_comps(&self.data, &self.synced);
             self.stats = match_stats(&self.comps, &self.synced);
+            self.leads = find_leads(&self.comps);
             if let Err(e) = write_json(self.synced_path.as_deref(), &self.synced) {
                 errors.push(format!("{}: {e}", tr("zapis", "saving")));
             }
@@ -430,18 +434,49 @@ impl Store {
         self.names.ids.get(name).map(String::as_str)
     }
 
+    /// The best rated of the variants that `comp` belongs to.
+    pub fn lead(&self, comp: usize) -> usize {
+        self.leads.get(comp).copied().unwrap_or(comp)
+    }
+
+    /// All takes on the same comp, the best rated first.
+    pub fn variants(&self, comp: usize) -> Vec<usize> {
+        let lead = self.lead(comp);
+        let others = (0..self.comps.len()).filter(|other| self.lead(*other) == lead);
+        let mut variants: Vec<usize> = others.collect();
+        variants.sort_by_key(|other| (*other != lead, self.comps[*other].tier));
+        variants
+    }
+
+    /// Variants go by one name, with a number after the first.
+    pub fn comp_name(&self, comp: usize) -> String {
+        let Some(lead) = self.comps.get(self.lead(comp)) else {
+            return String::new();
+        };
+        match self.variants(comp).iter().position(|other| *other == comp) {
+            Some(place) if place > 0 => {
+                format!("{}, {} {}", lead.name, tr("wariant", "variant"), place + 1)
+            }
+            _ => lead.name.clone(),
+        }
+    }
+
+    /// A star belongs to all variants of a comp.
     pub fn is_favourite(&self, comp: usize) -> bool {
-        self.comps
-            .get(comp)
-            .is_some_and(|comp| self.settings.favourites.contains(&favourite_key(comp)))
+        self.variants(comp)
+            .into_iter()
+            .any(|comp| self.settings.favourites.contains(&favourite_key(&self.comps[comp])))
     }
 
     pub fn toggle_favourite(&mut self, comp: usize) {
-        let Some(key) = self.comps.get(comp).map(favourite_key) else {
-            return;
-        };
-        if !self.settings.favourites.remove(&key) {
-            self.settings.favourites.insert(key);
+        let keys = self.variants(comp).into_iter();
+        let keys: Vec<String> = keys.map(|comp| favourite_key(&self.comps[comp])).collect();
+        if self.is_favourite(comp) {
+            for key in &keys {
+                self.settings.favourites.remove(key);
+            }
+        } else {
+            self.settings.favourites.extend(keys.into_iter().next());
         }
     }
 
@@ -486,9 +521,11 @@ impl Store {
         }
     }
 
-    /// Comp indices, strongest first for the selected mode.
+    /// Comp indices, strongest first for the selected mode. Of the variants
+    /// of a comp only the best rated.
     pub fn comp_order(&self) -> Vec<usize> {
-        let mut order: Vec<usize> = (0..self.comps.len()).collect();
+        let all = 0..self.comps.len();
+        let mut order: Vec<usize> = all.filter(|comp| self.lead(*comp) == *comp).collect();
         order.sort_by(|a, b| self.strength(*b).total_cmp(&self.strength(*a)));
         // Stable, so the strongest stay first among the favourites too.
         order.sort_by_key(|comp| !self.is_favourite(*comp));
@@ -520,6 +557,37 @@ fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
         add_pro_guide(comp, synced);
     }
     comps
+}
+
+/// Two guides to the same comp: played the same way with at most one champion
+/// swapped. Comps around one augment have no tier and stay on their own.
+fn is_variant(a: &Comp, b: &Comp) -> bool {
+    let missing = |from: &Comp, other: &Comp| {
+        let has = |name: &str| other.board.iter().any(|unit| unit.name == name);
+        from.board.iter().filter(|unit| !has(&unit.name)).count()
+    };
+    a.tier.is_some()
+        && b.tier.is_some()
+        && a.tempo == b.tempo
+        && missing(a, b) <= 1
+        && missing(b, a) <= 1
+}
+
+/// For each comp the best rated one that it is a variant of.
+fn find_leads(comps: &[Comp]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..comps.len()).collect();
+    // Stable, so of equal ones the first in the list leads.
+    order.sort_by_key(|comp| comps[*comp].tier);
+    let mut leads: Vec<usize> = (0..comps.len()).collect();
+    let mut found: Vec<usize> = Vec::new();
+    for comp in order {
+        let lead = found.iter().find(|lead| is_variant(&comps[**lead], &comps[comp]));
+        match lead {
+            Some(lead) => leads[comp] = *lead,
+            None => found.push(comp),
+        }
+    }
+    leads
 }
 
 /// Adds the tips and augments of the second guide, if it covers the comp.
@@ -938,6 +1006,44 @@ mod tests {
         }
         let locked = store.data.champions.iter().filter(|c| c.unlock.is_some());
         assert!(locked.count() > 25);
+    }
+
+    #[test]
+    fn twins_share_one_place_on_the_list() {
+        let mut store = Store::for_tests();
+        let count = store.comps.len();
+        assert_eq!(store.comp_order().len(), count, "built-in comps differ");
+        let first = store.comps.iter().position(|c| c.tier == Some(Tier::A));
+        let first = first.unwrap();
+
+        // The same comp from a guide that rates it higher and swaps one unit.
+        let mut twin = store.comps[first].clone();
+        twin.name = "Twin".into();
+        twin.source = "twin".into();
+        twin.tier = Some(Tier::S);
+        twin.board[0].name = "Somebody else".into();
+        // A comp around an augment and one played in another way.
+        let mut special = twin.clone();
+        special.tier = None;
+        let mut other = twin.clone();
+        other.tempo = None;
+        store.comps.extend([twin, special, other]);
+        store.stats.resize(count + 3, [None, None]);
+        store.leads = find_leads(&store.comps);
+
+        assert_eq!(store.comp_order().len(), count + 2);
+        assert_eq!(store.variants(first), [count, first]);
+        assert_eq!(store.variants(count), [count, first]);
+        assert_eq!(store.variants(count + 1), [count + 1]);
+        assert_eq!(store.comp_name(count), "Twin");
+        assert!(store.comp_name(first).starts_with("Twin, "));
+
+        // The star stays with the comp whichever variant is open.
+        store.toggle_favourite(first);
+        assert!(store.is_favourite(count));
+        assert_eq!(store.comp_order()[0], count);
+        store.toggle_favourite(count);
+        assert!(!store.is_favourite(first));
     }
 
     #[test]

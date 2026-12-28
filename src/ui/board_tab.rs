@@ -399,7 +399,7 @@ fn alternatives(ui: &mut egui::Ui, view: &View, opener: &Opener, selected: usize
         if let Some(carry) = &comp.carry {
             clicked |= view.icon(ui, carry, 28.0, false).clicked();
         }
-        ui.label(RichText::new(&comp.name).font(bold(13.0)));
+        ui.label(RichText::new(view.store.comp_name(other.comp)).font(bold(13.0)));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
             for item in other.items.iter().take(3) {

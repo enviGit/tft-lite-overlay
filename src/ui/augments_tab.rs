@@ -150,8 +150,8 @@ pub fn show(
                 if ui.small_button(tr("wyczyść", "clear")).clicked() {
                     state.scanned = None;
                 }
-                if let Some(comp) = comp.and_then(|comp| store.comps.get(comp)) {
-                    let text = format!("{} {}", tr("pod kompozycję", "for"), comp.name);
+                if let Some(comp) = comp {
+                    let text = format!("{} {}", tr("pod kompozycję", "for"), store.comp_name(comp));
                     ui.label(RichText::new(text).small().color(MUTED));
                 }
             });
