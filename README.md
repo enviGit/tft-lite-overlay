@@ -21,8 +21,8 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
 - **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
-- **Extras** - how to unlock champions, what payouts give and how likely, champion pool, easter eggs
-- Ranked and Double Up, English and Polish
+- **Extras** - how to unlock champions, what trait payouts give and how likely, champion pool and shop odds, hidden tricks
+- Ranked and Double Up, switched with one icon; English and Polish
 
 ## Getting started
 
@@ -30,7 +30,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 2. Set the game to **Borderless**.
 3. Run `tft-lite-overlay.exe`.
 
-Later versions are one click away in Options. Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
+Later versions are one click away in Options (the gear). Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 
 | Key | Action |
 |---|---|
@@ -40,7 +40,7 @@ Later versions are one click away in Options. Needs 64-bit Windows 10 or 11. Dat
 
 The keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
 
-It can lie over anything: scans read the game behind it. That needs Windows 10 version 2004 or newer; on older ones keep it off the augment names and the item bench. If a scan still misses, adjust its region in Options: **Show on screen** draws the regions over the game. Reading items can be switched off there too.
+It can lie over anything: scans read the game behind it. That needs Windows 10 version 2004 or newer; on older ones keep it off the augment names and the item bench. If a scan still misses, adjust its region in Options: **Show on screen** draws the regions over the game and **Adjust** changes them. Reading items can be switched off there too.
 
 ## Building
 

@@ -224,20 +224,12 @@ pub fn tab(ui: &mut egui::Ui, text: &str, selected: bool) -> Response {
 
 /// Settings that belong together: a quiet title over a rounded card.
 pub fn group(ui: &mut egui::Ui, title: &str, rows: impl FnOnce(&mut egui::Ui)) {
-    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;
-    let width = (right - ui.cursor().left()).max(200.0);
+    let width = card_width(ui);
     let (rect, _) = ui.allocate_exact_size(vec2(width, 22.0), Sense::hover());
     let at = pos2(rect.left() + 12.0, rect.center().y);
     ui.painter()
         .text(at, Align2::LEFT_CENTER, title, bold(12.0), MUTED);
-    egui::Frame::new()
-        .fill(CARD)
-        .corner_radius(CornerRadius::same(10))
-        .show(ui, |ui| {
-            ui.set_width(width);
-            ui.spacing_mut().item_spacing.y = 0.0;
-            rows(ui);
-        });
+    rows_card(ui, width, rows);
     ui.add_space(12.0);
 }
 
@@ -318,14 +310,12 @@ pub fn segments(ui: &mut egui::Ui, width: f32, names: &[&str], chosen: usize) ->
 /// Frame of a small button with a drawn picture; returns its colour too.
 fn icon_button(ui: &mut egui::Ui, width: f32, on: bool) -> (Response, Color32) {
     let (rect, response) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
-    let (fill, line, color) = match (on, response.hovered()) {
-        (true, _) => (CARD_SELECTED, GOLD, GOLD),
-        (false, true) => (CARD_HOVER, GOLD, TEXT),
-        (false, false) => (CARD, LINE, MUTED),
+    let (fill, color) = match (on, response.hovered()) {
+        (true, _) => (EMPTY, GOLD),
+        (false, true) => (HOVER, TEXT),
+        (false, false) => (CARD, MUTED),
     };
-    let frame = Stroke::new(1.0, line);
-    ui.painter()
-        .rect(rect, 6.0, fill, frame, StrokeKind::Inside);
+    ui.painter().rect_filled(rect, 6.0, fill);
     (response, color)
 }
 
@@ -368,13 +358,13 @@ pub fn mode_button(ui: &mut egui::Ui, double: bool) -> Response {
 /// A drawn cross that turns red under the pointer.
 pub fn close_button(ui: &mut egui::Ui) -> Response {
     let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
-    let (fill, line, color) = if response.hovered() {
-        (CLOSE, CLOSE, Color32::WHITE)
+    let (fill, color) = if response.hovered() {
+        (CLOSE, Color32::WHITE)
     } else {
-        (CARD, LINE, MUTED)
+        (CARD, MUTED)
     };
     let painter = ui.painter();
-    painter.rect(rect, 6.0, fill, Stroke::new(1.0, line), StrokeKind::Inside);
+    painter.rect_filled(rect, 6.0, fill);
     let (center, arm) = (rect.center(), 4.0);
     for side in [-1.0, 1.0] {
         let end = vec2(arm, arm * side);
@@ -416,23 +406,45 @@ pub fn star_button(ui: &mut egui::Ui, on: bool) -> Response {
 
 /// Title of a part of a tab.
 pub fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(8.0);
+    ui.add_space(5.0);
     ui.label(RichText::new(text).font(bold(14.5)).color(TEXT));
 }
 
 /// A title over a rounded card with what belongs to it.
 pub fn section(ui: &mut egui::Ui, title: &str, content: impl FnOnce(&mut egui::Ui)) {
     heading(ui, title);
-    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;
-    let width = (right - ui.cursor().left()).max(200.0);
+    let width = card_width(ui);
     egui::Frame::new()
         .fill(CARD)
         .corner_radius(CornerRadius::same(10))
-        .inner_margin(egui::Margin::symmetric(12, 10))
+        .inner_margin(egui::Margin::symmetric(12, 7))
         .show(ui, |ui| {
             ui.set_width(width - 24.0);
-            ui.spacing_mut().item_spacing.y = 6.0;
+            ui.spacing_mut().item_spacing.y = 5.0;
             content(ui);
+        });
+}
+
+/// Like `section`, for lines made with `row`.
+pub fn list(ui: &mut egui::Ui, title: &str, rows: impl FnOnce(&mut egui::Ui)) {
+    heading(ui, title);
+    rows_card(ui, card_width(ui), rows);
+}
+
+/// Leaves room for the scroll bar.
+fn card_width(ui: &egui::Ui) -> f32 {
+    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;
+    (right - ui.cursor().left()).max(200.0)
+}
+
+fn rows_card(ui: &mut egui::Ui, width: f32, rows: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .fill(CARD)
+        .corner_radius(CornerRadius::same(10))
+        .show(ui, |ui| {
+            ui.set_width(width);
+            ui.spacing_mut().item_spacing.y = 0.0;
+            rows(ui);
         });
 }
 

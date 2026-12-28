@@ -9,7 +9,7 @@ use super::{
     ACCENT, Header, MUTED, View,
     augments_tab::names,
     badge, card, comp_header, comp_notes, cost_color, heading, section,
-    theme::{EMPTY, bold},
+    theme::{self, EMPTY, bold},
 };
 use crate::{
     icons::Icons,
@@ -46,18 +46,7 @@ pub fn show(
     });
     hex_board(ui, &view, comp, opener);
 
-    carousel(ui, &view, comp);
-    if comp.early.iter().any(|unit| !unit.items.is_empty()) {
-        let title = tr("Pierwsze itemy (kto trzyma)", "First items (holder)");
-        section(ui, title, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                for unit in comp.early.iter().filter(|unit| !unit.items.is_empty()) {
-                    unit_items(ui, &view, &unit.name, &unit.items);
-                    ui.add_space(8.0);
-                }
-            });
-        });
-    }
+    early_game(ui, &view, comp);
 
     let mut carriers: Vec<&BoardUnit> = comp.board.iter().filter(|u| !u.items.is_empty()).collect();
     carriers.sort_by_key(|unit| {
@@ -157,8 +146,9 @@ fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) 
     }
 }
 
-/// Without a published priority, the components of the carry's items are shown.
-fn carousel(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
+/// What to take from the carousel and who holds the first items. Without a
+/// published priority, the components of the carry's items are shown.
+fn early_game(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
     let (title, names) = if comp.carousel.is_empty() {
         (
             tr("Karuzela (komponenty carry)", "Carousel (carry components)"),
@@ -170,15 +160,32 @@ fn carousel(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
             comp.carousel.iter().map(String::as_str).collect(),
         )
     };
-    if names.is_empty() {
+    let holders = comp.early.iter().filter(|unit| !unit.items.is_empty());
+    let holders: Vec<_> = holders.collect();
+    if names.is_empty() && holders.is_empty() {
         return;
     }
-    section(ui, title, |ui| {
-        ui.horizontal(|ui| {
-            for name in names {
-                view.icon(ui, name, 28.0, false);
-            }
-        });
+    theme::list(ui, tr("Początek gry", "Early game"), |ui| {
+        let mut first = true;
+        if !names.is_empty() {
+            theme::row(ui, first, title, "", |ui| {
+                // Rows are filled from the right edge.
+                for name in names.into_iter().rev() {
+                    view.icon(ui, name, 26.0, false);
+                }
+            });
+            first = false;
+        }
+        for unit in holders {
+            let title = format!("{} {}", tr("Pierwsze itemy:", "First items:"), unit.name);
+            theme::row(ui, first, &title, "", |ui| {
+                for item in unit.items.iter().rev() {
+                    view.icon(ui, item, 26.0, false);
+                }
+                view.icon(ui, &unit.name, 26.0, false);
+            });
+            first = false;
+        }
     });
 }
 

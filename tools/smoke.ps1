@@ -134,13 +134,13 @@ Save-Screen "effect-1"; Save-Screen "effect-2"
 Start-Sleep 1
 Send-Click 478 28 # the gear: back to Options
 Start-Sleep 1
-Send-Click 450 563 # the scan regions, drawn on the screen
+Send-Click 450 567 # the scan regions, drawn on the screen
 Start-Sleep 1
 Save-Screen "regions"
-Send-Click 465 382
+Send-Click 465 386
 Start-Sleep -Milliseconds 500
 Save-Screen "keys"
-Send-Click 465 410
+Send-Click 465 414
 Start-Sleep 1
 $keys = (Get-Content $settings -Raw | ConvertFrom-Json).keys
 "Keys after the change: $($keys | ConvertTo-Json -Compress)"
@@ -159,9 +159,9 @@ Send-Click 28 100; Send-Click 28 100
 Send-Click 66 100
 Save-Screen "start"
 # Pick an encounter from the list.
-Send-Click 374 59
+Send-Click 374 63
 Save-Screen "encounter-list"
-Send-Click 374 315
+Send-Click 374 319
 Save-Screen "encounter"
 # Drag by the very top edge, above the tabs.
 $before = Get-Left $process.MainWindowHandle
@@ -324,7 +324,7 @@ try {
     Send-Click 250 28 # the calculator is on the tempo tab
     Wait-Pumping 900
     Save-Screen "odds"
-    Send-Click 430 60
+    Send-Click 430 64
     Wait-Pumping 1000
     $rect = New-Object Native+Rect
     [void][Native]::GetWindowRect($window, [ref]$rect)
@@ -374,7 +374,7 @@ $process = Start-Process $old -ArgumentList "--tab=settings", "--pretend-version
 Start-Sleep 8
 $process.Refresh()
 Save-Screen "update"
-Send-Click 470 89
+Send-Click 470 93
 for ($i = 0; $i -lt 60 -and -not $process.HasExited; $i++) { Start-Sleep 1 }
 if (-not $process.HasExited) { Save-Screen "update-failed"; Stop-Process $process; throw "The update did not finish" }
 Start-Sleep 4

@@ -39,7 +39,7 @@ use crate::{
     update::{self, Release},
 };
 
-use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, paragraphs, section, tier_color};
+use theme::{ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, paragraphs, section, tier_color};
 
 /// Wide enough for all 16 champions of cost 3 in one row.
 pub const SIZE: Vec2 = vec2(530.0, 620.0);
@@ -664,6 +664,7 @@ impl App {
         theme::group(ui, tr("Wygląd", "Look"), |ui| {
             let settings = &mut self.store.settings;
             theme::row(ui, true, tr("Krycie tła", "Background opacity"), "", |ui| {
+                ui.visuals_mut().selection.bg_fill = GOLD; // the filled part
                 let slider = Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false);
                 self.settings_dirty |= ui.add(slider).changed();
             });
@@ -849,7 +850,12 @@ impl eframe::App for App {
                     return;
                 }
                 Panel::top("title")
-                    .frame(Frame::new().inner_margin(Margin::symmetric(0, 4)))
+                    .show_separator_line(false)
+                    .frame(Frame::new().inner_margin(Margin {
+                        top: 4,
+                        bottom: 8,
+                        ..Margin::ZERO
+                    }))
                     .show(ui, |ui| self.title_bar(ui));
                 if self.status.is_some() {
                     Panel::bottom("status")

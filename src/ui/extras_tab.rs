@@ -244,7 +244,7 @@ fn pool(ui: &mut egui::Ui, view: &View) {
     );
     ui.label(RichText::new(intro).small().color(MUTED));
     section(ui, tr("Kopie", "Copies"), |ui| {
-    egui::Grid::new("pool").spacing([22.0, 8.0]).show(ui, |ui| {
+    egui::Grid::new("pool").spacing([22.0, 5.0]).show(ui, |ui| {
         for title in [
             tr("Koszt", "Cost"),
             tr("Kopii każdej postaci", "Copies of each"),
