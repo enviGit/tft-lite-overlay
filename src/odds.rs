@@ -78,6 +78,11 @@ impl Calculator {
         };
     }
 
+    /// Without it every chance would come out as zero.
+    pub fn knows_gold(&self) -> bool {
+        self.gold.or(self.screen.gold).is_some()
+    }
+
     /// Another comp has other champions to look for.
     pub fn forget_target(&mut self) {
         self.target = None;
@@ -308,9 +313,13 @@ mod tests {
         assert_eq!(price, 12);
         assert!(chance > answer.roll);
         // Not enough gold for the level, or no level left.
-        let poor = calculator.answer(&tables(), &ask(7, 4, 0, 0, 1, 8)).unwrap();
+        let poor = calculator
+            .answer(&tables(), &ask(7, 4, 0, 0, 1, 8))
+            .unwrap();
         assert!(poor.level_up.is_none());
-        let top = calculator.answer(&tables(), &ask(10, 4, 0, 0, 1, 90)).unwrap();
+        let top = calculator
+            .answer(&tables(), &ask(10, 4, 0, 0, 1, 90))
+            .unwrap();
         assert!(top.level_up.is_none());
     }
 }

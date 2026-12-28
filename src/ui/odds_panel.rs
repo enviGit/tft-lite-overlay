@@ -64,12 +64,21 @@ pub fn show(ui: &mut egui::Ui, view: &View, comp: &Comp, opener: &Opener, state:
     goal_row(ui, state, &question);
     if let Some(row) = tables.odds.get(usize::from(question.level) - 1) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr("Szanse w sklepie", "Shop odds")).small().color(MUTED));
+            ui.label(
+                RichText::new(tr("Szanse w sklepie", "Shop odds"))
+                    .small()
+                    .color(MUTED),
+            );
             for (cost, odds) in (1_u8..).zip(row) {
                 let text = RichText::new(format!("{:.0}%", odds * 100.0)).small();
                 ui.label(text.color(super::cost_color(cost)));
             }
         });
+    }
+    if !state.knows_gold() {
+        let text = tr("Wpisz, ile masz golda.", "Type in how much gold you have.");
+        ui.label(RichText::new(text).color(MUTED));
+        return;
     }
     if let Some(answer) = state.answer(tables, &question) {
         result(ui, store.local(&question.unit), &question, &answer);
@@ -92,7 +101,7 @@ fn purse_row(ui: &mut egui::Ui, state: &mut Calculator) {
                         .clicked()
                     {
                         // The one from the screen is no override.
-                        state.level = Some(other).filter(|_| state.screen.level != Some(other));
+                        state.level = (state.screen.level != Some(other)).then_some(other);
                     }
                 }
             });
@@ -105,7 +114,7 @@ fn purse_row(ui: &mut egui::Ui, state: &mut Calculator) {
         let mut gold = before;
         ui.add(DragValue::new(&mut gold).range(0..=300).speed(0.5));
         if gold != before {
-            state.gold = Some(gold).filter(|gold| state.screen.gold != Some(*gold));
+            state.gold = (state.screen.gold != Some(gold)).then_some(gold);
         }
         source(ui, &mut state.gold, state.screen.gold);
     });
@@ -131,8 +140,15 @@ fn source<T>(ui: &mut egui::Ui, by_hand: &mut Option<T>, screen: Option<u32>) {
     );
     if let Some(screen) = screen {
         let text = format!("{} {screen}", tr("wróć do", "back to"));
-        let hint = tr("Wartość odczytana z ekranu", "The number read from the screen");
-        if ui.add(Button::new(text).small()).on_hover_text(hint).clicked() {
+        let hint = tr(
+            "Wartość odczytana z ekranu",
+            "The number read from the screen",
+        );
+        if ui
+            .add(Button::new(text).small())
+            .on_hover_text(hint)
+            .clicked()
+        {
             *by_hand = None;
         }
     }
@@ -156,7 +172,10 @@ fn goal_row(ui: &mut egui::Ui, state: &mut Calculator, question: &Question) {
         ui.add_space(12.0);
         ui.label(tr("Masz kopii", "You have"));
         let mut owned = question.owned;
-        if ui.add(DragValue::new(&mut owned).range(0..=9).speed(0.05)).changed() {
+        if ui
+            .add(DragValue::new(&mut owned).range(0..=9).speed(0.05))
+            .changed()
+        {
             state.owned = Some(owned);
         }
         ui.label(tr("inni", "others"))
@@ -168,7 +187,9 @@ fn goal_row(ui: &mut egui::Ui, state: &mut Calculator, question: &Question) {
 fn result(ui: &mut egui::Ui, name: &str, question: &Question, answer: &Answer) {
     let missing = question.missing();
     if missing == 0 {
-        ui.label(RichText::new(tr("Masz już wszystkie kopie.", "You have all copies.")).color(ACCENT));
+        ui.label(
+            RichText::new(tr("Masz już wszystkie kopie.", "You have all copies.")).color(ACCENT),
+        );
         return;
     }
     let level_first = better_to_level(answer);

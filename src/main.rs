@@ -29,9 +29,9 @@ fn main() -> eframe::Result {
         .expect("the bundled icon is a valid PNG");
     let store = store::Store::load();
     let place = store.settings.window;
-    let size = place
-        .size
-        .map_or(ui::SIZE, |[width, height]| vec2(width, height).max(ui::MIN_SIZE));
+    let size = place.size.map_or(ui::SIZE, |[width, height]| {
+        vec2(width, height).max(ui::MIN_SIZE)
+    });
     let mut viewport = ViewportBuilder::default();
     if let Some(corner) = place.full.filter(|at| capture::on_a_screen(*at)) {
         viewport = viewport.with_position(corner);

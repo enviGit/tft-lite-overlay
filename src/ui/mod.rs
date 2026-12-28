@@ -749,7 +749,10 @@ impl eframe::App for App {
             self.place = ctx.input(|i| {
                 let viewport = i.viewport();
                 let corner = viewport.outer_rect?.min;
-                Some(egui::Rect::from_min_size(corner, viewport.inner_rect?.size()))
+                Some(egui::Rect::from_min_size(
+                    corner,
+                    viewport.inner_rect?.size(),
+                ))
             });
         }
         while let Ok(event) = self.events.try_recv() {

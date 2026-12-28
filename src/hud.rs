@@ -58,19 +58,98 @@ pub fn read_purse(ocr: &Ocr, level: &Image, gold: &Image, xp: &[u32]) -> Result<
             break;
         }
     }
-    for scale in [4, 3, 5] {
-        let lines = ocr.read(&gold.clear_text(all, scale, PADDING))?;
-        // The coin in front may look like a letter.
-        purse.gold = lines
-            .iter()
-            .flatten()
-            .filter_map(|word| word.text.parse().ok())
-            .find(|gold| (0..=300).contains(gold));
+    for scale in [3, 4] {
+        let Some(number) = repeat_number(&gold.clear_text(all, scale, 0)) else {
+            continue;
+        };
+        let lines = ocr.read(&number)?;
+        let words = lines.iter().flatten().map(|word| &*word.text);
+        purse.gold = one_of_three(&words.collect::<String>());
         if purse.gold.is_some() {
             break;
         }
     }
     Ok(purse)
+}
+
+/// OCR does not see a single digit, but it does see three of them. The coin in
+/// front and the border around are left out. `image` is dark on white.
+fn repeat_number(image: &Image) -> Option<Image> {
+    const TIMES: usize = 3;
+    let (width, height) = (image.width as usize, image.height as usize);
+    let dark = |at: usize| image.pixels[at * 4] < 145;
+    let mut seen = vec![false; width * height];
+    // Connected shapes: left and right end, and their pixels.
+    let mut shapes: Vec<(usize, usize, Vec<usize>)> = Vec::new();
+    for start in 0..width * height {
+        if seen[start] || !dark(start) {
+            continue;
+        }
+        seen[start] = true;
+        let mut shape = vec![start];
+        let mut next = 0;
+        while let Some(at) = shape.get(next).copied() {
+            next += 1;
+            let (x, y) = (at % width, at / width);
+            let around = [
+                (x > 0).then(|| at - 1),
+                (x + 1 < width).then(|| at + 1),
+                (y > 0).then(|| at - width),
+                (y + 1 < height).then(|| at + width),
+            ];
+            for other in around.into_iter().flatten() {
+                if !seen[other] && dark(other) {
+                    seen[other] = true;
+                    shape.push(other);
+                }
+            }
+        }
+        let span = |of: fn(usize, usize) -> usize| {
+            let all = shape.iter().map(|at| of(*at, width));
+            (all.clone().min().unwrap_or(0), all.max().unwrap_or(0))
+        };
+        let ((left, right), (top, bottom)) = (span(|at, w| at % w), span(|at, w| at / w));
+        let inside = left > 0 && top > 0 && right + 1 < width && bottom + 1 < height;
+        if inside && (bottom - top) * 10 >= height * 3 {
+            shapes.push((left, right, shape));
+        }
+    }
+    // Digits stand close together, the coin a little further to the left.
+    shapes.sort();
+    let mut digits: Vec<(usize, usize, Vec<usize>)> = Vec::new();
+    for shape in shapes {
+        if digits.last().is_some_and(|last| shape.0 > last.1 + height / 10) {
+            digits.clear();
+        }
+        digits.push(shape);
+    }
+    let left = digits.first()?.0;
+    let right = digits.iter().map(|digit| digit.1).max()?;
+
+    let padding = PADDING as usize;
+    let step = right - left + 1 + 10;
+    let (full_w, full_h) = (TIMES * step + 2 * padding, height + 2 * padding);
+    let mut pixels = vec![255; full_w * full_h * 4];
+    for at in digits.iter().flat_map(|digit| &digit.2) {
+        for time in 0..TIMES {
+            let x = at % width - left + time * step + padding;
+            let to = ((at / width + padding) * full_w + x) * 4;
+            pixels[to..to + 3].copy_from_slice(&image.pixels[at * 4..at * 4 + 3]);
+        }
+    }
+    Some(Image {
+        width: full_w as u32,
+        height: full_h as u32,
+        pixels,
+    })
+}
+
+/// "646464" is 64. Anything that does not repeat was misread.
+fn one_of_three(text: &str) -> Option<u32> {
+    let digits: String = text.chars().filter(char::is_ascii_digit).collect();
+    let (first, rest) = digits.split_at(digits.len() / 3);
+    let same = !first.is_empty() && rest == first.repeat(2);
+    same.then(|| first.parse().ok())?.filter(|gold| *gold <= 300)
 }
 
 /// From words such as "Lvl.", "7", "6/60".
@@ -179,6 +258,38 @@ mod tests {
         assert_eq!(read(&["Lvl.", "8", "6/60"]), (Some(8), None));
         assert_eq!(read(&["6/60"]), (None, None));
         assert_eq!(read(&[]), (None, None));
+    }
+
+    #[test]
+    fn a_number_is_cut_out_and_repeated() {
+        // A border line, a coin, and two narrow digits.
+        let (width, height) = (60_usize, 30_usize);
+        let mut pixels = vec![255_u8; width * height * 4];
+        let mut fill = |x: std::ops::Range<usize>, y: std::ops::Range<usize>| {
+            for at in y.flat_map(|y| x.clone().map(move |x| (y * width + x) * 4)) {
+                pixels[at..at + 3].fill(0);
+            }
+        };
+        fill(0..60, 0..2);
+        fill(5..15, 10..21);
+        fill(25..30, 8..22);
+        fill(32..37, 8..22);
+        let image = Image {
+            width: width as u32,
+            height: height as u32,
+            pixels,
+        };
+        let number = repeat_number(&image).unwrap();
+        // 12 wide and 10 apart, three times.
+        assert_eq!(number.width, 3 * 22 + 2 * PADDING);
+        let dark = number.pixels.as_chunks::<4>().0.iter().filter(|p| p[0] == 0);
+        assert_eq!(dark.count(), 3 * 2 * 5 * 14);
+
+        assert_eq!(one_of_three("50 50 50"), Some(50));
+        assert_eq!(one_of_three("666"), Some(6));
+        assert_eq!(one_of_three("e 64 64 6"), None);
+        assert_eq!(one_of_three("999999999"), None);
+        assert_eq!(one_of_three(""), None);
     }
 
     #[test]

@@ -189,7 +189,11 @@ pub fn spawn(
         traits: NameIndex::traits(data),
         champions: NameIndex::champions(data),
         follow: None,
-        xp: data.shop.as_ref().map(|shop| shop.xp.clone()).unwrap_or_default(),
+        xp: data
+            .shop
+            .as_ref()
+            .map(|shop| shop.xp.clone())
+            .unwrap_or_default(),
     };
     let thread_sender = sender.clone();
     let spawned = thread::Builder::new()

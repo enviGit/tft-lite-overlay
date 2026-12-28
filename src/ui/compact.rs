@@ -198,7 +198,9 @@ pub fn show(
             });
         }
     });
-    let question = calculator.question(store, comp, |unit| opener.has(unit));
+    let question = calculator
+        .question(store, comp, |unit| opener.has(unit))
+        .filter(|_| calculator.knows_gold());
     row(ui, "Roll", |ui| {
         let tables = store.data.shop.as_ref();
         let answer = question
@@ -206,7 +208,7 @@ pub fn show(
             .zip(tables)
             .and_then(|(question, tables)| Some((question, calculator.answer(tables, question)?)));
         let Some((question, answer)) = answer else {
-            let text = tr("poziom po F10", "level after F10");
+            let text = tr("poziom i gold po F10", "level and gold after F10");
             ui.label(RichText::new(text).small().color(MUTED));
             return;
         };
