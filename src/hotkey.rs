@@ -2,7 +2,7 @@
 //! a key is pressed. RegisterHotKey is used on purpose: no keyboard hooks.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU32, Ordering},

@@ -203,35 +203,38 @@ pub fn hand_name(hand: &str) -> &'static str {
 fn about_hand(hand: &str) -> (&'static str, &'static str) {
     match hand {
         "pair" => (
-            tr("Mniej niż 3 takie same", "Fewer than 3 of a kind"),
+            tr(
+                "Mniej niż 3 o tym samym koszcie",
+                "Fewer than 3 of one cost",
+            ),
             tr(
                 "Twisted Fate na 3* daje 100 golda.",
                 "A 3-star Twisted Fate gives 100 gold.",
             ),
         ),
         "three" => (
-            tr("3 takie same", "3 of a kind"),
+            tr("3 o tym samym koszcie", "3 of one cost"),
             tr(
-                "3 postacie o tym samym koszcie",
-                "3 champions of the same cost",
+                "Np. trzy różne postacie za 4 golda",
+                "For example three different 4-cost champions",
             ),
         ),
         "four" => (
-            tr("4 takie same", "4 of a kind"),
+            tr("4 o tym samym koszcie", "4 of one cost"),
             tr(
-                "4 postacie o tym samym koszcie",
-                "4 champions of the same cost",
+                "Nie muszą być tą samą postacią",
+                "They need not be the same champion",
             ),
         ),
         "five" => (
-            tr("5 takich samych", "5 of a kind"),
+            tr("5 o tym samym koszcie", "5 of one cost"),
             tr(
-                "5 postaci o tym samym koszcie, pierwszy raz w grze",
-                "5 champions of the same cost, the first time in a game",
+                "Cały sklep, pierwszy raz w grze",
+                "The whole shop, the first time in a game",
             ),
         ),
         "five_again" => (
-            tr("5 takich samych, kolejny raz", "5 of a kind again"),
+            tr("5 o tym samym koszcie, kolejny raz", "5 of one cost again"),
             tr(
                 "Każdy następny raz w tej grze",
                 "Every later time in the game",

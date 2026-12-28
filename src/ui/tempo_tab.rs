@@ -22,14 +22,15 @@ pub fn show(
     };
     odds_panel::show(ui, view, comp, opener, calculator);
     ui.add_space(6.0);
-    if !comp.style.is_empty() {
-        ui.label(RichText::new(&comp.style).strong());
-    }
     let Some(plan) = comp
         .tempo
         .as_ref()
         .and_then(|id| store.data.tempo.iter().find(|plan| plan.id == *id))
     else {
+        // The table would carry the name of the style.
+        if !comp.style.is_empty() {
+            ui.label(RichText::new(&comp.style).strong());
+        }
         ui.label(
             RichText::new(tr(
                 "Brak tabeli leveli dla tego stylu.",

@@ -220,13 +220,7 @@ mod tests {
                 gold: Some(gold),
                 ..Purse::default()
             };
-            find(
-                &data,
-                opener,
-                &shop(&data, cards),
-                purse,
-                &BTreeSet::new(),
-            )
+            find(&data, opener, &shop(&data, cards), purse, &BTreeSet::new())
         };
         // Evelynn wants 3 of K/DA or Renegade.
         let two = holding(&["Kai'Sa", "Qiyana"]);

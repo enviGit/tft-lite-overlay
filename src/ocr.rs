@@ -118,7 +118,10 @@ pub fn find_augments(lines: &[Line], index: &NameIndex) -> [Option<usize>; 3] {
 pub fn find_cards(lines: &[Line], index: &NameIndex) -> Vec<usize> {
     let mut cards: Vec<(usize, f32)> = Vec::new();
     for (name, left) in find_every(lines, index) {
-        if cards.iter().all(|(_, other)| (other - left).abs() > SAME_CARD) {
+        if cards
+            .iter()
+            .all(|(_, other)| (other - left).abs() > SAME_CARD)
+        {
             cards.push((name, left));
         }
     }

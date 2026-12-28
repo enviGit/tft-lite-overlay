@@ -15,10 +15,14 @@ fn words<'a>(view: &View, hint: &'a Hint) -> (&'a str, String, String) {
     match hint {
         Hint::Hand(hand) => (
             "Twisted Fate",
-            format!("{}: {}", tr("Układ w sklepie", "Hand in the shop"), hand_name(hand)),
+            format!(
+                "{}: {}",
+                tr("Układ w sklepie", "Hand in the shop"),
+                hand_name(hand)
+            ),
             tr(
-                "Zostaw sklep bez zmian do walki. Nagrody są w Smaczkach.",
-                "Leave the shop as it is until combat. Rewards are in Extras.",
+                "Nie ruszaj sklepu do walki.",
+                "Leave the shop as it is until combat.",
             )
             .into(),
         ),
@@ -124,6 +128,7 @@ pub fn card(ui: &mut egui::Ui, view: &View, hints: &[Hint]) {
             );
         }
     });
+    ui.add_space(8.0);
 }
 
 /// The most important hint in one line, for the bar.
@@ -141,10 +146,7 @@ pub fn line(ui: &mut egui::Ui, view: &View, hints: &[Hint]) {
             let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
             paint_buy(ui.painter(), view, name, rect);
         }
-        let text = match hint {
-            Hint::Hand(_) => title,
-            _ => format!("{title} - {detail}"),
-        };
+        let text = format!("{title} - {detail}");
         ui.add(Label::new(RichText::new(text).small().color(GOLD)).truncate());
     });
 }
