@@ -154,6 +154,8 @@ pub struct Payout {
 pub struct PayoutStep {
     /// How much has to be collected.
     pub from: u32,
+    /// For Twisted Fate: which cards are needed instead.
+    pub hand: Option<String>,
     /// One of these is given.
     pub options: Vec<PayoutOption>,
 }

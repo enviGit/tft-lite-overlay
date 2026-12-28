@@ -3,7 +3,9 @@
 
 use eframe::egui::{self, Grid, RichText};
 
-use super::{ACCENT, Header, MUTED, View, comp_header, comp_notes, odds_panel, paragraphs, section};
+use super::{
+    ACCENT, Header, MUTED, View, comp_header, comp_notes, odds_panel, paragraphs, section,
+};
 use crate::{lang::tr, odds::Calculator, suggest::Opener};
 
 pub fn show(
@@ -40,24 +42,24 @@ pub fn show(
     };
 
     section(ui, plan.name.get(), |ui| {
-    for line in &plan.lines {
-        ui.label(RichText::new(line.name.get()).color(ACCENT));
-        Grid::new(line.name.get())
-            .spacing([12.0, 2.0])
-            .show(ui, |ui| {
-                ui.label(RichText::new(tr("Runda", "Round")).small().color(MUTED));
-                for step in &line.steps {
-                    ui.label(RichText::new(&step.round).small());
-                }
-                ui.end_row();
-                ui.label(RichText::new(tr("Poziom", "Level")).small().color(MUTED));
-                for step in &line.steps {
-                    ui.label(RichText::new(step.level.to_string()).strong());
-                }
-                ui.end_row();
-            });
-        ui.add_space(4.0);
-    }
+        for line in &plan.lines {
+            ui.label(RichText::new(line.name.get()).color(ACCENT));
+            Grid::new(line.name.get())
+                .spacing([12.0, 2.0])
+                .show(ui, |ui| {
+                    ui.label(RichText::new(tr("Runda", "Round")).small().color(MUTED));
+                    for step in &line.steps {
+                        ui.label(RichText::new(&step.round).small());
+                    }
+                    ui.end_row();
+                    ui.label(RichText::new(tr("Poziom", "Level")).small().color(MUTED));
+                    for step in &line.steps {
+                        ui.label(RichText::new(step.level.to_string()).strong());
+                    }
+                    ui.end_row();
+                });
+            ui.add_space(4.0);
+        }
     });
     for (title, entries) in [
         (tr("Kiedy rollować", "When to roll"), &plan.roll),

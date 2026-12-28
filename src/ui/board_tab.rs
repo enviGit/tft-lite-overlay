@@ -331,22 +331,22 @@ fn augments(ui: &mut egui::Ui, view: &View, selected: usize) {
     wanted.sort_by(|a, b| b.0.total_cmp(&a.0));
     let title = tr("Augmenty pod tę kompozycję", "Augments for this comp");
     section(ui, title, |ui| {
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-        for (_, index) in wanted.into_iter().take(24) {
-            let augment = &view.store.data.augments[index];
-            let name = names(augment).0;
-            let (rect, response) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
-            let painted = view
-                .icons
-                .is_some_and(|icons| icons.paint(ui.painter(), &augment.id, rect));
-            if !painted {
-                view.paint(ui.painter(), name, rect);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+            for (_, index) in wanted.into_iter().take(24) {
+                let augment = &view.store.data.augments[index];
+                let name = names(augment).0;
+                let (rect, response) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
+                let painted = view
+                    .icons
+                    .is_some_and(|icons| icons.paint(ui.painter(), &augment.id, rect));
+                if !painted {
+                    view.paint(ui.painter(), name, rect);
+                }
+                let grade = view.store.rating(index).map_or("-", |r| r.grade());
+                response.on_hover_text(format!("{name} ({grade})"));
             }
-            let grade = view.store.rating(index).map_or("-", |r| r.grade());
-            response.on_hover_text(format!("{name} ({grade})"));
-        }
-    });
+        });
     });
 }
 

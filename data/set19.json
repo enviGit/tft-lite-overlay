@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-28T18:10Z",
+ "updated": "2026-12-28T18:30Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -7103,6 +7103,298 @@
         {
          "kind": "gold",
          "count": 5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "twistedFate",
+   "steps": [
+    {
+     "from": 1,
+     "hand": "pair",
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 2,
+     "hand": "three",
+     "options": [
+      {
+       "chance": 0.75,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.05,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 3,
+     "hand": "four",
+     "options": [
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 6
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 4,
+     "hand": "five",
+     "options": [
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "item_anvil",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 12
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "component_anvil",
+         "count": 1
+        },
+        {
+         "id": "DA_TwistedFate19",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 12
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "id": "DA_LuckyItemChest",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 10
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 5,
+     "hand": "five_again",
+     "options": [
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 2,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 1,
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 12
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 6
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 6,
+     "hand": "fire",
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_Artifact_HellfireHatchet",
+         "count": 1
+        },
+        {
+         "id": "DA_Reforger",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 7,
+     "hand": "royal",
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_TacticiansCrown",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 8,
+     "hand": "sevens",
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 40
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 9,
+     "hand": "jhins",
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_Component_BFSword",
+         "count": 4
+        },
+        {
+         "kind": "reroll",
+         "count": 4
+        },
+        {
+         "kind": "gold",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 10,
+     "hand": "graves",
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_Graves19",
+         "count": 3
+        },
+        {
+         "id": "DA_Oceansong19_Emblem",
+         "count": 1
+        },
+        {
+         "id": "DA_Reforger",
+         "count": 1
+        },
+        {
+         "id": "DA_Artifact_EternalPact",
+         "count": 1
         }
        ]
       }

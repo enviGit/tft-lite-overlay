@@ -196,6 +196,7 @@ foreach ($shot in @(
     Save-Screen $shot.Name
     if ($shot.Name -eq "extras") {
         Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"
+        Send-Click 448 98; Send-Click 5 200; Save-Screen "extras-fate"
         Send-Click 314 60; Save-Screen "extras-pool"
         Send-Click 436 60; Save-Screen "extras-eggs"
     }

@@ -302,7 +302,9 @@ pub fn segments(ui: &mut egui::Ui, width: f32, names: &[&str], chosen: usize) ->
         ui.painter()
             .text(part.center(), Align2::CENTER_CENTER, name, font, color);
     }
-    let at = response.interact_pointer_pos().filter(|_| response.clicked())?;
+    let at = response
+        .interact_pointer_pos()
+        .filter(|_| response.clicked())?;
     let index = ((at.x - rect.left()) / part.x) as usize;
     (index < names.len() && index != chosen).then_some(index)
 }
@@ -326,7 +328,10 @@ pub fn gear_button(ui: &mut egui::Ui, on: bool) -> Response {
     for tooth in 0..8_u8 {
         let angle = f32::from(tooth) * std::f32::consts::FRAC_PI_4;
         let out = vec2(angle.cos(), angle.sin());
-        painter.line_segment([center + out * 4.5, center + out * 7.5], Stroke::new(2.6, color));
+        painter.line_segment(
+            [center + out * 4.5, center + out * 7.5],
+            Stroke::new(2.6, color),
+        );
     }
     painter.circle_stroke(center, 4.2, Stroke::new(2.4, color));
     response
@@ -344,7 +349,11 @@ pub fn mode_button(ui: &mut egui::Ui, double: bool) -> Response {
             let angle = std::f32::consts::PI * (1.0 + f32::from(step) / 8.0);
             center + vec2(x, 7.0) + vec2(angle.cos() * 5.6, angle.sin() * 6.4)
         });
-        painter.add(Shape::convex_polygon(shoulders.collect(), color, Stroke::NONE));
+        painter.add(Shape::convex_polygon(
+            shoulders.collect(),
+            color,
+            Stroke::NONE,
+        ));
     };
     if double {
         person(-5.5, ACCENT);

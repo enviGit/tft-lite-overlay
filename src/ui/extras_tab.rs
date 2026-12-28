@@ -103,7 +103,8 @@ fn unlocks(ui: &mut egui::Ui, view: &View, comp: Option<usize>) {
 fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
     let all = &view.store.data.payouts;
     let names: Vec<&str> = all.iter().map(|payout| about(payout).0).collect();
-    if let Some(index) = segments(ui, SEGMENT, &names, *chosen) {
+    let width = SEGMENT * 4.0 / names.len().max(1) as f32;
+    if let Some(index) = segments(ui, width, &names, *chosen) {
         *chosen = index;
     }
     ui.add_space(4.0);
@@ -114,26 +115,35 @@ fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
     ui.label(RichText::new(note).small().color(MUTED));
     ui.add_space(2.0);
     for step in &payout.steps {
-        let title = format!("{} {counter}", thousands(step.from));
+        let (title, needed) = match step.hand.as_deref() {
+            Some(hand) => {
+                let (title, needed) = about_hand(hand);
+                (title.to_owned(), needed)
+            }
+            None => (format!("{} {counter}", thousands(step.from)), ""),
+        };
         section(ui, &title, |ui| {
-        for option in &step.options {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
-                // A sure reward needs no number.
-                if option.chance < 1.0 {
-                    let chance = RichText::new(percent(option.chance)).font(bold(12.5));
-                    ui.add_sized(vec2(38.0, 22.0), egui::Label::new(chance.color(ACCENT)));
-                } else {
-                    ui.add_space(12.0);
-                }
-                for (place, drop) in option.loot.iter().enumerate() {
-                    if place > 0 {
-                        ui.label(RichText::new("+").small().color(MUTED));
+            if !needed.is_empty() {
+                ui.label(RichText::new(needed).small().color(MUTED));
+            }
+            for option in &step.options {
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
+                    // A sure reward needs no number.
+                    if option.chance < 1.0 {
+                        let chance = RichText::new(percent(option.chance)).font(bold(12.5));
+                        ui.add_sized(vec2(38.0, 22.0), egui::Label::new(chance.color(ACCENT)));
+                    } else {
+                        ui.add_space(12.0);
                     }
-                    loot(ui, view, drop);
-                }
-            });
-        }
+                    for (place, drop) in option.loot.iter().enumerate() {
+                        if place > 0 {
+                            ui.label(RichText::new("+").small().color(MUTED));
+                        }
+                        loot(ui, view, drop);
+                    }
+                });
+            }
         });
     }
 }
@@ -173,7 +183,83 @@ fn about(payout: &Payout) -> (&str, &'static str, &'static str) {
                 "Rewards for 3-starring champions with Seraphine on the team.",
             ),
         ),
+        "twistedFate" => (
+            "Twisted Fate",
+            "",
+            tr(
+                "Na początku walki liczy się 5 postaci w sklepie, o ile sklep odświeżył się w tej rundzie. Nie trzeba ich kupować.",
+                "At combat start the 5 champions in the shop count, if it was refreshed this round. No need to buy them.",
+            ),
+        ),
         other => (other, "", ""),
+    }
+}
+
+/// Name of a hand of Twisted Fate and what has to be in the shop.
+fn about_hand(hand: &str) -> (&'static str, &'static str) {
+    match hand {
+        "pair" => (
+            tr("Mniej niż 3 takie same", "Fewer than 3 of a kind"),
+            tr(
+                "Twisted Fate na 3* daje 100 golda.",
+                "A 3-star Twisted Fate gives 100 gold.",
+            ),
+        ),
+        "three" => (
+            tr("3 takie same", "3 of a kind"),
+            tr(
+                "3 postacie o tym samym koszcie",
+                "3 champions of the same cost",
+            ),
+        ),
+        "four" => (
+            tr("4 takie same", "4 of a kind"),
+            tr(
+                "4 postacie o tym samym koszcie",
+                "4 champions of the same cost",
+            ),
+        ),
+        "five" => (
+            tr("5 takich samych", "5 of a kind"),
+            tr(
+                "5 postaci o tym samym koszcie, pierwszy raz w grze",
+                "5 champions of the same cost, the first time in a game",
+            ),
+        ),
+        "five_again" => (
+            tr("5 takich samych, kolejny raz", "5 of a kind again"),
+            tr(
+                "Każdy następny raz w tej grze",
+                "Every later time in the game",
+            ),
+        ),
+        "fire" => (
+            "Fire Started",
+            tr(
+                "Evelynn, Ahri, Kai'Sa i Akali z K/DA naraz",
+                "Evelynn, Ahri, Kai'Sa and K/DA Akali together",
+            ),
+        ),
+        "royal" => (
+            "Royal Flush",
+            tr(
+                "5 różnych z: Ashe, Viego, Qiyana, Wukong, Elise, Baron Nashor, Swain, Mel",
+                "5 different ones of: Ashe, Viego, Qiyana, Wukong, Elise, Baron Nashor, Swain, Mel",
+            ),
+        ),
+        "sevens" => (
+            "Lucky 7s",
+            tr(
+                "3 obok siebie z: Baron Nashor, Sona, Smeech, Rakan (mogą się powtarzać)",
+                "3 in a row of: Baron Nashor, Sona, Smeech, Rakan (repeats count)",
+            ),
+        ),
+        "jhins" => ("FOUR!", tr("Dokładnie 4 Jhinów", "Exactly 4 Jhins")),
+        "graves" => (
+            "Partner in Crime",
+            tr("Co najmniej 4 Gravesów", "4 or more Graves"),
+        ),
+        _ => ("?", ""),
     }
 }
 
@@ -206,11 +292,15 @@ fn loot(ui: &mut egui::Ui, view: &View, drop: &Drop) {
         kind => {
             let what = match kind {
                 "champion" => tr("losowa postać", "random champion"),
+                "reroll" => tr("darmowy reroll", "free reroll"),
                 "component" => tr("losowy komponent", "random component"),
                 "item" => tr("losowy gotowy item", "random finished item"),
                 "emblem" => tr("losowy emblemat", "random emblem"),
                 "radiant" => tr("losowy radiant", "random radiant item"),
-                "tactician" => tr("losowa korona, tarcza lub peleryna", "random crown, shield or cape"),
+                "tactician" => tr(
+                    "losowa korona, tarcza lub peleryna",
+                    "random crown, shield or cape",
+                ),
                 "component_anvil" => tr("kowadło komponentów", "component anvil"),
                 "item_anvil" => tr("kowadło gotowych itemów", "finished item anvil"),
                 "all_radiant" => tr(
@@ -244,53 +334,54 @@ fn pool(ui: &mut egui::Ui, view: &View) {
     );
     ui.label(RichText::new(intro).small().color(MUTED));
     section(ui, tr("Kopie", "Copies"), |ui| {
-    egui::Grid::new("pool").spacing([22.0, 5.0]).show(ui, |ui| {
-        for title in [
-            tr("Koszt", "Cost"),
-            tr("Kopii każdej postaci", "Copies of each"),
-            tr("Postaci", "Champions"),
-            tr("Razem", "Together"),
-            tr("Ile razy starczy na 3*", "Enough for 3 stars"),
-        ] {
-            ui.label(RichText::new(title).small().color(MUTED));
-        }
-        ui.end_row();
-        for (cost, (copies, champions)) in (1_u8..).zip(shop.copies.iter().zip(shop.champions)) {
-            let number = |number: u32| RichText::new(number.to_string()).font(bold(15.0));
-            ui.label(number(cost.into()).color(cost_color(cost)));
-            ui.label(number(*copies));
-            ui.label(number(champions).color(MUTED));
-            ui.label(number(copies * champions).color(MUTED));
-            ui.label(number(copies / 9));
-            ui.end_row();
-        }
-    });
-    });
-    section(ui, tr("Szanse w sklepie", "Shop odds"), |ui| {
-    egui::Grid::new("odds").spacing([22.0, 4.0]).show(ui, |ui| {
-        ui.label(RichText::new(tr("Poziom", "Level")).small().color(MUTED));
-        for cost in 1..=5_u8 {
-            ui.label(RichText::new(cost.to_string()).font(bold(13.0)).color(cost_color(cost)));
-        }
-        ui.end_row();
-        for (level, row) in (1..).zip(&shop.odds) {
-            ui.label(RichText::new(level.to_string()).font(bold(13.0)));
-            for odds in row {
-                let text = RichText::new(format!("{:.0}%", odds * 100.0));
-                ui.label(text.color(if *odds > 0.0 { TEXT } else { MUTED }));
+        egui::Grid::new("pool").spacing([22.0, 5.0]).show(ui, |ui| {
+            for title in [
+                tr("Koszt", "Cost"),
+                tr("Kopii każdej postaci", "Copies of each"),
+                tr("Postaci", "Champions"),
+                tr("Razem", "Together"),
+                tr("Ile razy starczy na 3*", "Enough for 3 stars"),
+            ] {
+                ui.label(RichText::new(title).small().color(MUTED));
             }
             ui.end_row();
-        }
+            for (cost, (copies, champions)) in (1_u8..).zip(shop.copies.iter().zip(shop.champions))
+            {
+                let number = |number: u32| RichText::new(number.to_string()).font(bold(15.0));
+                ui.label(number(cost.into()).color(cost_color(cost)));
+                ui.label(number(*copies));
+                ui.label(number(champions).color(MUTED));
+                ui.label(number(copies * champions).color(MUTED));
+                ui.label(number(copies / 9));
+                ui.end_row();
+            }
+        });
     });
+    section(ui, tr("Szanse w sklepie", "Shop odds"), |ui| {
+        egui::Grid::new("odds").spacing([22.0, 4.0]).show(ui, |ui| {
+            ui.label(RichText::new(tr("Poziom", "Level")).small().color(MUTED));
+            for cost in 1..=5_u8 {
+                ui.label(
+                    RichText::new(cost.to_string())
+                        .font(bold(13.0))
+                        .color(cost_color(cost)),
+                );
+            }
+            ui.end_row();
+            for (level, row) in (1..).zip(&shop.odds) {
+                ui.label(RichText::new(level.to_string()).font(bold(13.0)));
+                for odds in row {
+                    let text = RichText::new(format!("{:.0}%", odds * 100.0));
+                    ui.label(text.color(if *odds > 0.0 { TEXT } else { MUTED }));
+                }
+                ui.end_row();
+            }
+        });
     });
 }
 
 fn eggs(ui: &mut egui::Ui, view: &View) {
-    let crowns = [
-        "Tacticians Crown",
-        "Tactician's Cape",
-        "Tacticians Shield",
-    ];
+    let crowns = ["Tacticians Crown", "Tactician's Cape", "Tacticians Shield"];
     let eggs: [(&str, &[&str], &str); 3] = [
         (
             tr("Trzy korony", "Three crowns"),

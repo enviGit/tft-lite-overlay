@@ -137,7 +137,15 @@ KINDS = {
     "Emblem": "emblem",
     "Radiant": "radiant",
     "Tacticians": "tactician",
+    "DA_OneShopRerollPayloadAbility": "reroll",
     "DA_Glitterbomb19_UpgradeAllToRadiant": "all_radiant",
+}
+COST_TABLES = {
+    "DT_19_OneCostTable": 1,
+    "DT_19_TwoCostTable": 2,
+    "DT_19_ThreeCostTable": 3,
+    "DT_19_FourCostTable": 4,
+    "DT_19_FiveCostTable": 5,
 }
 # Orbs that hold everything listed, not one of it.
 WHOLE = {"DA_Glitterbomb19_RadiantFinaleOrb"}
@@ -172,6 +180,8 @@ class Loot:
         costs = node.get("costs") or [c for f in node.get("filters", []) for c in f.get("costs", [])]
         if "FiveCosts" in name:
             costs = [5]
+        if name in COST_TABLES:
+            costs = [COST_TABLES[name]]
         if costs:
             return [{"kind": "champion", "cost": costs[0], "count": count}]
         for key in (*tags[:1], name):
@@ -200,11 +210,12 @@ class Loot:
         found = []
         for node in nodes:
             drops = self.drops(node)
+            chance = node.get("chance") or 1 / len(nodes)
             known = next((o for o in found if o["loot"] == drops), None)
             if known:
-                known["chance"] += 1 / len(nodes)
+                known["chance"] += chance
             else:
-                found.append({"chance": 1 / len(nodes), "loot": drops})
+                found.append({"chance": chance, "loot": drops})
         return [{**o, "chance": round(o["chance"], 4)} for o in found]
 
 
@@ -246,7 +257,37 @@ def payouts(tables, champions, items):
         ]}]}
         for start, name in zip((1, 4), names)
     ]})
+    result.append({"key": "twistedFate", "steps": hands(loot)})
     return result
+
+
+def hands(loot):
+    """What Twisted Fate pays for the champions in the shop. The app words the
+    conditions; the best hand goes last, as in the other payouts."""
+    tables = loot.tables["twistedFate"]
+    sure = lambda drops: [{"chance": 1, "loot": drops}]
+    rolled = lambda name: loot.options(loot.children(tables[f"DT_TwistedFate19_{name}"]))
+    special = lambda name: sure([
+        drop
+        for node in loot.children(tables[f"DA_TwistedFate19_HandLoot_{name}"])
+        for drop in loot.drops(node)
+    ])
+    steps = [
+        ("pair", sure([{"kind": "gold", "count": 1}])),
+        ("three", rolled("3OfAKindLoot")),
+        ("four", rolled("4OfAKindLoot")),
+        ("five", rolled("5OfAKindLoot")),
+        ("five_again", rolled("5OfAKindRepeatLoot")),
+        ("fire", special("FireStarted")),
+        ("royal", special("RoyalFlush")),
+        ("sevens", special("Lucky7s")),
+        ("jhins", special("Four")),
+        ("graves", special("Heart")),
+    ]
+    return [
+        {"from": place, "hand": hand, "options": options}
+        for place, (hand, options) in enumerate(steps, 1)
+    ]
 
 
 def add_unlocks(champions, english, polish):

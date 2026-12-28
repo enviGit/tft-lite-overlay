@@ -35,54 +35,53 @@ pub fn show(ui: &mut egui::Ui, view: &View, comp: &Comp, opener: &Opener, state:
         return;
     };
     section(ui, tr("Kalkulator rolowania", "Roll calculator"), |ui| {
-
-    let question = state.question(store, comp, |unit| opener.has(unit));
-    // The champions of the comp, a click picks the one to look for.
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
-        for unit in &comp.board {
-            if store.champion_cost(&unit.name).is_none_or(|cost| cost > 5) {
-                continue;
-            }
-            let chosen = question.as_ref().is_some_and(|q| q.unit == unit.name);
-            if view.pick(ui, &unit.name, 28.0, chosen, true).clicked() && !chosen {
-                state.target = Some(unit.name.clone());
-                state.new_target();
-            }
-        }
-    });
-
-    purse_row(ui, state);
-    let Some(question) = question else {
-        let text = tr(
-            "Wciśnij F10 w grze albo ustaw poziom ręcznie.",
-            "Press F10 in the game or set the level by hand.",
-        );
-        ui.label(RichText::new(text).color(MUTED));
-        return;
-    };
-    goal_row(ui, state, &question);
-    if let Some(row) = tables.odds.get(usize::from(question.level) - 1) {
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(tr("Szanse w sklepie", "Shop odds"))
-                    .small()
-                    .color(MUTED),
-            );
-            for (cost, odds) in (1_u8..).zip(row) {
-                let text = RichText::new(format!("{:.0}%", odds * 100.0)).small();
-                ui.label(text.color(super::cost_color(cost)));
+        let question = state.question(store, comp, |unit| opener.has(unit));
+        // The champions of the comp, a click picks the one to look for.
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
+            for unit in &comp.board {
+                if store.champion_cost(&unit.name).is_none_or(|cost| cost > 5) {
+                    continue;
+                }
+                let chosen = question.as_ref().is_some_and(|q| q.unit == unit.name);
+                if view.pick(ui, &unit.name, 28.0, chosen, true).clicked() && !chosen {
+                    state.target = Some(unit.name.clone());
+                    state.new_target();
+                }
             }
         });
-    }
-    if !state.knows_gold() {
-        let text = tr("Wpisz, ile masz golda.", "Type in how much gold you have.");
-        ui.label(RichText::new(text).color(MUTED));
-        return;
-    }
-    if let Some(answer) = state.answer(tables, &question) {
-        result(ui, store.local(&question.unit), &question, &answer);
-    }
+
+        purse_row(ui, state);
+        let Some(question) = question else {
+            let text = tr(
+                "Wciśnij F10 w grze albo ustaw poziom ręcznie.",
+                "Press F10 in the game or set the level by hand.",
+            );
+            ui.label(RichText::new(text).color(MUTED));
+            return;
+        };
+        goal_row(ui, state, &question);
+        if let Some(row) = tables.odds.get(usize::from(question.level) - 1) {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(tr("Szanse w sklepie", "Shop odds"))
+                        .small()
+                        .color(MUTED),
+                );
+                for (cost, odds) in (1_u8..).zip(row) {
+                    let text = RichText::new(format!("{:.0}%", odds * 100.0)).small();
+                    ui.label(text.color(super::cost_color(cost)));
+                }
+            });
+        }
+        if !state.knows_gold() {
+            let text = tr("Wpisz, ile masz golda.", "Type in how much gold you have.");
+            ui.label(RichText::new(text).color(MUTED));
+            return;
+        }
+        if let Some(answer) = state.answer(tables, &question) {
+            result(ui, store.local(&question.unit), &question, &answer);
+        }
     });
 }
 

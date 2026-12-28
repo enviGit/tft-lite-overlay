@@ -39,7 +39,9 @@ use crate::{
     update::{self, Release},
 };
 
-use theme::{ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, paragraphs, section, tier_color};
+use theme::{
+    ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, paragraphs, section, tier_color,
+};
 
 /// Wide enough for all 16 champions of cost 3 in one row.
 pub const SIZE: Vec2 = vec2(530.0, 620.0);
@@ -726,7 +728,10 @@ impl App {
         let settings = &mut self.store.settings;
         let (mut show, mut moved) = (false, false);
         let name = tr("Obszary odczytu", "Scan regions");
-        let note = tr("Podgląd na ekranie trwa 6 s", "The preview on the screen takes 6 s");
+        let note = tr(
+            "Podgląd na ekranie trwa 6 s",
+            "The preview on the screen takes 6 s",
+        );
         theme::row(ui, false, name, note, |ui| {
             let hint = tr("Zrób to w grze", "Do it in the game");
             let button = ui.button(tr("Pokaż na ekranie", "Show on screen"));

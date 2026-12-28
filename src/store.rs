@@ -868,7 +868,7 @@ mod tests {
     fn payouts_add_up_and_name_known_things() {
         let store = Store::for_tests();
         let payouts = &store.data.payouts;
-        assert_eq!(payouts.len(), 4);
+        assert_eq!(payouts.len(), 5);
         for payout in payouts {
             assert!(payout.steps.is_sorted_by_key(|step| step.from));
             for step in &payout.steps {
