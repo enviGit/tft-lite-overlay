@@ -164,11 +164,8 @@ pub fn show(
                     }
                     None => {
                         ui.label(
-                            RichText::new(tr(
-                                "?  nie rozpoznano",
-                                "?  not recognised",
-                            ))
-                            .color(MUTED),
+                            RichText::new(tr("?  nie rozpoznano", "?  not recognised"))
+                                .color(MUTED),
                         );
                     }
                 }

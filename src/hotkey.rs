@@ -339,13 +339,10 @@ impl Worker {
         drop(see_through);
         let trait_lines = ocr.read(&panel)?;
         let shop = ocr.read(&shop)?;
-        let round = ocr
-            .read(&round)?
-            .iter()
-            .find_map(|line| {
-                let words: Vec<&str> = line.iter().map(|word| word.text.as_str()).collect();
-                Round::find(&words.join(" "))
-            });
+        let round = ocr.read(&round)?.iter().find_map(|line| {
+            let words: Vec<&str> = line.iter().map(|word| word.text.as_str()).collect();
+            Round::find(&words.join(" "))
+        });
         let items = bench
             .map(|bench| bench::count(&bench, &config.components))
             .unwrap_or_default();

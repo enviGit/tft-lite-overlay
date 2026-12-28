@@ -40,9 +40,8 @@ impl SeeThrough {
     pub fn new() -> Self {
         // SAFETY: the handle is used right away and belongs to this process.
         let window = unsafe {
-            overlay().filter(|window| {
-                SetWindowDisplayAffinity(*window, WDA_EXCLUDEFROMCAPTURE).is_ok()
-            })
+            overlay()
+                .filter(|window| SetWindowDisplayAffinity(*window, WDA_EXCLUDEFROMCAPTURE).is_ok())
         };
         if window.is_some() {
             // It takes effect with the next frames of the desktop.
