@@ -75,13 +75,20 @@ pub fn read_traits(ocr: &Ocr, image: &Image, index: &NameIndex) -> Result<TraitR
             }
         }
         rows.push(found);
+        // One unreadable name may be in the way, two are the end of the list.
+        if matches!(rows[..], [.., None, None]) {
+            break;
+        }
     }
     Ok(settle(&rows))
 }
 
 /// The panel has no gaps, so an unread row above a read one is a trait too.
 fn settle(rows: &[Option<(usize, f32)>]) -> TraitRows {
-    let last = rows.iter().rposition(Option::is_some).map_or(0, |at| at + 1);
+    let last = rows
+        .iter()
+        .rposition(Option::is_some)
+        .map_or(0, |at| at + 1);
     let names: Vec<(usize, f32)> = rows.iter().flatten().copied().collect();
     TraitRows {
         unread: last - names.len(),

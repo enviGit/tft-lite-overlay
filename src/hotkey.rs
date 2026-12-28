@@ -356,7 +356,11 @@ impl Worker {
         // Row by row finds nearly everything, but only where the usual
         // interface has its rows. The whole panel follows the set region.
         let rows = hud::read_traits(ocr, &rows, &self.traits)?;
-        let mut traits = find_placed(&ocr.read(&panel)?, &self.traits);
+        let mut traits = if rows.names.is_empty() || rows.unread > 0 {
+            find_placed(&ocr.read(&panel)?, &self.traits)
+        } else {
+            Vec::new()
+        };
         let extra = traits
             .iter()
             .filter(|(name, _)| rows.names.iter().all(|(other, _)| other != name))

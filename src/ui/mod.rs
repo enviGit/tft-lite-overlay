@@ -606,7 +606,9 @@ impl eframe::App for App {
         let background = Frame::new()
             .fill(theme::background(alpha))
             .corner_radius(CornerRadius::same(8))
-            .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.45)))
+            .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.6)))
+            // Windows draws a line of its own over the very edge.
+            .outer_margin(Margin::same(1))
             .inner_margin(Margin::same(8));
         let compact = self.compact;
         let mut pin = false;

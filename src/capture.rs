@@ -229,9 +229,8 @@ impl Image {
         let mut light = Vec::with_capacity((wide * tall) as usize);
         for y in 0..tall {
             for x in 0..wide {
-                let place = |at: u32, start: f32| {
-                    (start + (at as f32 + 0.5) / scale as f32 - 0.5).max(0.0)
-                };
+                let place =
+                    |at: u32, start: f32| (start + (at as f32 + 0.5) / scale as f32 - 0.5).max(0.0);
                 let (x, y) = (place(x, left), place(y, top));
                 let (column, row) = (x as usize, y as usize);
                 let (dx, dy) = (x.fract(), y.fract());
