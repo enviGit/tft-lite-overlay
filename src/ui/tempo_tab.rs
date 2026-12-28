@@ -5,10 +5,11 @@ use eframe::egui::{self, Grid, RichText};
 use super::{ACCENT, MUTED, comp_header, comp_notes, heading};
 use crate::{lang::tr, store::Store};
 
-pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
-    comp_header(ui, store, selected);
+/// Returns true when the comp should be pinned to the bar.
+pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
+    let pin = comp_header(ui, store, selected);
     let Some(comp) = store.comps.get(*selected) else {
-        return;
+        return pin;
     };
     if !comp.style.is_empty() {
         ui.label(RichText::new(&comp.style).strong());
@@ -26,7 +27,7 @@ pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
             ))
             .color(MUTED),
         );
-        return;
+        return pin;
     };
 
     heading(ui, plan.name.get());
@@ -58,4 +59,5 @@ pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
         }
     }
     ui.label(RichText::new(&plan.source).small().color(MUTED));
+    pin
 }

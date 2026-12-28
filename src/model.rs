@@ -68,10 +68,59 @@ impl Tier {
         5.0 - self as u8 as f32
     }
 
-    /// Nearest tier; a tie goes to the better one.
+    /// The letter of [`grade`].
     pub fn from_score(score: f32) -> Self {
-        let index = (5.0 - score.round()).clamp(0.0, 4.0);
-        Self::ALL[index as usize]
+        Self::from_label(&grade(score)[..1]).unwrap_or(Self::D)
+    }
+}
+
+/// Nearest grade with a plus or minus, a third of a tier apart.
+pub fn grade(score: f32) -> &'static str {
+    const GRADES: [&str; 13] = [
+        "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+", "S-", "S",
+    ];
+    let step = ((score - 1.0) * 3.0).round().clamp(0.0, 12.0);
+    GRADES[step as usize]
+}
+
+/// A round such as 3-2, as the game shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Round {
+    pub stage: u8,
+    pub round: u8,
+}
+
+impl Round {
+    /// Finds "3-2" in text read from the screen.
+    pub fn find(text: &str) -> Option<Self> {
+        let chars: Vec<char> = text.chars().filter(|c| !c.is_whitespace()).collect();
+        let digit = |at: usize| chars.get(at).and_then(|c| c.to_digit(10));
+        (0..chars.len()).find_map(|at| {
+            // OCR may return any of the longer dashes.
+            let dash = matches!(chars.get(at + 1)?, '-' | '\u{2010}'..='\u{2015}' | '\u{2212}');
+            let (stage, round) = (digit(at)?, digit(at + 2)?);
+            let alone = (at == 0 || digit(at - 1).is_none()) && digit(at + 3).is_none();
+            (dash && alone && (1..=9).contains(&stage) && (1..=7).contains(&round)).then_some(
+                Self {
+                    stage: stage as u8,
+                    round: round as u8,
+                },
+            )
+        })
+    }
+
+    /// Start of a levelling step, which may also be a whole stage: "5+".
+    pub fn of_step(text: &str) -> Option<Self> {
+        Self::find(text).or_else(|| {
+            let stage = text.split('+').next()?.parse().ok()?;
+            Some(Self { stage, round: 1 })
+        })
+    }
+}
+
+impl std::fmt::Display for Round {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}-{}", self.stage, self.round)
     }
 }
 
@@ -274,6 +323,24 @@ pub struct TempoPlan {
     pub reset: Vec<Text>,
 }
 
+impl TempoPlan {
+    /// The line that levels first, which is the usual one.
+    pub fn main_line(&self) -> Option<&TempoLine> {
+        self.lines
+            .iter()
+            .min_by_key(|line| line.steps.first().and_then(|s| Round::of_step(&s.round)))
+    }
+}
+
+impl TempoLine {
+    /// Index of the step that applies in this round.
+    pub fn current(&self, round: Round) -> Option<usize> {
+        self.steps
+            .iter()
+            .rposition(|step| Round::of_step(&step.round).is_some_and(|start| start <= round))
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct TempoLine {
     pub name: Text,
@@ -422,6 +489,8 @@ pub struct UserSettings {
     /// Read the item bench together with traits and the shop.
     pub read_items: bool,
     pub roi_items: Roi,
+    /// Short animations when something opens or changes.
+    pub effects: bool,
     /// The user's own augment ratings, keyed by augment id.
     pub ratings: BTreeMap<String, UserRating>,
 }
@@ -440,6 +509,7 @@ impl Default for UserSettings {
             read_items: true,
             // Narrow on purpose: item tooltips open right next to the bench.
             roi_items: Roi::new(0.0, 0.15, 0.05, 0.65),
+            effects: true,
             ratings: BTreeMap::new(),
         }
     }
@@ -497,5 +567,33 @@ mod tests {
         assert_eq!(Tier::from_score(4.0), Tier::A);
         assert_eq!(Tier::from_score(4.5), Tier::S);
         assert_eq!(Tier::from_label("X"), None);
+        for tier in Tier::ALL {
+            assert_eq!(grade(tier.score()), tier.label());
+        }
+        assert_eq!(grade(4.6), "S-");
+        assert_eq!(grade(4.4), "A+");
+        assert_eq!(grade(9.0), "S");
+        assert_eq!(grade(-1.0), "D");
+    }
+
+    #[test]
+    fn rounds_are_found_and_pick_the_levelling_step() {
+        let round = |stage, round| Some(Round { stage, round });
+        assert_eq!(Round::find("3-3"), round(3, 3));
+        assert_eq!(Round::find("0 4 \u{2013} 2 16"), None);
+        assert_eq!(Round::find("x 4 \u{2014} 2"), round(4, 2));
+        assert_eq!(Round::find("2-9"), None);
+        assert_eq!(Round::find("16"), None);
+        assert_eq!(Round::of_step("5+"), round(5, 1));
+        assert_eq!(Round::of_step("3-5 (40g+)"), round(3, 5));
+        for plan in &crate::store::embedded().tempo {
+            let line = plan.main_line().unwrap();
+            assert_eq!(line.steps[0].round, "2-1");
+            let level = |at: Option<Round>| line.current(at.unwrap()).map(|i| line.steps[i].level);
+            assert_eq!(level(round(1, 3)), None);
+            assert_eq!(level(round(2, 1)), Some(4));
+            assert_eq!(level(round(3, 3)), Some(6));
+            assert_eq!(level(round(7, 1)), Some(9));
+        }
     }
 }

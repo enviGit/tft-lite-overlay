@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           - name: clippy
-            run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+            run: cargo clippy --locked --all-targets -- -D warnings && cargo fmt --check
           - name: test
             run: cargo test --locked -- --nocapture
     name: ${{ matrix.name }}
@@ -40,6 +40,14 @@ jobs:
             target
           key: ${{ matrix.name }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', '.cargo/config.toml') }}
       - run: ${{ matrix.run }}
+      # For machines that cannot run rustfmt: apply with `git apply`.
+      - if: failure() && matrix.name == 'clippy'
+        run: cargo fmt && cmd /c "git diff > format.patch"
+      - if: failure() && matrix.name == 'clippy'
+        uses: actions/upload-artifact@v4
+        with:
+          name: format
+          path: format.patch
 
   build:
     runs-on: windows-latest

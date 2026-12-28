@@ -1,29 +1,33 @@
 //! 4x7 hex board and what to build: carousel, items, 3-stars and swaps.
 
-use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke, pos2, vec2};
+use eframe::egui::{self, Align, Color32, FontId, Layout, Pos2, Rect, RichText, Sense, Shape, Stroke, UiBuilder, pos2, vec2};
 
-use super::{ACCENT, MUTED, View, comp_header, comp_notes, cost_color, heading, theme::EMPTY};
+use super::{
+    ACCENT, MUTED, View, badge, card, comp_header, comp_notes, cost_color, heading,
+    theme::{EMPTY, bold},
+};
 use crate::{
     icons::Icons,
     lang::tr,
     model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin},
     store::Store,
-    suggest::Opener,
+    suggest::{Opener, plan_b},
 };
 
 const STAR: Color32 = Color32::from_rgb(255, 214, 110);
 
+/// Returns true when the comp should be pinned to the bar.
 pub fn show(
     ui: &mut egui::Ui,
     store: &Store,
     icons: Option<&Icons>,
     selected: &mut usize,
     opener: &Opener,
-) {
-    comp_header(ui, store, selected);
+) -> bool {
+    let pin = comp_header(ui, store, selected);
     let view = View { store, icons };
     let Some(comp) = store.comps.get(*selected) else {
-        return;
+        return pin;
     };
 
     ui.horizontal_wrapped(|ui| {
@@ -106,8 +110,13 @@ pub fn show(
         });
     }
 
+    let next = alternatives(ui, &view, opener, *selected);
     comp_notes(ui, comp);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
+    if let Some(next) = next {
+        *selected = next;
+    }
+    pin
 }
 
 fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) {
@@ -265,4 +274,51 @@ fn draw_unit(
         let at = middle + vec2(offset, radius * 0.55);
         view.paint(painter, item, Rect::from_center_size(at, vec2(size, size)));
     }
+}
+
+/// Comps to turn to when this one does not work out. Returns the clicked one.
+fn alternatives(
+    ui: &mut egui::Ui,
+    view: &View,
+    opener: &Opener,
+    selected: usize,
+) -> Option<usize> {
+    let found = plan_b(view.store, opener, selected);
+    if found.is_empty() {
+        return None;
+    }
+    heading(
+        ui,
+        tr("Plan B (co przechodzi dalej)", "Plan B (what carries over)"),
+    );
+    let mut picked = None;
+    for other in found {
+        let Some(comp) = view.store.comps.get(other.comp) else {
+            continue;
+        };
+        let row = card(ui, 36.0, false);
+        let mut clicked = row.clicked();
+        let content = UiBuilder::new()
+            .max_rect(row.rect.shrink2(vec2(8.0, 0.0)))
+            .layout(Layout::left_to_right(Align::Center));
+        let ui = &mut ui.new_child(content);
+        badge(ui, 20.0, comp.tier);
+        if let Some(carry) = &comp.carry {
+            clicked |= view.icon(ui, carry, 28.0, false).clicked();
+        }
+        ui.label(RichText::new(&comp.name).font(bold(13.0)));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 3.0;
+            for item in other.items.iter().take(3) {
+                clicked |= view.icon(ui, item, 22.0, false).clicked();
+            }
+            for unit in other.units.iter().take(5) {
+                clicked |= view.icon(ui, unit, 22.0, false).clicked();
+            }
+        });
+        if clicked {
+            picked = Some(other.comp);
+        }
+    }
+    picked
 }

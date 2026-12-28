@@ -29,6 +29,7 @@ pub fn show(
     icons: Option<&crate::icons::Icons>,
     opener: &mut Opener,
     selected: &mut usize,
+    grown: f32,
 ) -> bool {
     let mut open = false;
     let view = View { store, icons };
@@ -194,7 +195,7 @@ pub fn show(
             );
         }
         // How well it fits, relative to the best one.
-        let width = inner.width() * (suggestion.score / best).clamp(0.0, 1.0);
+        let width = inner.width() * (suggestion.score / best).clamp(0.0, 1.0) * grown;
         let start = row.rect.left_bottom() + vec2(8.0, -2.0);
         ui.painter()
             .line_segment([start, start + vec2(width, 0.0)], Stroke::new(2.0, ACCENT));

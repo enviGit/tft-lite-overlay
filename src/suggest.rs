@@ -3,7 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    model::{Comp, ItemKind},
+    lang::tr,
+    model::{Comp, ItemKind, Round},
     store::Store,
 };
 
@@ -118,31 +119,149 @@ pub fn suggest(store: &Store, opener: &Opener) -> Vec<Suggestion> {
         .comps
         .iter()
         .enumerate()
-        .filter_map(|(index, comp)| {
-            let (score, craft, units) = fit(store, comp, opener);
-            let buy: Vec<String> = opener
-                .shop
-                .iter()
-                .filter(|unit| plays(comp, unit).is_some())
-                .cloned()
-                .collect();
-            // Being able to buy a champion counts far less than having it.
-            let reasons = reasons(store, comp, opener);
-            let special: f32 = reasons.iter().map(|reason| reason.worth).sum();
-            let score = score + special + buy.len() as f32 * SHOP_UNIT;
+        .map(|(index, comp)| evaluate(store, opener, index, comp))
+        .filter(|suggestion| suggestion.score > 0.0)
+        .map(|mut suggestion| {
             // Strength only separates comps that fit about equally well.
-            (score > 0.0).then(|| Suggestion {
-                comp: index,
-                score: score + store.strength(index),
-                craft,
-                units,
-                buy,
-                reasons,
-            })
+            suggestion.score += store.strength(suggestion.comp);
+            suggestion
         })
         .collect();
     suggestions.sort_by(|a, b| b.score.total_cmp(&a.score));
     suggestions
+}
+
+/// How well one comp fits what is held. A score of 0 means not at all.
+pub fn evaluate(store: &Store, opener: &Opener, index: usize, comp: &Comp) -> Suggestion {
+    let (score, craft, units) = fit(store, comp, opener);
+    let buy: Vec<String> = opener
+        .shop
+        .iter()
+        .filter(|unit| plays(comp, unit).is_some())
+        .cloned()
+        .collect();
+    let reasons = reasons(store, comp, opener);
+    let special: f32 = reasons.iter().map(|reason| reason.worth).sum();
+    Suggestion {
+        comp: index,
+        // Being able to buy a champion counts far less than having it.
+        score: score + special + buy.len() as f32 * SHOP_UNIT,
+        craft,
+        units,
+        buy,
+        reasons,
+    }
+}
+
+/// Another comp to turn to, with what carries over to it.
+#[derive(Debug)]
+pub struct Alternative {
+    pub comp: usize,
+    pub units: Vec<String>,
+    pub items: Vec<String>,
+}
+
+impl Alternative {
+    pub fn describe(&self, store: &Store) -> String {
+        let names: Vec<&str> = self
+            .units
+            .iter()
+            .chain(&self.items)
+            .map(|name| store.local(name))
+            .collect();
+        format!("{}: {}", tr("Zostaje", "Carries over"), names.join(", "))
+    }
+}
+
+/// Up to three comps around other carries that keep the most of what is held.
+/// With nothing held, those that share the most with the current comp.
+pub fn plan_b(store: &Store, opener: &Opener, current: usize) -> Vec<Alternative> {
+    let Some(now) = store.comps.get(current) else {
+        return Vec::new();
+    };
+    let shared_units = |comp: &Comp| -> Vec<String> {
+        comp.board
+            .iter()
+            .filter(|unit| now.board.iter().any(|other| other.name == unit.name))
+            .map(|unit| unit.name.clone())
+            .collect()
+    };
+    let wanted: BTreeSet<&str> = wanted_items(now).into_iter().map(|(item, _)| item).collect();
+    let mut found: Vec<(f32, Alternative)> = store
+        .comps
+        .iter()
+        .enumerate()
+        .filter(|(index, comp)| *index != current && comp.carry.is_some() && comp.carry != now.carry)
+        .filter_map(|(index, comp)| {
+            let shared = shared_units(comp);
+            let (score, units, items) = if opener.is_empty() {
+                let items: BTreeSet<&str> = wanted_items(comp)
+                    .into_iter()
+                    .map(|(item, _)| item)
+                    .filter(|item| wanted.contains(item))
+                    .collect();
+                let score = shared.len() as f32 + items.len() as f32 * 0.7;
+                let items: Vec<String> = items.into_iter().map(str::to_owned).collect();
+                (score, shared, items)
+            } else {
+                let fit = evaluate(store, opener, index, comp);
+                let special = fit.reasons.into_iter().map(|reason| reason.item);
+                let items: Vec<String> = fit.craft.into_iter().chain(special).collect();
+                // A closer comp also needs fewer new champions.
+                let near = shared.len() as f32 * 0.2;
+                (fit.score + near, fit.units, items)
+            };
+            let kept = !units.is_empty() || !items.is_empty();
+            kept.then(|| {
+                let alternative = Alternative {
+                    comp: index,
+                    units,
+                    items,
+                };
+                (score + store.strength(index), alternative)
+            })
+        })
+        .collect();
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut carries = BTreeSet::new();
+    found
+        .into_iter()
+        .map(|(_, alternative)| alternative)
+        .filter(|alternative| carries.insert(store.comps[alternative.comp].carry.clone()))
+        .take(3)
+        .collect()
+}
+
+/// Champions still to find, those on sale first, then the cheapest. On stages
+/// 1 and 2 it is the early board, if the guide has one.
+pub fn buy_list(store: &Store, comp: &Comp, opener: &Opener, round: Option<Round>) -> Vec<String> {
+    let early = round.is_some_and(|round| round.stage <= 2) && !comp.early.is_empty();
+    let names: BTreeSet<&String> = if early {
+        comp.early.iter().map(|unit| &unit.name).collect()
+    } else {
+        comp.board.iter().map(|unit| &unit.name).collect()
+    };
+    let mut missing: Vec<String> = names
+        .into_iter()
+        .filter(|name| !opener.has(name))
+        .cloned()
+        .collect();
+    missing.sort_by_key(|name| (!opener.shop.contains(name), store.champion_cost(name)));
+    missing
+}
+
+/// Components to look for next: the guide's carousel order, or whatever the
+/// first items are made of. Those already held are left out.
+pub fn next_components(store: &Store, comp: &Comp, opener: &Opener) -> Vec<String> {
+    let mut wanted: Vec<String> = comp.carousel.clone();
+    if wanted.is_empty() {
+        for (item, _) in wanted_items(comp) {
+            wanted.extend(store.recipe(item).into_iter().flatten().cloned());
+        }
+    }
+    let mut seen = BTreeSet::new();
+    wanted.retain(|name| !opener.items.contains_key(name) && seen.insert(name.clone()));
+    wanted
 }
 
 fn reasons(store: &Store, comp: &Comp, opener: &Opener) -> Vec<Reason> {
@@ -553,6 +672,57 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].comp, 1);
         assert_eq!(found[0].reasons[0].why, Why::Copy { unit: expensive });
+    }
+
+    #[test]
+    fn plan_b_changes_the_carry_and_keeps_something() {
+        let store = Store::for_tests();
+        for opener in [Opener::default(), opener(&[("B.F. Sword", 2)], &["Qiyana"])] {
+            for (index, comp) in store.comps.iter().enumerate() {
+                let found = plan_b(&store, &opener, index);
+                assert!(found.len() <= 3);
+                for other in found {
+                    assert_ne!(store.comps[other.comp].carry, comp.carry);
+                    assert!(!other.units.is_empty() || !other.items.is_empty());
+                }
+            }
+        }
+        let shared = (0..store.comps.len()).any(|i| {
+            !plan_b(&store, &Opener::default(), i).is_empty()
+        });
+        assert!(shared);
+    }
+
+    #[test]
+    fn the_shop_comes_first_and_held_champions_are_left_out() {
+        let mut store = Store::for_tests();
+        let names: Vec<String> = {
+            let board = &store.comps[0].board;
+            board.iter().map(|unit| unit.name.clone()).collect()
+        };
+        let mut opener = opener(&[], &[&names[0]]);
+        opener.shop.insert(names[1].clone());
+        let missing = buy_list(&store, &store.comps[0], &opener, None);
+        assert_eq!(missing[0], names[1]);
+        assert!(!missing.contains(&names[0]));
+        // Early on the early board counts.
+        store.comps[0].early = vec![UnitItems {
+            name: "Jax".into(),
+            items: Vec::new(),
+        }];
+        let round = |stage| Some(Round { stage, round: 5 });
+        assert_eq!(buy_list(&store, &store.comps[0], &opener, round(2)), ["Jax"]);
+        assert_ne!(buy_list(&store, &store.comps[0], &opener, round(3)), ["Jax"]);
+    }
+
+    #[test]
+    fn components_in_hand_are_not_asked_for() {
+        let store = Store::for_tests();
+        let comp = &store.comps[0];
+        let wanted = next_components(&store, comp, &Opener::default());
+        assert!(!wanted.is_empty());
+        let held = opener(&[(&wanted[0], 1)], &[]);
+        assert_eq!(next_components(&store, comp, &held), wanted[1..]);
     }
 
     #[test]

@@ -247,7 +247,9 @@ try {
     }
     $row = 0
     foreach ($name in "Jax", "Kai'Sa", "Ezreal") { Add-Text $name ($area.Width * (0.27 + 0.12 * $row)) ($area.Height * 0.96); $row++ }
-    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 0, 0, 0, 0x15)
+    # The round, at the top where the game shows it; the window stays below it.
+    Add-Text "3-3" ($area.Width * 0.39) ($area.Height * 0.008)
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 50, 0, 0, 0x15)
     Wait-Pumping 6000 # following the augments ends by itself
     $process.Refresh()
     $before = $process.TotalProcessorTime.TotalMilliseconds
@@ -256,6 +258,29 @@ try {
     $process.Refresh()
     "F10 scan: {0:N0} ms of CPU time" -f ($process.TotalProcessorTime.TotalMilliseconds - $before)
     Save-Screen "f10-items"
+    # Open the best comp, pin it to the bar, scan again and show augments there.
+    Send-Click 200 465
+    Save-Screen "plan-b"
+    Send-Click 430 60
+    Wait-Pumping 1000
+    $rect = New-Object Native+Rect
+    [void][Native]::GetWindowRect($window, [ref]$rect)
+    "Bar: $($rect.Right - $rect.Left) x $($rect.Bottom - $rect.Top)"
+    if ($rect.Right - $rect.Left -gt 450) { Save-Screen "bar-failed"; throw "The comp was not pinned to the bar" }
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 150, 0, 0, 0x15)
+    Send-Key 0x79
+    Wait-Pumping 1500
+    Save-Screen "bar"
+    $form.Controls.Clear()
+    $slot = 0
+    foreach ($name in "Latent Forge", "Branching Out", "Cheat Code") {
+        Add-Text $name ($area.Width * (0.22 + 0.2133 * $slot)) ($area.Height * 0.67); $slot++
+    }
+    Send-Key 0x78
+    Wait-Pumping 1500
+    Save-Screen "bar-augments"
+    $form.Controls.Clear()
+    Wait-Pumping 6000 # following ends by itself
     $form.Close()
 
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Width - 1), ($area.Height - 1)

@@ -10,8 +10,10 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 ## Features
 
 - **Start** - click what the first rounds dropped and see which comps fit and why: items to craft, artifacts, radiants, emblems, duplicators
-- **Augments** - press one key to see tiers for the three offered augments; rerolls update on their own
+- **Augments** - press one key to see one overall grade (S to D, with plus and minus) for the three offered augments; rerolls update on their own
 - **Board** - positioning, carousel priority, first items, best in slot, 3-star targets and late game swaps
+- **Bar** - pin a comp and the window shrinks to a small bar: who to buy, what to build, when to level
+- **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
 - **Your call** - switch or average the ratings, or set your own
 - Ranked and Double Up, English and Polish
@@ -28,7 +30,7 @@ Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
 |---|---|
 | F8 | Show / hide the overlay |
 | F9 | Read the offered augments and follow rerolls |
-| F10 | Read traits, shop and item bench, work out the board from the traits, suggest comps and say why |
+| F10 | Read traits, shop, round and item bench, work out the board from the traits, suggest comps and say why |
 
 The keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
 

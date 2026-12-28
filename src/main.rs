@@ -17,7 +17,7 @@ mod store;
 mod suggest;
 mod ui;
 
-use eframe::egui::{ViewportBuilder, vec2};
+use eframe::egui::ViewportBuilder;
 
 fn main() -> eframe::Result {
     let tab = ui::Tab::from_args(std::env::args().skip(1));
@@ -27,9 +27,8 @@ fn main() -> eframe::Result {
         viewport: ViewportBuilder::default()
             .with_title(capture::WINDOW_TITLE)
             .with_icon(icon)
-            // Wide enough for all 16 champions of cost 3 in one row.
-            .with_inner_size(vec2(530.0, 620.0))
-            .with_min_inner_size(vec2(500.0, 300.0))
+            .with_inner_size(ui::SIZE)
+            .with_min_inner_size(ui::MIN_SIZE)
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top(),

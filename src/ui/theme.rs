@@ -1,7 +1,8 @@
 //! Colours, fonts and small painted parts. Everything here is a flat shape:
-//! no blur, no gradients, no animations.
+//! no blur and no gradients. Effects last under a second and then stop
+//! repainting.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{path::PathBuf, sync::Arc, time::Instant};
 
 use eframe::egui::{
     self, Align2, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
@@ -128,19 +129,53 @@ pub fn cost_color(cost: u8) -> Color32 {
     }
 }
 
-/// Filled square with the tier letter.
-pub fn paint_badge(painter: &Painter, center: Pos2, size: f32, tier: Option<Tier>) {
+/// Goes from 0 to 1 within `seconds` of `since`, fast at first. Asks for the
+/// next frame only until it gets there. Without a start it is already done.
+pub fn progress(ctx: &Context, since: Option<Instant>, seconds: f32) -> f32 {
+    let Some(since) = since else {
+        return 1.0;
+    };
+    let left = 1.0 - (since.elapsed().as_secs_f32() / seconds).min(1.0);
+    if left > 0.0 {
+        ctx.request_repaint();
+    }
+    1.0 - left.powi(3)
+}
+
+/// Gold frame that grows and fades, for a top augment.
+pub fn glow(ui: &egui::Ui, rect: Rect, since: Option<Instant>) {
+    let done = progress(ui.ctx(), since, 0.9);
+    if done < 1.0 {
+        let stroke = Stroke::new(3.0, GOLD.gamma_multiply(1.0 - done));
+        let rect = rect.shrink(4.0 * (1.0 - done));
+        ui.painter()
+            .rect_stroke(rect, 5.0, stroke, StrokeKind::Inside);
+    }
+}
+
+fn paint_badge(painter: &Painter, center: Pos2, size: f32, tier: Option<Tier>) {
+    grade_badge(painter, center, size, tier.map(|tier| (tier, tier.label())));
+}
+
+/// Filled square with the grade in the colour of its tier.
+pub fn grade_badge(
+    painter: &Painter,
+    center: Pos2,
+    size: f32,
+    grade: Option<(Tier, &'static str)>,
+) {
     let rect = Rect::from_center_size(center, vec2(size, size));
-    let (fill, text, letter) = match tier {
-        Some(tier) => (tier_color(tier), DARK, tier.label()),
+    let (fill, text, letter) = match grade {
+        Some((tier, label)) => (tier_color(tier), DARK, label),
         None => (EMPTY, MUTED, "-"),
     };
+    let scale = if letter.len() > 1 { 0.6 } else { 0.72 };
     painter.rect_filled(rect, 4.0, fill);
     painter.text(
         center,
         Align2::CENTER_CENTER,
         letter,
-        bold(size * 0.72),
+        bold(size * scale),
         text,
     );
 }

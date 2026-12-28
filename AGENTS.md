@@ -2,7 +2,7 @@
 
 Native Windows overlay, meant to stay light on older PCs with Windows 10 x64.
 
-- Repaint only on input, capture only on a hotkey. The one exception is following augment rerolls after an augment scan, which ends by itself. No other timers, no keyboard hooks or game memory access.
+- Repaint only on input, capture only on a hotkey. Effects (`theme::progress`) last under a second and stop repainting. The one exception for capturing is following augment rerolls after an augment scan, which ends by itself. No other timers, no keyboard hooks or game memory access.
 - Target is always `x86_64-pc-windows-msvc`. Prefer pure Rust or `windows` crate APIs over C/C++ dependencies.
 - `data/set19.json` holds names and the built-in comps. `tools/update_data.py` refreshes names and keeps comps and tempo.
 - Tier lists are downloaded by the app (`src/sources.rs`). Do not commit copies of them.

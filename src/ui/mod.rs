@@ -2,18 +2,22 @@
 
 mod augments_tab;
 mod board_tab;
+mod compact;
 mod start_tab;
 mod tempo_tab;
 mod theme;
 
-use std::sync::{
-    Arc, Mutex,
-    mpsc::{Receiver, Sender, channel},
+use std::{
+    sync::{
+        Arc, Mutex,
+        mpsc::{Receiver, Sender, channel},
+    },
+    time::Instant,
 };
 
 use eframe::egui::{
     self, Align, Button, CornerRadius, Frame, Layout, Margin, Panel, Pos2, ResizeDirection,
-    RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, ViewportCommand, pos2, vec2,
+    RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, Vec2, ViewportCommand, pos2, vec2,
 };
 
 use crate::{
@@ -23,7 +27,7 @@ use crate::{
     hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
-    model::{Comp, Key, KeyOf, Keys, Mode, Tier, UserSettings},
+    model::{Comp, Key, KeyOf, Keys, Mode, Round, Tier, UserSettings},
     sources::{self, Lookup},
     store::Store,
     suggest::Opener,
@@ -31,6 +35,9 @@ use crate::{
 
 use theme::{ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, tier_color};
 
+/// Wide enough for all 16 champions of cost 3 in one row.
+pub const SIZE: Vec2 = vec2(530.0, 620.0);
+pub const MIN_SIZE: Vec2 = vec2(500.0, 300.0);
 const PARKED: Pos2 = pos2(-20_000.0, -20_000.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +89,16 @@ pub struct App {
     /// Index into `store.comps`, shared by the board and tempo tabs.
     comp: usize,
     opener: Opener,
+    /// At the last state scan.
+    round: Option<Round>,
+    /// The window is reduced to the bar with the pinned comp.
+    compact: bool,
+    /// Size of the full window while it is reduced.
+    full_size: Vec2,
+    /// Where the bar, or the full window, was before the last switch.
+    other_position: Option<Pos2>,
+    /// Start of the last opening effect. None when effects are off.
+    opened: Option<Instant>,
     icons: Option<Icons>,
     logo: Option<egui::TextureHandle>,
 }
@@ -132,6 +149,11 @@ impl App {
             augments: augments_tab::State::default(),
             comp: 0,
             opener: Opener::default(),
+            round: None,
+            compact: false,
+            full_size: SIZE,
+            other_position: None,
+            opened: None,
             icons: None,
             logo: load_logo(ctx),
         };
@@ -201,15 +223,16 @@ impl App {
                     .into()
                 });
                 self.augments.live = found.iter().any(Option::is_some);
-                self.augments.scanned = Some(found);
-                self.tab = Tab::Augments;
+                self.augments.scanned = None;
+                self.augments.update(&self.store, found);
+                self.open_tab(Tab::Augments);
                 self.set_visible(true, ctx);
             }
             Event::AugmentsUpdate { cards, live } => {
                 self.augments.live = live;
                 // Not after "clear".
                 if self.augments.scanned.is_some() {
-                    self.augments.scanned = Some(cards);
+                    self.augments.update(&self.store, cards);
                 }
             }
             Event::State(Ok(scan)) => {
@@ -236,7 +259,10 @@ impl App {
                     .filter_map(|i| Some(data.champions.get(*i)?.name.clone()))
                     .collect();
                 self.opener.update_items(&self.store, scan.items);
-                self.tab = Tab::Start;
+                self.round = scan.round;
+                if !self.compact {
+                    self.open_tab(Tab::Start);
+                }
                 self.set_visible(true, ctx);
             }
             Event::Augments(Err(e)) => self.status = Some(e),
@@ -269,6 +295,9 @@ impl App {
             return;
         }
         self.visible = visible;
+        if visible {
+            self.play_opening();
+        }
         let position = if visible {
             self.position
         } else {
@@ -278,6 +307,77 @@ impl App {
             PARKED
         };
         ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
+    }
+
+    fn play_opening(&mut self) {
+        self.opened = self.store.settings.effects.then(Instant::now);
+    }
+
+    fn open_tab(&mut self, tab: Tab) {
+        self.tab = tab;
+        self.play_opening();
+    }
+
+    /// Switches between the full window and the bar. Each keeps its own place.
+    fn set_compact(&mut self, compact: bool, ctx: &egui::Context) {
+        if self.compact == compact {
+            return;
+        }
+        self.compact = compact;
+        self.play_opening();
+        let (inner, outer) = ctx.input(|i| (i.viewport().inner_rect, i.viewport().outer_rect));
+        if compact {
+            self.full_size = inner.map_or(SIZE, |rect| rect.size()).max(MIN_SIZE);
+            ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(compact::SIZE));
+            ctx.send_viewport_cmd(ViewportCommand::InnerSize(compact::SIZE));
+        } else {
+            ctx.send_viewport_cmd(ViewportCommand::InnerSize(self.full_size));
+            ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE));
+        }
+        let here = outer.map(|rect| rect.min);
+        if let Some(position) = std::mem::replace(&mut self.other_position, here) {
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
+        }
+    }
+
+    fn status_line(&mut self, ui: &mut egui::Ui) {
+        let Some(status) = &self.status else {
+            return;
+        };
+        let label = egui::Label::new(RichText::new(status).color(WARN).small())
+            .wrap()
+            .sense(Sense::click());
+        let hint = tr("Kliknij, aby ukryć", "Click to hide");
+        if ui.add(label).on_hover_text(hint).clicked() {
+            self.status = None;
+        }
+    }
+
+    fn compact_bar(&mut self, ui: &mut egui::Ui) {
+        // Anything that is not a button drags the bar.
+        let window = ui.ctx().content_rect();
+        let drag = ui.interact(window, ui.scope_id().with("drag"), Sense::click_and_drag());
+        if drag.drag_started() {
+            ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
+        }
+        self.status_line(ui);
+        let view = View {
+            store: &self.store,
+            icons: self.icons.as_ref(),
+        };
+        let output = match self.augments.scanned {
+            Some(cards) if self.augments.live => {
+                compact::augments(ui, &view, &self.augments, cards)
+            }
+            _ => compact::show(ui, &view, &self.opener, self.comp, self.round),
+        };
+        if let Some(comp) = output.pick {
+            self.comp = comp;
+            self.play_opening();
+        }
+        if output.expand {
+            self.set_compact(false, &ui.ctx().clone());
+        }
     }
 
     fn title_bar(&mut self, ui: &mut egui::Ui) {
@@ -307,8 +407,8 @@ impl App {
                 (Tab::Tempo, "Tempo"),
                 (Tab::Settings, tr("Opcje", "Options")),
             ] {
-                if theme::tab(ui, name, self.tab == tab).clicked() {
-                    self.tab = tab;
+                if theme::tab(ui, name, self.tab == tab).clicked() && self.tab != tab {
+                    self.open_tab(tab);
                 }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -370,6 +470,9 @@ impl App {
             ui.label(tr("Krycie tła", "Background opacity"));
             self.settings_dirty |= ui
                 .add(Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false))
+                .changed();
+            self.settings_dirty |= ui
+                .checkbox(&mut settings.effects, tr("Efekty", "Effects"))
                 .changed();
         });
         ui.separator();
@@ -464,31 +567,35 @@ impl eframe::App for App {
             .corner_radius(CornerRadius::same(8))
             .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.45)))
             .inner_margin(Margin::same(8));
+        let compact = self.compact;
+        let mut pin = false;
+        let shown = theme::progress(ui.ctx(), self.opened, 0.18);
         egui::CentralPanel::default()
             .frame(background)
             .show(ui, |ui| {
+                if compact {
+                    ui.set_opacity(shown);
+                    self.compact_bar(ui);
+                    return;
+                }
                 Panel::top("title")
                     .frame(Frame::new().inner_margin(Margin::symmetric(0, 4)))
                     .show(ui, |ui| self.title_bar(ui));
-                if let Some(status) = self.status.clone() {
+                if self.status.is_some() {
                     Panel::bottom("status")
                         .frame(Frame::new().inner_margin(Margin::symmetric(0, 4)))
-                        .show(ui, |ui| {
-                            let label = egui::Label::new(RichText::new(status).color(WARN).small())
-                                .wrap()
-                                .sense(Sense::click());
-                            if ui
-                                .add(label)
-                                .on_hover_text(tr("Kliknij, aby ukryć", "Click to hide"))
-                                .clicked()
-                            {
-                                self.status = None;
-                            }
-                        });
+                        .show(ui, |ui| self.status_line(ui));
                 }
+                // New content slides in and fades from the background.
+                let slide = ((1.0 - shown) * 12.0) as i8;
                 egui::CentralPanel::default()
-                    .frame(Frame::new())
-                    .show(ui, |ui| match self.tab {
+                    .frame(Frame::new().inner_margin(Margin {
+                        top: slide,
+                        ..Margin::ZERO
+                    }))
+                    .show(ui, |ui| {
+                        ui.set_opacity(shown);
+                        match self.tab {
                         // Owns its scroll area, because its list is virtualised.
                         Tab::Augments => {
                             self.settings_dirty |= augments_tab::show(
@@ -503,19 +610,21 @@ impl eframe::App for App {
                                 .auto_shrink(false)
                                 .show(ui, |ui| match tab {
                                     Tab::Start => {
+                                        let grown = theme::progress(ui.ctx(), self.opened, 0.4);
                                         let open = start_tab::show(
                                             ui,
                                             &self.store,
                                             self.icons.as_ref(),
                                             &mut self.opener,
                                             &mut self.comp,
+                                            grown,
                                         );
                                         if open {
-                                            self.tab = Tab::Board;
+                                            self.open_tab(Tab::Board);
                                         }
                                     }
                                     Tab::Board => {
-                                        board_tab::show(
+                                        pin |= board_tab::show(
                                             ui,
                                             &self.store,
                                             self.icons.as_ref(),
@@ -524,15 +633,20 @@ impl eframe::App for App {
                                         );
                                     }
                                     Tab::Tempo => {
-                                        tempo_tab::show(ui, &self.store, &mut self.comp);
+                                        pin |= tempo_tab::show(ui, &self.store, &mut self.comp);
                                     }
                                     _ => self.settings_tab(ui),
                                 });
                         }
-                    });
+                    }});
             });
 
-        resize_grip(ui);
+        if pin {
+            self.set_compact(true, &ui.ctx().clone());
+        }
+        if !compact {
+            resize_grip(ui);
+        }
 
         // Wait for the mouse button, so dragging a slider is one write.
         if self.settings_dirty && !ui.ctx().input(|i| i.pointer.any_down()) {
@@ -647,10 +761,12 @@ fn comp_title(store: &Store, index: usize) -> String {
     }
 }
 
-/// Comp picker and results, shared by the board and tempo tabs.
-fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
+/// Comp picker and results, shared by the board and tempo tabs. Returns true
+/// when the comp should be pinned to the bar.
+fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
+    let mut pin = false;
     let Some(current) = store.comps.get(*selected) else {
-        return;
+        return false;
     };
     ui.horizontal(|ui| {
         badge(ui, 20.0, current.tier);
@@ -667,6 +783,14 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
                     });
                 }
             });
+        let hint = tr(
+            "Mały pasek na czas gry: co kupić, złożyć i kiedy levelować",
+            "A small bar for the game: what to buy, build and when to level",
+        );
+        pin = ui
+            .button(tr("Przypnij pasek", "Pin to bar"))
+            .on_hover_text(hint)
+            .clicked();
     });
     let mode = mode_label(store.settings.mode);
     let text = match store.comp_stat(*selected) {
@@ -686,6 +810,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
         ),
     };
     ui.label(RichText::new(text).small().color(MUTED));
+    pin
 }
 
 fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {

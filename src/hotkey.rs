@@ -34,7 +34,7 @@ use crate::{
     capture::{capture, keep_on_top},
     icons::Pack,
     lang::tr,
-    model::{DataSet, Keys, Roi},
+    model::{DataSet, Keys, Roi, Round},
     ocr::{Ocr, find_augments, find_names, find_placed},
     sources::SyncResult,
     store::NameIndex,
@@ -53,6 +53,9 @@ const FOLLOW_AT_MOST: Duration = Duration::from_secs(90);
 const FOLLOW_MISSES: u8 = 3;
 /// Tallest item strip worth comparing; more pixels only cost time.
 const ITEMS_MAX_SIDE: u32 = 750;
+
+/// Where the game shows the round. Small text, so it needs more enlarging.
+const ROUND: Roi = Roi::new(0.36, 0.0, 0.08, 0.045);
 
 type Cards = [Option<usize>; 3];
 
@@ -105,6 +108,7 @@ pub struct StateScan {
     pub champions: BTreeSet<usize>,
     /// Item name to the number on the item bench.
     pub items: BTreeMap<String, u8>,
+    pub round: Option<Round>,
 }
 
 pub enum Event {
@@ -322,6 +326,13 @@ impl Worker {
         let panel = capture(config.traits, 2, ocr.max_side)?;
         let trait_lines = ocr.read(&panel)?;
         let shop = ocr.read(&capture(config.shop, 2, ocr.max_side)?)?;
+        let round = ocr
+            .read(&capture(ROUND, 4, ocr.max_side)?)?
+            .iter()
+            .find_map(|line| {
+                let words: Vec<&str> = line.iter().map(|word| word.text.as_str()).collect();
+                Round::find(&words.join(" "))
+            });
         let items = match config.items {
             Some(roi) if !config.components.is_empty() => {
                 bench::count(&capture(roi, 1, ITEMS_MAX_SIDE)?, &config.components)
@@ -330,6 +341,7 @@ impl Worker {
         };
         Ok(StateScan {
             items,
+            round,
             traits: read_panel(
                 &find_placed(&trait_lines, &self.traits),
                 config.traits,

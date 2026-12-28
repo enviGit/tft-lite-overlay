@@ -12,7 +12,7 @@ use crate::{
     lang::{is_english, tr},
     model::{
         BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Item, Mode, RatingSource, Tier,
-        UserSettings,
+        UserSettings, grade,
     },
     sources::{SyncResult, Synced, now},
 };
@@ -31,6 +31,17 @@ pub struct Rating {
     /// Set by the user rather than taken from a site.
     pub own: bool,
 }
+
+impl Rating {
+    /// With a plus or minus when the sources disagree.
+    pub fn grade(&self) -> &'static str {
+        grade(self.score)
+    }
+}
+
+/// Share of the pro tier list in the overall rating; the rest is MetaTFT. More
+/// than a half also settles which way a split between two tiers goes.
+const PRO_SHARE: f32 = 0.6;
 
 /// Lookups by English name, which is how comps refer to things.
 struct Names {
@@ -270,7 +281,7 @@ impl Store {
             RatingSource::MetaTft => site(metatft),
             RatingSource::Average => own().or_else(|| {
                 site(match (academy, metatft) {
-                    (Some(a), Some(b)) => Some((a + b) / 2.0),
+                    (Some(a), Some(b)) => Some(a * PRO_SHARE + b * (1.0 - PRO_SHARE)),
                     (a, b) => a.or(b),
                 })
             }),
@@ -718,6 +729,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(tier(&store), Some((Tier::A, false)));
+        assert_eq!(store.rating(0).unwrap().grade(), "A+");
         assert_eq!(store.comps.len(), store.data.comps.len() + 1);
         store.settings.rating_source = RatingSource::MetaTft;
         assert_eq!(tier(&store), Some((Tier::B, false)));
