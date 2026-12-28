@@ -380,6 +380,21 @@ impl Store {
         self.names.ids.get(name).map(String::as_str)
     }
 
+    pub fn is_favourite(&self, comp: usize) -> bool {
+        self.comps
+            .get(comp)
+            .is_some_and(|comp| self.settings.favourites.contains(&favourite_key(comp)))
+    }
+
+    pub fn toggle_favourite(&mut self, comp: usize) {
+        let Some(key) = self.comps.get(comp).map(favourite_key) else {
+            return;
+        };
+        if !self.settings.favourites.remove(&key) {
+            self.settings.favourites.insert(key);
+        }
+    }
+
     pub fn encounter(&self, id: &str) -> Option<&Encounter> {
         self.data.encounters.iter().find(|e| e.id == id)
     }
@@ -415,6 +430,8 @@ impl Store {
     pub fn comp_order(&self) -> Vec<usize> {
         let mut order: Vec<usize> = (0..self.comps.len()).collect();
         order.sort_by(|a, b| self.strength(*b).total_cmp(&self.strength(*a)));
+        // Stable, so the strongest stay first among the favourites too.
+        order.sort_by_key(|comp| !self.is_favourite(*comp));
         order
     }
 
@@ -430,6 +447,11 @@ impl Store {
             .find(|c| c.name == name)
             .map(|c| c.cost)
     }
+}
+
+/// The built-in comps share one address, so the name belongs to it.
+fn favourite_key(comp: &Comp) -> String {
+    format!("{}#{}", comp.source, comp.name)
 }
 
 fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
@@ -830,6 +852,17 @@ mod tests {
         let next = Store::load_from(None, settings);
         assert_eq!(next.data.updated, "2999-01-01");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn favourites_go_first() {
+        let mut store = Store::for_tests();
+        let last = *store.comp_order().last().unwrap();
+        store.toggle_favourite(last);
+        assert_eq!(store.comp_order()[0], last);
+        assert_eq!(store.settings.favourites.len(), 1);
+        store.toggle_favourite(last);
+        assert_ne!(store.comp_order()[0], last);
     }
 
     #[test]

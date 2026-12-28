@@ -37,6 +37,7 @@ use crate::{
     lang::tr,
     model::{DataSet, Keys, Roi, Round},
     ocr::{Ocr, find_augments, find_names, find_placed},
+    odds::Purse,
     sources::SyncResult,
     store::NameIndex,
     update::Release,
@@ -110,6 +111,7 @@ pub struct StateScan {
     /// The player's own board was in sight.
     pub board_seen: bool,
     pub round: Option<Round>,
+    pub purse: Purse,
     /// Traits that were there but could not be read.
     pub unread: usize,
 }
@@ -153,6 +155,8 @@ struct Worker {
     traits: NameIndex,
     champions: NameIndex,
     follow: Option<Follow>,
+    /// XP that each level needs.
+    xp: Vec<u32>,
 }
 
 /// Reaches the worker, which owns the hotkeys.
@@ -185,6 +189,7 @@ pub fn spawn(
         traits: NameIndex::traits(data),
         champions: NameIndex::champions(data),
         follow: None,
+        xp: data.shop.as_ref().map(|shop| shop.xp.clone()).unwrap_or_default(),
     };
     let thread_sender = sender.clone();
     let spawned = thread::Builder::new()
@@ -342,6 +347,8 @@ impl Worker {
         let shop = capture(config.shop, 2, ocr.max_side)?;
         let round = capture(ROUND, 1, hud::ROUND_SIDE)?;
         let rows = capture(TRAIT_ROWS, 1, hud::ROWS_SIDE)?;
+        let level = capture(hud::LEVEL, 1, hud::LEVEL_SIDE)?;
+        let gold = capture(hud::GOLD, 1, hud::GOLD_SIDE)?;
         let bench = config
             .items
             .filter(|_| !config.components.is_empty())
@@ -357,6 +364,7 @@ impl Worker {
         let mut shop = ocr.read(&shop)?;
         shop.extend(ocr.read(&small_shop)?);
         let round = hud::read_round(ocr, &round)?;
+        let purse = hud::read_purse(ocr, &level, &gold, &self.xp)?;
 
         // Row by row finds nearly everything, but only where the usual
         // interface has its rows. The whole panel follows the set region.
@@ -389,6 +397,7 @@ impl Worker {
             items,
             board_seen,
             round,
+            purse,
             unread,
             traits: read_panel(&traits, config.traits, (panel.width, panel.height)),
             champions: find_names(&shop, &self.champions),

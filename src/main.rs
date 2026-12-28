@@ -13,6 +13,7 @@ mod icons;
 mod lang;
 mod model;
 mod ocr;
+mod odds;
 mod preview;
 mod sources;
 mod store;

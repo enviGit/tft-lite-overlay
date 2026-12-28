@@ -19,6 +19,8 @@ const EMBLEM: f32 = 2.5;
 const DUPLICATOR: f32 = 2.5;
 /// The opening encounter, for a comp it suits as well as possible.
 const ENCOUNTER: f32 = 2.0;
+/// Tips the scales for a comp the player likes, no more than that.
+const FAVOURITE: f32 = 1.0;
 
 #[derive(Debug, Clone, Default)]
 pub struct Opener {
@@ -181,6 +183,9 @@ pub fn suggest(store: &Store, opener: &Opener) -> Vec<Suggestion> {
         .map(|mut suggestion| {
             // Strength only separates comps that fit about equally well.
             suggestion.score += store.strength(suggestion.comp);
+            if store.is_favourite(suggestion.comp) {
+                suggestion.score += FAVOURITE;
+            }
             suggestion
         })
         .collect();

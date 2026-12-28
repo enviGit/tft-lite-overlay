@@ -17,6 +17,7 @@ BASE = "https://ddragon.leagueoflegends.com"
 ACADEMY = "https://tftacademy.com/api/assets"
 METATFT_TIERS = "https://api-hc.metatft.com/tft-stat-api/augments_tiers"
 METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_en_us.json"
+TABLES = "https://data.metatft.com/lookups/latest_TFTSet19_tables.json"
 GAME_FILES = "https://raw.communitydragon.org/latest"
 # The panel counts stars here, or the step is not a number of champions.
 UNCOUNTED = {"K/DA", "Beach Pop", "Mystical Instrument"}
@@ -122,6 +123,26 @@ def fill_gaps(augments, official):
         augment["icon"] = f"{GAME_FILES}/game/" + re.sub(r"\.\w+$", ".png", english["icon"].lower())
 
 
+def shop_tables():
+    """Odds per level, copies and champions per cost, and XP to the next level."""
+    data = get(TABLES)
+
+    def at(steps, level):
+        # A value holds until the next level that is listed.
+        return [value for start, value in steps if start <= level][-1]
+
+    costs = ["OneCostOdds", "TwoCostOdds", "ThreeCostOdds", "FourCostOdds", "FiveCostOdds"]
+    odds = [[at(data["shopOdds"][cost], level) for cost in costs] for level in range(1, 11)]
+    assert all(abs(sum(row) - 1) < 0.001 for row in odds), odds
+    pool = data["shopPool"]
+    return {
+        "odds": odds,
+        "copies": [pool["copiesByCost"][str(cost)] for cost in range(1, 6)],
+        "champions": [pool["unitsByCost"][str(cost)] for cost in range(1, 6)],
+        "xp": [at(data["expPerLevel"]["ExpBreakpoints"], level) for level in range(1, 10)],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version")
@@ -180,12 +201,13 @@ def main():
         before = len(data.get(kind, []))
         if len(rows) < 0.8 * before:
             raise SystemExit(f"only {len(rows)} {kind}, there were {before}")
-    if data["data_version"] == version and all(data.get(k) == rows for k, rows in fresh.items()):
+    shop = shop_tables()
+    if data["data_version"] == version and data.get("shop") == shop and all(data.get(k) == rows for k, rows in fresh.items()):
         print(f"{version}: nothing new")
         return
     # With the time, so that a second change on one day also counts as newer.
     updated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    data.update(updated=updated, data_version=version, **fresh)
+    data.update(updated=updated, data_version=version, shop=shop, **fresh)
     FILE.write_text(
         json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
     )

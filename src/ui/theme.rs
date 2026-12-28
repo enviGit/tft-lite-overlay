@@ -10,7 +10,7 @@ use std::{
 
 use eframe::egui::{
     self, Align2, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
-    Painter, Pos2, Rect, Response, RichText, Sense, Shadow, Stroke, StrokeKind, TextStyle, pos2,
+    Painter, Pos2, Rect, Response, RichText, Sense, Shadow, Shape, Stroke, StrokeKind, TextStyle, pos2,
     vec2,
 };
 
@@ -237,6 +237,37 @@ pub fn close_button(ui: &mut egui::Ui) -> Response {
         let end = vec2(arm, arm * side);
         painter.line_segment([center - end, center + end], Stroke::new(1.8, color));
     }
+    response
+}
+
+/// Five-pointed star, drawn because not every font has one.
+pub fn paint_star(painter: &Painter, center: Pos2, radius: f32, color: Color32) {
+    let point = |step: u8, radius: f32| {
+        let angle = f32::from(step) * std::f32::consts::PI / 5.0;
+        center + vec2(angle.sin(), -angle.cos()) * radius
+    };
+    let inner = radius * 0.45;
+    let middle = (0..5).map(|tip| point(tip * 2 + 1, inner)).collect();
+    painter.add(Shape::convex_polygon(middle, color, Stroke::NONE));
+    for tip in 0..5 {
+        let corners = vec![
+            point(tip * 2 + 9, inner),
+            point(tip * 2, radius),
+            point(tip * 2 + 1, inner),
+        ];
+        painter.add(Shape::convex_polygon(corners, color, Stroke::NONE));
+    }
+}
+
+/// Marks a favourite: gold when it is one.
+pub fn star_button(ui: &mut egui::Ui, on: bool) -> Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
+    let color = match (on, response.hovered()) {
+        (true, _) => GOLD,
+        (false, true) => MUTED,
+        (false, false) => LINE,
+    };
+    paint_star(ui.painter(), rect.center(), 9.0, color);
     response
 }
 

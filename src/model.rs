@@ -1,6 +1,6 @@
 //! Plain data types mirrored by `data/set19.json` and the user settings file.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -138,6 +138,19 @@ pub struct DataSet {
     pub tempo: Vec<TempoPlan>,
     #[serde(default)]
     pub encounters: Vec<Encounter>,
+    pub shop: Option<ShopTables>,
+}
+
+/// How the shop works in this set. Lists start at level or cost 1.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ShopTables {
+    /// Chance of each cost in one slot, per level.
+    pub odds: Vec<[f32; 5]>,
+    /// Copies of each champion, and the number of champions, per cost.
+    pub copies: [u32; 5],
+    pub champions: [u32; 5],
+    /// XP from each level to the next.
+    pub xp: Vec<u32>,
 }
 
 /// What a game opens with, the same for all players.
@@ -498,6 +511,16 @@ impl Keys {
     }
 }
 
+/// Where the window was when the program closed, in points. The bar and the
+/// full window each have a place of their own.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Placement {
+    pub full: Option<[f32; 2]>,
+    pub size: Option<[f32; 2]>,
+    pub bar: Option<[f32; 2]>,
+}
+
 /// `%APPDATA%\tft-lite-overlay\user.json`
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -513,6 +536,9 @@ pub struct UserSettings {
     /// Read the item bench together with traits and the shop.
     pub read_items: bool,
     pub roi_items: Roi,
+    /// Sources of the comps marked with a star.
+    pub favourites: BTreeSet<String>,
+    pub window: Placement,
     /// Short animations when something opens or changes.
     pub effects: bool,
 }
@@ -530,6 +556,8 @@ impl Default for UserSettings {
             read_items: true,
             // Narrow on purpose: item tooltips open right next to the bench.
             roi_items: Roi::new(0.0, 0.15, 0.05, 0.65),
+            favourites: BTreeSet::new(),
+            window: Placement::default(),
             effects: true,
         }
     }
