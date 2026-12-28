@@ -137,8 +137,70 @@ pub fn cost_color(cost: u8) -> Color32 {
         2 => Color32::from_rgb(56, 178, 108),
         3 => Color32::from_rgb(66, 142, 232),
         4 => Color32::from_rgb(196, 84, 222),
-        _ => Color32::from_rgb(240, 186, 62),
+        5 | 6 => Color32::from_rgb(240, 186, 62),
+        // For text; frames go through all of the prism.
+        _ => PRISM[0],
     }
+}
+
+/// Colours of champions above 5 gold, like prismatic frames in the game.
+const PRISM: [Color32; 5] = [
+    Color32::from_rgb(255, 176, 226),
+    Color32::from_rgb(190, 150, 255),
+    Color32::from_rgb(120, 190, 255),
+    Color32::from_rgb(130, 245, 225),
+    Color32::from_rgb(255, 240, 170),
+];
+
+/// A closed line in the colour of the cost.
+pub fn cost_outline(painter: &Painter, points: &[Pos2], width: f32, cost: u8) {
+    if cost <= 5 {
+        let line = Stroke::new(width, cost_color(cost));
+        painter.add(Shape::closed_line(points.to_vec(), line));
+        return;
+    }
+    // Short pieces, each a little further through the prism.
+    const PIECES: usize = 6;
+    let steps = points.len() * PIECES;
+    for step in 0..steps {
+        let at = |step: usize| {
+            let (corner, part) = (step / PIECES, step % PIECES);
+            let (from, to) = (
+                points[corner % points.len()],
+                points[(corner + 1) % points.len()],
+            );
+            from + (to - from) * (part as f32 / PIECES as f32)
+        };
+        let place = step as f32 / steps as f32 * PRISM.len() as f32;
+        let (from, to) = (
+            PRISM[place as usize % PRISM.len()],
+            PRISM[(place as usize + 1) % PRISM.len()],
+        );
+        let color = from.lerp_to_gamma(to, place.fract());
+        painter.line_segment([at(step), at(step + 1)], Stroke::new(width, color));
+    }
+}
+
+/// The frame of an icon in the colour of the cost.
+pub fn cost_frame(painter: &Painter, rect: Rect, width: f32, cost: u8) {
+    if cost <= 5 {
+        let line = Stroke::new(width, cost_color(cost));
+        painter.rect_stroke(rect, 4.0, line, StrokeKind::Inside);
+        return;
+    }
+    let edge = rect.shrink(width / 2.0);
+    let cut = 2.0;
+    let points = [
+        edge.left_top() + vec2(cut, 0.0),
+        edge.right_top() + vec2(-cut, 0.0),
+        edge.right_top() + vec2(0.0, cut),
+        edge.right_bottom() + vec2(0.0, -cut),
+        edge.right_bottom() + vec2(-cut, 0.0),
+        edge.left_bottom() + vec2(cut, 0.0),
+        edge.left_bottom() + vec2(0.0, -cut),
+        edge.left_top() + vec2(0.0, cut),
+    ];
+    cost_outline(painter, &points, width, cost);
 }
 
 /// Goes from 0 to 1 within `seconds` of `since`, fast at first. Asks for the

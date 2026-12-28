@@ -5,6 +5,7 @@
 **Who to play before the comp comes together.**
 
 - The Board tab shows the stage 2 board of each comp: which champions stay until the end, which are replaced later, and the traits they switch on.
+- 7-cost champions have a prismatic frame of their own.
 
 ## 0.3.4
 

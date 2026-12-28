@@ -213,12 +213,17 @@ $process.WaitForExit()
 foreach ($shot in @(
         @{ Name = "board"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0}' },
         @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl","mode":"double_up"}' },
+        # A comp with a 7-cost champion: as a favourite it is first on the list.
+        @{ Name = "board-prism"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0,"favourites":["https://tftacademy.com/tierlist/comps/set-19-xayah-flex#Xayah Flex"]}' },
         @{ Name = "extras"; Tab = "extras"; Settings = '{"lang":"en","opacity":1.0}' },
         @{ Name = "extras-pl"; Tab = "extras"; Settings = '{"lang":"pl","opacity":1.0,"mode":"double_up"}' },
         @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' })) {
     Set-Content $settings $shot.Settings
     $process = Start-Overlay $shot.Tab
     Save-Screen $shot.Name
+    if ($shot.Name -eq "board-prism") {
+        Send-Click 200 62; Save-Screen "board-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "board-prism"
+    }
     if ($shot.Name -eq "extras") {
         Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"
         Send-Click 448 98; Send-Click 5 200; Save-Screen "extras-fate"

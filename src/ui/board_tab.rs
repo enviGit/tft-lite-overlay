@@ -296,26 +296,17 @@ fn draw_unit(
     points: Vec<Pos2>,
     opener: &Opener,
 ) {
-    let color = view
-        .store
-        .champion_cost(&unit.name)
-        .map_or(EMPTY, cost_color);
-    let border = if opener.units.contains(&unit.name) {
-        Stroke::new(3.0, ACCENT)
-    } else {
-        Stroke::new(2.0, color)
-    };
+    let cost = view.store.champion_cost(&unit.name);
+    let color = cost.map_or(EMPTY, cost_color);
     let painted = view
         .icons
         .zip(view.store.id_of(&unit.name))
         .is_some_and(|(icons, id)| icons.paint_polygon(painter, id, middle, &points));
-    if painted {
-        painter.add(Shape::closed_line(points, border));
-    } else {
+    if !painted {
         painter.add(Shape::convex_polygon(
-            points,
+            points.clone(),
             color.gamma_multiply(0.35),
-            border,
+            Stroke::NONE,
         ));
         let galley = painter.layout(
             unit.name.clone(),
@@ -324,6 +315,11 @@ fn draw_unit(
             radius * 1.6,
         );
         painter.galley(middle - galley.size() / 2.0, galley, Color32::WHITE);
+    }
+    if opener.units.contains(&unit.name) {
+        painter.add(Shape::closed_line(points, Stroke::new(3.0, ACCENT)));
+    } else {
+        theme::cost_outline(painter, &points, 2.0, cost.unwrap_or(1));
     }
 
     if let Some(stars) = unit.stars {

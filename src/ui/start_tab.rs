@@ -7,7 +7,7 @@ use eframe::egui::{
 
 use super::{
     ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading,
-    theme::{EMPTY, TEXT, bold, paint_star, paint_trend},
+    theme::{self, EMPTY, TEXT, bold, paint_star, paint_trend},
 };
 use crate::{
     hints::Hint,
@@ -412,16 +412,12 @@ impl View<'_> {
         if ui.is_rect_visible(rect) {
             self.paint(ui.painter(), name, rect);
             // Champions get a frame in their cost colour, like in the shop.
-            let frame = if highlight {
-                Some(Stroke::new(2.0, ACCENT))
-            } else {
-                self.store
-                    .champion_cost(name)
-                    .map(|cost| Stroke::new(1.5, cost_color(cost)))
-            };
-            if let Some(frame) = frame {
+            if highlight {
+                let frame = Stroke::new(2.0, ACCENT);
                 ui.painter()
                     .rect_stroke(rect, 4.0, frame, StrokeKind::Inside);
+            } else if let Some(cost) = self.store.champion_cost(name) {
+                theme::cost_frame(ui.painter(), rect, 1.5, cost);
             }
         }
         response.on_hover_ui(|ui| {
