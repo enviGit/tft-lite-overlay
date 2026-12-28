@@ -18,6 +18,8 @@ pub struct Word {
     pub x: f32,
     /// Left edge, in the same unit.
     pub left: f32,
+    /// Vertical centre as a fraction of the image height.
+    pub y: f32,
 }
 
 pub type Line = Vec<Word>;
@@ -69,6 +71,7 @@ impl Ocr {
                     text: word.Text()?.to_string_lossy(),
                     x: (rect.X + rect.Width / 2.0) / image.width as f32,
                     left: rect.X / image.width as f32,
+                    y: (rect.Y + rect.Height / 2.0) / image.height as f32,
                 });
             }
             lines.push(words);
@@ -159,6 +162,7 @@ mod tests {
                 text: (*text).to_owned(),
                 x: *x,
                 left: *x,
+                y: 0.0,
             })
             .collect()
     }

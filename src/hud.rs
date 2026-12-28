@@ -49,35 +49,52 @@ pub struct TraitRows {
     pub unread: usize,
 }
 
-/// Reads the trait panel one row at a time.
+/// Reads the names in all rows at once, then the rows that gave none again on
+/// their own. A call of the OCR engine costs far more than the size of a picture.
 pub fn read_traits(ocr: &Ocr, image: &Image, index: &NameIndex) -> Result<TraitRows, String> {
-    let mut rows: Vec<Option<(usize, f32)>> = Vec::new();
-    for row in 0..ROWS {
+    const SCALE: u32 = 3;
+    const GAP: u32 = 12;
+    let clear = |row: usize, scale: u32, padding: u32| {
         let height = 1.0 / ROWS as f32;
         let area = Roi::new(0.0, row as f32 * height, 1.0, height * NAME_HEIGHT);
-        let mut found = None;
-        for scale in [2, 3, 4] {
-            let lines = ocr.read(&image.clear_text(area, scale, PADDING))?;
-            found = find_placed(&lines, index).first().copied();
-            if found.is_some() {
-                // Back from the padded picture to the screen.
-                let wide = (image.width * scale) as f32;
-                let padding = PADDING as f32;
-                found = found.map(|(name, left)| {
-                    let left = (left * (wide + 2.0 * padding) - padding) / wide;
-                    (name, TRAIT_ROWS.x + left * TRAIT_ROWS.w)
-                });
-                break;
+        image.clear_text(area, scale, padding)
+    };
+    // From the padded picture back to the screen.
+    let place = |(name, left): (usize, f32), scale: u32, padding: u32| {
+        let (wide, padding) = ((image.width * scale) as f32, padding as f32);
+        let left = (left * (wide + 2.0 * padding) - padding) / wide;
+        (name, TRAIT_ROWS.x + left * TRAIT_ROWS.w)
+    };
+
+    let pictures: Vec<Image> = (0..ROWS).map(|row| clear(row, SCALE, GAP)).collect();
+    let lines = ocr.read(&Image::stack(&pictures))?;
+    let mut rows: Vec<Option<(usize, f32)>> = (0..ROWS)
+        .map(|row| {
+            let here: Vec<Line> = lines
+                .iter()
+                .filter(|line| {
+                    let y = line.first().map_or(0.0, |word| word.y);
+                    ((y * ROWS as f32) as usize).min(ROWS - 1) == row
+                })
+                .cloned()
+                .collect();
+            let found = find_placed(&here, index).first().copied()?;
+            Some(place(found, SCALE, GAP))
+        })
+        .collect();
+
+    // One row past the last known one may hold a name too.
+    let last = rows.iter().rposition(Option::is_some);
+    let Some(last) = last else {
+        return Ok(settle(&rows));
+    };
+    for row in 0..=(last + 1).min(ROWS - 1) {
+        for scale in [2, 4] {
+            if rows[row].is_none() {
+                let lines = ocr.read(&clear(row, scale, PADDING))?;
+                let found = find_placed(&lines, index).first().copied();
+                rows[row] = found.map(|found| place(found, scale, PADDING));
             }
-            // Nothing at all at the first size: most likely past the last row.
-            if lines.is_empty() && scale > 2 {
-                break;
-            }
-        }
-        rows.push(found);
-        // One unreadable name may be in the way, two are the end of the list.
-        if matches!(rows[..], [.., None, None]) {
-            break;
         }
     }
     Ok(settle(&rows))

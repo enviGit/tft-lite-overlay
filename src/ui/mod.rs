@@ -607,8 +607,14 @@ impl eframe::App for App {
             .fill(theme::background(alpha))
             .corner_radius(CornerRadius::same(8))
             .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.6)))
-            // Windows draws a line of its own over the very edge.
-            .outer_margin(Margin::same(1))
+            // Windows draws a line of its own over the very edge, and the last
+            // row of the window is out of sight.
+            .outer_margin(Margin {
+                left: 1,
+                right: 1,
+                top: 1,
+                bottom: 2,
+            })
             .inner_margin(Margin::same(8));
         let compact = self.compact;
         let mut pin = false;

@@ -212,6 +212,16 @@ fn own_window() -> Option<RECT> {
 }
 
 impl Image {
+    /// Puts pictures of the same size under each other.
+    pub fn stack(pictures: &[Self]) -> Self {
+        let width = pictures.first().map_or(0, |picture| picture.width);
+        Self {
+            width,
+            height: pictures.iter().map(|picture| picture.height).sum(),
+            pixels: pictures.iter().flat_map(|p| &p.pixels).copied().collect(),
+        }
+    }
+
     /// Dark text on white, enlarged, from a part of the image given as
     /// fractions. Coloured text on a busy background becomes readable for OCR.
     pub fn clear_text(&self, area: Roi, scale: u32, padding: u32) -> Self {
