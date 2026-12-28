@@ -13,7 +13,7 @@ use std::{
         Arc, Mutex,
         mpsc::{Receiver, Sender, channel},
     },
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use eframe::egui::{
@@ -43,6 +43,8 @@ use theme::{ACCENT, GOLD, MUTED, WARN, badge, bold, card, cost_color, heading, t
 /// Wide enough for all 16 champions of cost 3 in one row.
 pub const SIZE: Vec2 = vec2(530.0, 620.0);
 pub const MIN_SIZE: Vec2 = vec2(520.0, 300.0);
+/// In Options, after this long.
+const CHECK_AGAIN: Duration = Duration::from_secs(10 * 60);
 const PARKED: Pos2 = pos2(-20_000.0, -20_000.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,8 +78,8 @@ enum Updates {
     Latest,
     Available(Release),
     Installing(Release),
-    /// Could not check, for example offline.
-    Unknown,
+    /// Could not check, with the reason, for example offline.
+    Unknown(String),
 }
 
 /// What the tabs need to draw champions and items.
@@ -93,6 +95,8 @@ pub struct App {
     sender: Sender<Event>,
     syncing: bool,
     updates: Updates,
+    /// When the newest version was last looked up.
+    checked: Instant,
     scan_config: Arc<Mutex<ScanConfig>>,
     hotkeys: Hotkeys,
     visible: bool,
@@ -166,7 +170,8 @@ impl App {
             events,
             sender,
             syncing: false,
-            updates: Updates::Unknown,
+            updates: Updates::Unknown(String::new()),
+            checked: Instant::now(),
             scan_config,
             hotkeys,
             visible: true,
@@ -207,9 +212,11 @@ impl App {
             let _ = sender.send(Event::Release(update::check()));
             ctx.request_repaint();
         });
-        if started.is_ok() {
-            self.updates = Updates::Checking;
-        }
+        self.checked = Instant::now();
+        self.updates = match started {
+            Ok(()) => Updates::Checking,
+            Err(e) => Updates::Unknown(e),
+        };
     }
 
     fn install_update(&mut self, release: Release, ctx: &egui::Context) {
@@ -227,18 +234,26 @@ impl App {
 
     /// Version of the program and what to do about a newer one.
     fn version_row(&mut self, ui: &mut egui::Ui) {
+        // A program that runs for days should hear of a new version as well.
+        if self.checked.elapsed() > CHECK_AGAIN {
+            self.check_updates(&ui.ctx().clone());
+        }
         let mut install = None;
+        let mut check = false;
         ui.horizontal(|ui| {
             let version = format!("TFT Lite Overlay {}", update::current());
             ui.label(RichText::new(version).font(bold(13.5)).color(GOLD));
             let note = match &self.updates {
-                Updates::Checking => tr("sprawdzam...", "checking..."),
+                Updates::Checking => tr("sprawdzam wersję...", "checking the version..."),
                 Updates::Latest => tr("najnowsza wersja", "the latest version"),
                 Updates::Installing(_) => tr(
                     "aktualizuję, za chwilę uruchomi się ponownie...",
                     "updating, it will restart in a moment...",
                 ),
-                Updates::Unknown => tr("nie sprawdzono wersji", "version not checked"),
+                Updates::Unknown(_) => tr(
+                    "nie udało się sprawdzić wersji",
+                    "could not check the version",
+                ),
                 Updates::Available(release) => {
                     let text = tr("Zaktualizuj do", "Update to");
                     let button = Button::new(
@@ -253,8 +268,18 @@ impl App {
                     return;
                 }
             };
-            ui.label(RichText::new(note).small().color(MUTED));
+            let note = ui.label(RichText::new(note).small().color(MUTED));
+            if let Updates::Unknown(reason) = &self.updates {
+                note.on_hover_text(reason);
+            }
+            if matches!(self.updates, Updates::Latest | Updates::Unknown(_)) {
+                let button = Button::new(tr("Sprawdź wersję", "Check version")).small();
+                check = ui.add(button).clicked();
+            }
         });
+        if check {
+            self.check_updates(&ui.ctx().clone());
+        }
         if let Some(release) = install {
             self.install_update(release, &ui.ctx().clone());
         }
@@ -414,12 +439,12 @@ impl App {
                 self.updates = Updates::Available(release);
             }
             Event::Release(Ok(None)) => self.updates = Updates::Latest,
-            Event::Release(Err(_)) => self.updates = Updates::Unknown,
+            Event::Release(Err(e)) => self.updates = Updates::Unknown(e),
             Event::Installed(Ok(())) => ctx.send_viewport_cmd(ViewportCommand::Close),
             Event::Installed(Err(e)) => {
                 let text = tr("Aktualizacja się nie udała", "The update failed");
                 self.status = Some(format!("{text}: {e}"));
-                let before = std::mem::replace(&mut self.updates, Updates::Unknown);
+                let before = std::mem::replace(&mut self.updates, Updates::Latest);
                 if let Updates::Installing(release) = before {
                     // The page still offers the archive to unpack by hand.
                     update::open_page(&release);
@@ -766,12 +791,13 @@ impl eframe::App for App {
             .fill(theme::background(alpha))
             .corner_radius(CornerRadius::same(8))
             .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.6)))
-            // Windows draws a line of its own over the very edge, and the last
-            // row of the window is out of sight.
+            // Windows draws a line of its own over the left and right edge, and
+            // the last row of the window is out of sight. The top row is free;
+            // left empty, it shows up as a black line on Windows 10.
             .outer_margin(Margin {
                 left: 1,
                 right: 1,
-                top: 1,
+                top: 0,
                 bottom: 2,
             })
             .inner_margin(Margin::same(8));

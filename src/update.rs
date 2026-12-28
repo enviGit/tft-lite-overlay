@@ -17,7 +17,7 @@ use windows::{
 
 use crate::{
     lang::tr,
-    sources::{Http, bytes_of, decode},
+    sources::{Http, bytes_of, decode, now},
 };
 
 const LATEST: &str = "https://api.github.com/repos/enviGit/tft-lite-overlay/releases/latest";
@@ -52,7 +52,10 @@ pub fn check() -> Result<Option<Release>, String> {
     if let Ok(exe) = std::env::current_exe() {
         let _ = fs::remove_file(exe.with_extension("old"));
     }
-    let release = read_release(&Http::new()?.get(LATEST)?)?;
+    // The number makes each address new, so Windows cannot answer from its
+    // cache with a release from an hour ago.
+    let address = format!("{LATEST}?t={}", now());
+    let release = read_release(&Http::new()?.get(&address)?)?;
     Ok(release.filter(|release| is_newer(&release.version, &current())))
 }
 
