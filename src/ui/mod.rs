@@ -271,7 +271,8 @@ impl App {
                     .iter()
                     .filter_map(|seen| Some(data.traits.get(seen.index)?.name.clone()))
                     .collect();
-                self.opener.board = board::infer(data, &scan.traits);
+                let before = &self.opener.board | &self.opener.units;
+                self.opener.board = board::infer(data, &scan.traits, &before);
                 // The shop is on sale, not owned; clicks by hand stay.
                 self.opener.shop = scan
                     .champions
@@ -502,9 +503,12 @@ impl App {
             self.settings_dirty |= ui
                 .add(Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false))
                 .changed();
-            self.settings_dirty |= ui
-                .checkbox(&mut settings.effects, tr("Efekty", "Effects"))
-                .changed();
+            let effects = ui.checkbox(&mut settings.effects, tr("Efekty", "Effects"));
+            if effects.changed() {
+                self.settings_dirty = true;
+                // Shows at once what was switched on.
+                self.opened = settings.effects.then(Instant::now);
+            }
         });
         ui.separator();
         ui.horizontal(|ui| {
@@ -609,7 +613,7 @@ impl eframe::App for App {
             .as_ref()
             .and_then(|id| self.store.encounter(id)?.favours?.rarity());
         let before = self.comp;
-        let shown = theme::progress(ui.ctx(), self.opened, 0.18);
+        let shown = theme::progress(ui.ctx(), self.opened, 0.35);
         egui::CentralPanel::default()
             .frame(background)
             .show(ui, |ui| {
@@ -627,7 +631,7 @@ impl eframe::App for App {
                         .show(ui, |ui| self.status_line(ui));
                 }
                 // New content slides in and fades from the background.
-                let slide = ((1.0 - shown) * 12.0) as i8;
+                let slide = ((1.0 - shown) * 36.0) as i8;
                 egui::CentralPanel::default()
                     .frame(Frame::new().inner_margin(Margin {
                         top: slide,
@@ -652,7 +656,7 @@ impl eframe::App for App {
                                     ui,
                                     |ui| match tab {
                                         Tab::Start => {
-                                            let grown = theme::progress(ui.ctx(), self.opened, 0.3);
+                                            let grown = theme::progress(ui.ctx(), self.opened, 0.7);
                                             let open = start_tab::show(
                                                 ui,
                                                 &self.store,

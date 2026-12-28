@@ -113,6 +113,17 @@ else { Write-Warning "Icons were not downloaded" }
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 Set-Content $settings '{"lang":"en","opacity":1.0}'
 $process = Start-Overlay "settings"
+[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 5, 760
+$rect = New-Object Native+Rect
+[void][Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($rect.Left + 245), ($rect.Top + 28)
+Start-Sleep -Milliseconds 300
+[Native]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+[Native]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
+Save-Screen "effect-1"; Save-Screen "effect-2"
+Start-Sleep 1
+Send-Click 300 28 # back to Options
+Start-Sleep 1
 Send-Click 165 347 # the scan regions, drawn on the screen
 Start-Sleep 1
 Save-Screen "regions"

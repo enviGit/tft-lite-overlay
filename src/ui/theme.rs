@@ -30,8 +30,8 @@ const CARD_HOVER: Color32 = Color32::from_rgb(34, 43, 62);
 const CARD_SELECTED: Color32 = Color32::from_rgb(38, 50, 66);
 const DARK: Color32 = Color32::from_rgb(14, 17, 25);
 
-/// Effects run at 30 frames a second; more only takes time from the game.
-const FRAME: Duration = Duration::from_millis(33);
+/// Effects run at 50 frames a second; more only takes time from the game.
+const FRAME: Duration = Duration::from_millis(20);
 
 pub fn background(alpha: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(12, 16, 26, alpha)
@@ -151,15 +151,21 @@ pub fn progress(ctx: &Context, since: Option<Instant>, seconds: f32) -> f32 {
     1.0 - left.powi(3)
 }
 
-/// Gold frame that grows and fades, for a top augment.
+/// Two gold flashes over a top augment.
 pub fn glow(ui: &egui::Ui, rect: Rect, since: Option<Instant>) {
-    let done = progress(ui.ctx(), since, 0.6);
-    if done < 1.0 {
-        let stroke = Stroke::new(3.0, GOLD.gamma_multiply(1.0 - done));
-        let rect = rect.shrink(4.0 * (1.0 - done));
-        ui.painter()
-            .rect_stroke(rect, 5.0, stroke, StrokeKind::Inside);
+    const SECONDS: f32 = 1.2;
+    let Some(start) = since else {
+        return;
+    };
+    if progress(ui.ctx(), since, SECONDS) >= 1.0 {
+        return;
     }
+    let time = (start.elapsed().as_secs_f32() / SECONDS).min(1.0);
+    let light = (time * std::f32::consts::TAU).sin().abs() * (1.0 - time);
+    let painter = ui.painter();
+    painter.rect_filled(rect, 5.0, GOLD.gamma_multiply(light * 0.45));
+    let frame = Stroke::new(3.0, GOLD.gamma_multiply(light));
+    painter.rect_stroke(rect, 5.0, frame, StrokeKind::Inside);
 }
 
 fn paint_badge(painter: &Painter, center: Pos2, size: f32, tier: Option<Tier>) {

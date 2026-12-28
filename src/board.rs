@@ -69,9 +69,63 @@ struct Search {
     steps: u32,
 }
 
-/// Names of the champions that have to be on the board. Empty when the panel
-/// has no explanation, for example with an emblem or a misread trait.
-pub fn infer(data: &DataSet, seen: &[SeenTrait]) -> BTreeSet<String> {
+/// A board that explains the panel: champions by index, and their total cost.
+type Found = (BTreeSet<usize>, u32);
+
+/// Names of the champions that have to be on the board. `before` is what was
+/// known to be there; it settles which of several explanations is right.
+pub fn infer(data: &DataSet, seen: &[SeenTrait], before: &BTreeSet<String>) -> BTreeSet<String> {
+    if seen.is_empty() {
+        return BTreeSet::new();
+    }
+    let mut found = explain(data, seen);
+    if found.is_empty() {
+        found = explain_with_one_mistake(data, seen);
+    }
+    certain(&found, |champion| before.contains(&data.champions[champion].name))
+        .into_iter()
+        .map(|champion| data.champions[champion].name.clone())
+        .collect()
+}
+
+/// One trait that OCR missed or put in the wrong column spoils the whole
+/// panel, so all such mistakes are tried.
+fn explain_with_one_mistake(data: &DataSet, seen: &[SeenTrait]) -> Vec<Found> {
+    let mut found = Vec::new();
+    for index in 0..data.traits.len() {
+        let mut other = seen.to_vec();
+        match other.iter_mut().find(|trait_| trait_.index == index) {
+            Some(trait_) => trait_.active = !trait_.active,
+            None => other.push(SeenTrait {
+                index,
+                active: false,
+            }),
+        }
+        found.extend(explain(data, &other));
+    }
+    let smallest = found.iter().map(|(board, _)| board.len()).min();
+    found.retain(|(board, _)| Some(board.len()) == smallest);
+    found
+}
+
+/// Champions common to the best explanations.
+fn certain(found: &[Found], known: impl Fn(usize) -> bool) -> BTreeSet<usize> {
+    let kept = |board: &BTreeSet<usize>| board.iter().filter(|unit| known(**unit)).count();
+    let most = found.iter().map(|(board, _)| kept(board)).max();
+    let familiar = || found.iter().filter(|(board, _)| Some(kept(board)) == most);
+    let cheapest = familiar().map(|(_, cost)| *cost).min();
+    let mut boards = familiar()
+        .filter(|(board, cost)| board.len() > TRUST_CHEAPEST || Some(*cost) == cheapest)
+        .map(|(board, _)| board);
+    let Some(first) = boards.next() else {
+        return BTreeSet::new();
+    };
+    boards.fold(first.clone(), |common, board| &common & board)
+}
+
+/// The smallest boards that give exactly these traits. Empty when there are
+/// none, for example with an emblem or a misread trait.
+fn explain(data: &DataSet, seen: &[SeenTrait]) -> Vec<Found> {
     let mut names: Vec<&str> = Vec::new();
     let mut bounds = Vec::new();
     for seen in seen {
@@ -125,13 +179,16 @@ pub fn infer(data: &DataSet, seen: &[SeenTrait]) -> BTreeSet<String> {
         steps: 0,
     };
     if search.bounds.is_empty() {
-        return BTreeSet::new();
+        return Vec::new();
     }
     search.run(&mut Vec::new());
-    search
-        .certain()
+    if search.steps > MAX_STEPS {
+        return Vec::new();
+    }
+    let Search { units, found, .. } = search;
+    found
         .into_iter()
-        .map(|unit| data.champions[search.units[unit].champion].name.clone())
+        .map(|(board, cost)| (board.iter().map(|unit| units[*unit].champion).collect(), cost))
         .collect()
 }
 
@@ -183,26 +240,6 @@ impl Search {
             self.have[*at] = self.have[*at].saturating_add_signed(by);
         }
     }
-
-    fn certain(&self) -> Vec<usize> {
-        if self.steps > MAX_STEPS {
-            return Vec::new();
-        }
-        let cheapest = self.found.iter().map(|(_, cost)| *cost).min();
-        let mut boards = self
-            .found
-            .iter()
-            .filter(|(_, cost)| self.smallest > TRUST_CHEAPEST || Some(*cost) == cheapest)
-            .map(|(board, _)| board);
-        let Some(first) = boards.next() else {
-            return Vec::new();
-        };
-        let mut certain = first.clone();
-        for board in boards {
-            certain.retain(|unit| board.contains(unit));
-        }
-        certain
-    }
 }
 
 #[cfg(test)]
@@ -211,7 +248,12 @@ mod tests {
     use crate::store::embedded;
 
     fn board(panel: &[(&str, bool)]) -> Vec<String> {
+        board_after(panel, &[])
+    }
+
+    fn board_after(panel: &[(&str, bool)], before: &[&str]) -> Vec<String> {
         let data = embedded();
+        let before = before.iter().map(|name| (*name).to_owned()).collect();
         let seen: Vec<SeenTrait> = panel
             .iter()
             .map(|(name, active)| SeenTrait {
@@ -219,7 +261,7 @@ mod tests {
                 active: *active,
             })
             .collect();
-        infer(&data, &seen).into_iter().collect()
+        infer(&data, &seen, &before).into_iter().collect()
     }
 
     /// Both panels come from a recorded game of set 19.
@@ -257,8 +299,40 @@ mod tests {
     #[test]
     fn says_nothing_when_the_panel_makes_no_sense() {
         assert!(board(&[]).is_empty());
-        // Nobody has only this trait.
-        assert!(board(&[("Encore", false)]).is_empty());
+    }
+
+    #[test]
+    fn one_missed_trait_does_not_lose_the_whole_board() {
+        // The 3-3 panel without Prodigy, which here only Neeko has.
+        let missed = [
+            ("Rising Star", true),
+            ("K/DA", true),
+            ("Encore", false),
+            ("Juggernaut", false),
+            ("Bodyguard", false),
+            ("Renegade", false),
+        ];
+        let found = board_after(&missed, &["Evelynn", "Gragas", "Lillia", "Neeko", "Seraphine"]);
+        assert!(found.len() >= 3, "{found:?}");
+        // Yunara with Jax: Ionic Spark was not read.
+        let yunara = [("Swiftstriker", true), ("Bodyguard", false), ("EDM", false)];
+        let found = board_after(&yunara, &["Jax", "Yunara"]);
+        assert_eq!(found, ["Jax", "Yunara"]);
+    }
+
+    #[test]
+    fn what_was_there_before_settles_a_tie() {
+        let data = embedded();
+        // Elise and Shyvana share all their traits.
+        let traits = |name: &str| {
+            let champion = data.champions.iter().find(|c| c.name == name).unwrap();
+            champion.traits.clone()
+        };
+        assert_eq!(traits("Elise"), traits("Shyvana"));
+        let names = traits("Elise");
+        let panel: Vec<(&str, bool)> = names.iter().map(|name| (name.as_str(), false)).collect();
+        assert_eq!(board(&panel), ["Elise"]);
+        assert_eq!(board_after(&panel, &["Shyvana"]), ["Shyvana"]);
     }
 
     #[test]
@@ -282,7 +356,7 @@ mod tests {
                     })
                     .collect();
                 all += 1;
-                let board = infer(&data, &seen);
+                let board = infer(&data, &seen, &BTreeSet::new());
                 right += usize::from(
                     board.len() == 2 && board.contains(&a.name) && board.contains(&b.name),
                 );

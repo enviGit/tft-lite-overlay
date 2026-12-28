@@ -134,7 +134,9 @@ pub fn show(
         return open;
     }
     let best = suggestions[0].score;
-    for suggestion in suggestions.iter().take(SHOWN) {
+    for (place, suggestion) in suggestions.iter().take(SHOWN).enumerate() {
+        // The cards light up one after another.
+        ui.set_opacity((grown * 2.5 - place as f32 * 0.2).clamp(0.0, 1.0));
         let Some(comp) = store.comps.get(suggestion.comp) else {
             continue;
         };
@@ -211,6 +213,7 @@ pub fn show(
             open = true;
         }
     }
+    ui.set_opacity(1.0);
     ui.label(
         RichText::new(tr(
             "Ikony: itemy gotowe lub do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",

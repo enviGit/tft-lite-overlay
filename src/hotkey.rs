@@ -53,6 +53,8 @@ const FOLLOW_AT_MOST: Duration = Duration::from_secs(90);
 const FOLLOW_MISSES: u8 = 3;
 /// Tallest item strip worth comparing; more pixels only cost time.
 const ITEMS_MAX_SIDE: u32 = 750;
+/// Between two pictures of the trait panel.
+const PANEL_AGAIN: Duration = Duration::from_millis(80);
 
 /// Where the game shows the round. Small text, so it needs more enlarging.
 pub const ROUND: Roi = Roi::new(0.36, 0.0, 0.08, 0.045);
@@ -335,14 +337,37 @@ impl Worker {
             .filter(|_| !config.components.is_empty())
             .map(|roi| capture(roi, 1, ITEMS_MAX_SIDE))
             .transpose()?;
+        let small_shop = capture(config.shop, 1, ocr.max_side)?;
+        // The game moves behind the half-transparent panel, so another moment
+        // and size bring out names that the first picture hides.
+        thread::sleep(PANEL_AGAIN);
+        let small = capture(config.traits, 1, ocr.max_side)?;
+        let large = capture(config.traits, 3, ocr.max_side)?;
         // All pictures are taken, so the overlay hides for the shortest time.
         drop(see_through);
         let trait_lines = ocr.read(&panel)?;
-        let shop = ocr.read(&shop)?;
+        let small_lines = ocr.read(&small)?;
+        let mut shop = ocr.read(&shop)?;
+        shop.extend(ocr.read(&small_shop)?);
         let round = ocr.read(&round)?.iter().find_map(|line| {
             let words: Vec<&str> = line.iter().map(|word| word.text.as_str()).collect();
             Round::find(&words.join(" "))
         });
+        let mut traits = find_placed(&trait_lines, &self.traits);
+        let mut others = find_placed(&small_lines, &self.traits);
+        let names = |found: &[(usize, f32)]| -> BTreeSet<usize> {
+            found.iter().map(|(name, _)| *name).collect()
+        };
+        // The large picture costs the most and is read only when in doubt.
+        if traits.is_empty() || names(&traits) != names(&others) {
+            let large_lines = self.ocr()?.read(&large)?;
+            others.extend(find_placed(&large_lines, &self.traits));
+        }
+        for (name, left) in others {
+            if traits.iter().all(|(known, _)| *known != name) {
+                traits.push((name, left));
+            }
+        }
         let items = bench
             .map(|bench| bench::count(&bench, &config.components))
             .unwrap_or_default();
@@ -350,7 +375,7 @@ impl Worker {
             items,
             round,
             traits: read_panel(
-                &find_placed(&trait_lines, &self.traits),
+                &traits,
                 config.traits,
                 (panel.width, panel.height),
             ),
