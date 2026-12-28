@@ -99,6 +99,7 @@ $process.WaitForExit()
 if (Test-Path $cache) {
     $synced = Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable
     "Synced: TFTAcademy {0}, MetaTFT {1}, comps {2}, stats {3} / {4}" -f $synced.academy.Count, $synced.metatft.Count, $synced.comps.Count, $synced.ranked.Count, $synced.double_up.Count
+    "Patch: '{0}', pro guides: {1}" -f $synced.patch, $synced.pro.Count
 }
 else {
     # Third-party sites may block CI, so this is not a failure of the app.
@@ -136,7 +137,7 @@ Save-Screen "start"
 # Pick an encounter from the list.
 Send-Click 374 59
 Save-Screen "encounter-list"
-Send-Click 374 370
+Send-Click 374 399
 Save-Screen "encounter"
 # Drag by the very top edge, above the tabs.
 $before = Get-Left $process.MainWindowHandle

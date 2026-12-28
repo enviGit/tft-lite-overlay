@@ -39,7 +39,7 @@ const ITEM_MIN_GAMES: u32 = 50;
 /// Champions kept per item.
 const ITEM_UNITS: usize = 12;
 const METATFT_PRO: &str = "https://api-hc.metatft.com/tft-stat-api/pro-comps";
-const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items_processed";
+const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-stat-api/patch";
 /// The data file of this project, so names can change without a new release.
 const GAME_DATA: &str =
     "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
@@ -388,22 +388,12 @@ fn metatft_comps(raw: &[u8], queue: u32, lookup: &Lookup) -> Result<Vec<CompStat
 
 fn metatft_patch(raw: &[u8]) -> Result<String, String> {
     #[derive(Deserialize)]
-    struct Response {
-        region_patch_adjustment: Adjustment,
-    }
-    #[derive(Deserialize)]
-    struct Adjustment {
-        selected_patch: Patch,
-    }
-    #[derive(Deserialize)]
     struct Patch {
         patch: String,
         /// Letter of the hotfix.
         b_patch_version: Option<String>,
     }
-    let patch = decode::<Response>(raw)?
-        .region_patch_adjustment
-        .selected_patch;
+    let patch: Patch = decode(raw)?;
     Ok(patch.patch + &patch.b_patch_version.unwrap_or_default())
 }
 
@@ -748,9 +738,7 @@ mod tests {
     #[test]
     fn the_patch_keeps_its_hotfix_letter() {
         let raw = |letter: &str| {
-            format!(
-                r#"{{"region_patch_adjustment":{{"selected_patch":{{"patch":"19.2","b_patch_version":{letter}}}}}}}"#
-            )
+            format!(r#"{{"patch":"19.2","b_patch_version":{letter},"count":1}}"#)
         };
         assert_eq!(metatft_patch(raw("\"b\"").as_bytes()).unwrap(), "19.2b");
         assert_eq!(metatft_patch(raw("null").as_bytes()).unwrap(), "19.2");
