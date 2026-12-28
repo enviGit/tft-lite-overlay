@@ -203,7 +203,10 @@ pub fn show(
 
     let mut help = store.patch().unwrap_or_default();
     if let Some(rarity) = rarity {
-        let only = tr("encounter daje tylko augmenty:", "the encounter offers only:");
+        let only = tr(
+            "encounter daje tylko augmenty:",
+            "the encounter offers only:",
+        );
         help += &format!(" | {only} {rarity}");
     }
     ui.label(RichText::new(help).small().color(MUTED));
@@ -246,10 +249,7 @@ fn row(
         let icon = Rect::from_center_size(center, vec2(26.0, 26.0));
         icons.paint(painter, &augment.id, icon);
     }
-    let view = View {
-        store,
-        icons,
-    };
+    let view = View { store, icons };
     let mark = paint_mark(painter, &view, rect, comp, index, best);
     let name_rect = Rect::from_min_max(
         pos2(rect.left() + 68.0, rect.top()),

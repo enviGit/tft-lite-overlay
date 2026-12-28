@@ -281,10 +281,7 @@ fn check_mark(painter: &egui::Painter, rect: egui::Rect) {
 
 /// The encounter cannot be read from the screen, so the player picks it.
 fn encounter_picker(ui: &mut egui::Ui, store: &Store, opener: &mut Opener) {
-    let current = opener
-        .encounter
-        .as_ref()
-        .and_then(|id| store.encounter(id));
+    let current = opener.encounter.as_ref().and_then(|id| store.encounter(id));
     let none = tr("Encounter: brak", "Encounter: none");
     let picker = egui::ComboBox::from_id_salt("encounter")
         .width(160.0)
@@ -314,7 +311,10 @@ fn explain_encounter(favour: Option<Favour>, augments: usize) -> String {
         return tr("poradnik poleca ten encounter", "the guide recommends it").into();
     };
     let text = match favour {
-        Favour::GoldAugments => tr("złotych augmentów w poradniku", "gold augments in the guide"),
+        Favour::GoldAugments => tr(
+            "złotych augmentów w poradniku",
+            "gold augments in the guide",
+        ),
         Favour::PrismaticAugments => tr(
             "pryzmatycznych augmentów w poradniku",
             "prismatic augments in the guide",

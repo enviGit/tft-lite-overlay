@@ -843,10 +843,11 @@ mod tests {
             .map(|augment| augment.id.clone())
             .collect();
         store.comps.truncate(3);
-        for (comp, style) in store
-            .comps
-            .iter_mut()
-            .zip(["2-Cost Reroll", "Fast 9", "4-Cost Fast 8"])
+        for (comp, style) in
+            store
+                .comps
+                .iter_mut()
+                .zip(["2-Cost Reroll", "Fast 9", "4-Cost Fast 8"])
         {
             comp.style = style.into();
             comp.tempo = (!style.contains("Reroll")).then(|| "fast".into());

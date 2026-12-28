@@ -772,7 +772,10 @@ mod tests {
         assert_eq!(guides.len(), 1);
         let guide = &guides[0];
         assert_eq!(guide.notes, ["Win early;", "Roll at 6"]);
-        assert_eq!(guide.augments, [("DA_SoloPlate".to_owned(), Tier::S)].into());
+        assert_eq!(
+            guide.augments,
+            [("DA_SoloPlate".to_owned(), Tier::S)].into()
+        );
         let board = ["Jax".to_owned(), "Mel".to_owned()].into();
         assert!((guide.likeness("Jax", &board) - 1.0 / 3.0).abs() < 0.01);
         assert_eq!(guide.likeness("Lulu", &board), 0.0);

@@ -11,8 +11,8 @@ use serde::Serialize;
 use crate::{
     lang::{Text, is_english, tr},
     model::{
-        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier,
-        UserSettings, grade,
+        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier, UserSettings,
+        grade,
     },
     sources::{FORMAT, Scores, SyncResult, Synced, now},
 };
@@ -315,7 +315,7 @@ impl Store {
         else {
             return 0.0;
         };
-        let guide = if comp.augments.contains(&augment.id) {
+        let guide: f32 = if comp.augments.contains(&augment.id) {
             1.0
         } else if comp.good_augments.contains(&augment.id) {
             0.6
