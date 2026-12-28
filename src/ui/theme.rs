@@ -222,6 +222,56 @@ pub fn tab(ui: &mut egui::Ui, text: &str, selected: bool) -> Response {
     response
 }
 
+/// Frame of a small button with a drawn picture; returns its colour too.
+fn icon_button(ui: &mut egui::Ui, width: f32, on: bool) -> (Response, Color32) {
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
+    let (fill, line, color) = match (on, response.hovered()) {
+        (true, _) => (CARD_SELECTED, GOLD, GOLD),
+        (false, true) => (CARD_HOVER, GOLD, TEXT),
+        (false, false) => (CARD, LINE, MUTED),
+    };
+    let frame = Stroke::new(1.0, line);
+    ui.painter()
+        .rect(rect, 6.0, fill, frame, StrokeKind::Inside);
+    (response, color)
+}
+
+/// A gear, for Options.
+pub fn gear_button(ui: &mut egui::Ui, on: bool) -> Response {
+    let (response, color) = icon_button(ui, 24.0, on);
+    let (painter, center) = (ui.painter(), response.rect.center());
+    for tooth in 0..8_u8 {
+        let angle = f32::from(tooth) * std::f32::consts::FRAC_PI_4;
+        let out = vec2(angle.cos(), angle.sin());
+        painter.line_segment([center + out * 4.5, center + out * 7.5], Stroke::new(2.6, color));
+    }
+    painter.circle_stroke(center, 4.2, Stroke::new(2.4, color));
+    response
+}
+
+/// One person for Ranked, two for Double Up. A click changes the mode.
+pub fn mode_button(ui: &mut egui::Ui, double: bool) -> Response {
+    let (response, _) = icon_button(ui, 32.0, false);
+    let center = response.rect.center();
+    let person = |x: f32, color: Color32| {
+        let painter = ui.painter();
+        painter.circle_filled(center + vec2(x, -4.0), 3.2, color);
+        // Shoulders: the upper half of a circle.
+        let shoulders = (0..=8_u8).map(|step| {
+            let angle = std::f32::consts::PI * (1.0 + f32::from(step) / 8.0);
+            center + vec2(x, 7.0) + vec2(angle.cos() * 5.6, angle.sin() * 6.4)
+        });
+        painter.add(Shape::convex_polygon(shoulders.collect(), color, Stroke::NONE));
+    };
+    if double {
+        person(-5.5, ACCENT);
+        person(5.5, GOLD);
+    } else {
+        person(0.0, GOLD);
+    }
+    response
+}
+
 /// A drawn cross that turns red under the pointer.
 pub fn close_button(ui: &mut egui::Ui) -> Response {
     let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());

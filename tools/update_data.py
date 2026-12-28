@@ -16,7 +16,7 @@ import urllib.request
 BASE = "https://ddragon.leagueoflegends.com"
 ACADEMY = "https://tftacademy.com/api/assets"
 METATFT_TIERS = "https://api-hc.metatft.com/tft-stat-api/augments_tiers"
-METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_en_us.json"
+METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_{}.json"
 TABLES = "https://data.metatft.com/lookups/latest_TFTSet19_tables.json"
 GAME_FILES = "https://raw.communitydragon.org/latest"
 # The panel counts stars here, or the step is not a number of champions.
@@ -123,9 +123,152 @@ def fill_gaps(augments, official):
         augment["icon"] = f"{GAME_FILES}/game/" + re.sub(r"\.\w+$", ".png", english["icon"].lower())
 
 
-def shop_tables():
+# Loot that is a kind of thing rather than one item.
+KINDS = {
+    "DA_GoldCoin": "gold",
+    "DA_GoldCoinPayload": "gold",
+    "DA_GoldCoin_SpawnNearSource": "gold",
+    "DA_GoldTable": "gold",
+    "DA_AnvilComponent": "component_anvil",
+    "DA_AnvilCompletedItems": "item_anvil",
+    "DA_AnvilArtifact": "artifact_anvil",
+    "Component": "component",
+    "Craftable": "item",
+    "Emblem": "emblem",
+    "Radiant": "radiant",
+    "Tacticians": "tactician",
+    "DA_Glitterbomb19_UpgradeAllToRadiant": "all_radiant",
+}
+# Orbs that hold everything listed, not one of it.
+WHOLE = {"DA_Glitterbomb19_RadiantFinaleOrb"}
+SAME_ITEM = {"DA_Consumable_TinyChampionDuplicator": "TFT_Consumable_ChampionDuplicator_I"}
+
+
+class Loot:
+    """Turns nested loot tables into plain lists of what drops."""
+
+    def __init__(self, tables, champions, items):
+        self.tables = tables["lootTables"]
+        self.cost = {c["id"]: c["cost"] for c in champions}
+        self.by_name = {c["name"]: c["id"] for c in champions}
+        self.items = {i["id"] for i in items}
+
+    def children(self, node):
+        shared = self.tables["shared"].get(node["apiName"], [])
+        shared = shared.get("contents", []) if isinstance(shared, dict) else shared
+        return node.get("contents") or shared
+
+    def champion(self, name):
+        # Some tables write DA_Ahri19 for DA_19_Ahri.
+        other = re.sub(r"^DA_(\w+?)19$", r"DA_19_\1", name)
+        return next((i for i in (name, other) if i in self.cost), None)
+
+    def drops(self, node, times=1):
+        """Everything that this node gives, as a list of entries."""
+        repeated = node.get("type") == "table" and node.get("strategy") == "All"
+        count = times * ((None if repeated else node.get("pickCount")) or node.get("count") or 1)
+        name = node["apiName"]
+        tags = [t.split(".")[-1] for f in node.get("filters", []) for t in f.get("requiredTags", [])]
+        costs = node.get("costs") or [c for f in node.get("filters", []) for c in f.get("costs", [])]
+        if "FiveCosts" in name:
+            costs = [5]
+        if costs:
+            return [{"kind": "champion", "cost": costs[0], "count": count}]
+        for key in (*tags[:1], name):
+            if key in KINDS:
+                return [{"kind": KINDS[key], "count": count}]
+        item = SAME_ITEM.get(name, name)
+        if item in self.items:
+            return [{"id": item, "count": count}]
+        if self.champion(name):
+            return [{"id": self.champion(name), "count": count}]
+        inside = self.children(node)
+        if not inside:
+            raise ValueError(name)
+        if node.get("strategy") == "All" or name in WHOLE or len(inside) == 1:
+            return [drop for child in inside for drop in self.drops(child, count)]
+        if all(self.champion(child["apiName"]) for child in inside):
+            costs = {self.cost[self.champion(child["apiName"])] for child in inside}
+            if len(costs) == 1:
+                return [{"kind": "champion", "cost": costs.pop(), "count": count}]
+        if len(inside) > 40:
+            return [{"kind": "champion", "count": count}]
+        raise ValueError(f"{name}: a choice inside a reward")
+
+    def options(self, nodes):
+        """Equally likely rewards; the same one twice counts double."""
+        found = []
+        for node in nodes:
+            drops = self.drops(node)
+            known = next((o for o in found if o["loot"] == drops), None)
+            if known:
+                known["chance"] += 1 / len(nodes)
+            else:
+                found.append({"chance": 1 / len(nodes), "loot": drops})
+        return [{**o, "chance": round(o["chance"], 4)} for o in found]
+
+
+def payouts(tables, champions, items):
+    loot = Loot(tables, champions, items)
+    result = []
+    for key in ("trueDamage", "hyperpop", "eightBit"):
+        steps = []
+        for step in tables["mechanics"]["cashoutLadders"][key]["tiers"]:
+            if "lootTable" not in step:
+                continue
+            table = loot.tables[step["lootCategory"]][step["lootTable"]]
+            inside = loot.children(table)
+            try:
+                if key == "eightBit":
+                    options = [{"chance": 1, "loot": [d for node in inside for d in loot.drops(node)]}]
+                else:
+                    # A single entry may hold the real choice, one or two levels
+                    # down, like "one random emblem".
+                    while len(inside) == 1 and loot.children(inside[0]):
+                        choices = loot.children(inside[0])
+                        if inside[0].get("strategy") == "All" and len(choices) > 1:
+                            break
+                        kinds = {loot.cost.get(loot.champion(c["apiName"])) for c in choices}
+                        if inside[0]["apiName"] in WHOLE or len(choices) > 40 or kinds in ({4}, {5}):
+                            break
+                        inside = choices
+                    options = loot.options(inside)
+            except ValueError as error:
+                print("left out:", key, step["from"], error)
+                continue
+            steps.append({"from": step["from"], "options": options})
+        result.append({"key": key, "steps": steps})
+    gifts = loot.tables["seraphineGifts"]
+    names = ("FirstReward", "SecondReward_ForReal")
+    result.append({"key": "seraphine", "steps": [
+        {"from": start, "options": [{"chance": 1, "loot": [
+            d for node in loot.children(gifts[f"DT_Seraphine19_SpecialLootTable_{name}"]) for d in loot.drops(node)
+        ]}]}
+        for start, name in zip((1, 4), names)
+    ]})
+    return result
+
+
+def add_unlocks(champions, english, polish):
+    """What has to be done before a champion shows up in the shop."""
+    local = {u["apiName"]: u for u in polish["units"]}
+    clean = lambda text: re.sub(r"\s+", " ", re.sub(r"<[^>]*>|\(\s*\)", "", text or "")).replace(" )", ")").strip()
+    unlocks = {u["apiName"]: u["unlock"] for u in english["units"] if u.get("unlock")}
+    for champion in champions:
+        unlock = unlocks.get(champion["id"])
+        if not unlock:
+            continue
+        other = local.get(champion["id"], {}).get("unlock", {})
+        champion["unlock"] = {
+            "text": clean(unlock["manual_conditions"]),
+            "text_pl": " / ".join(clean(c.get("text")) for c in other.get("conditions", [])) or None,
+        }
+        if unlock.get("levelRequired"):
+            champion["unlock"]["level"] = unlock["levelRequired"]
+
+
+def shop_tables(data):
     """Odds per level, copies and champions per cost, and XP to the next level."""
-    data = get(TABLES)
 
     def at(steps, level):
         # A value holds until the next level that is listed.
@@ -152,7 +295,7 @@ def main():
     augments = merged(version, "tft-augments")
     official = {a["id"] for a in augments}
     extra = {a["apiName"]: a["name"] for a in get(f"{ACADEMY}/augments")["augments"]}
-    metatft = get(METATFT_NAMES)
+    metatft = get(METATFT_NAMES.format("en_us"))
     lookup = {a["apiName"]: a["name"] for a in metatft["augments"]}
     for tier in get(METATFT_TIERS)["content"]["content"]["tierList"]:
         for entry in tier["content"]:
@@ -195,19 +338,21 @@ def main():
     for item in items:
         if len(recipes.get(item["id"], [])) == 2:
             item["recipe"] = recipes[item["id"]]
+    tables = get(TABLES)
+    shop, paid = shop_tables(tables), payouts(tables, champions, items)
+    add_unlocks(champions, metatft, get(METATFT_NAMES.format("pl_pl")))
     fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items, "encounters": encounters}
     # A site that answers with half of its data must not empty the file.
     for kind, rows in fresh.items():
         before = len(data.get(kind, []))
         if len(rows) < 0.8 * before:
             raise SystemExit(f"only {len(rows)} {kind}, there were {before}")
-    shop = shop_tables()
-    if data["data_version"] == version and data.get("shop") == shop and all(data.get(k) == rows for k, rows in fresh.items()):
+    if data["data_version"] == version and data.get("shop") == shop and data.get("payouts") == paid and all(data.get(k) == rows for k, rows in fresh.items()):
         print(f"{version}: nothing new")
         return
     # With the time, so that a second change on one day also counts as newer.
     updated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    data.update(updated=updated, data_version=version, shop=shop, **fresh)
+    data.update(updated=updated, data_version=version, shop=shop, payouts=paid, **fresh)
     FILE.write_text(
         json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
     )

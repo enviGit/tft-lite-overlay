@@ -122,7 +122,7 @@ Start-Sleep -Milliseconds 300
 [Native]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
 Save-Screen "effect-1"; Save-Screen "effect-2"
 Start-Sleep 1
-Send-Click 300 28 # back to Options
+Send-Click 478 28 # the gear: back to Options
 Start-Sleep 1
 Send-Click 165 550 # the scan regions, drawn on the screen
 Start-Sleep 1
@@ -178,10 +178,17 @@ $process.WaitForExit()
 foreach ($shot in @(
         @{ Name = "board"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0}' },
         @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl","mode":"double_up"}' },
+        @{ Name = "extras"; Tab = "extras"; Settings = '{"lang":"en","opacity":1.0}' },
+        @{ Name = "extras-pl"; Tab = "extras"; Settings = '{"lang":"pl","opacity":1.0,"mode":"double_up"}' },
         @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' })) {
     Set-Content $settings $shot.Settings
     $process = Start-Overlay $shot.Tab
     Save-Screen $shot.Name
+    if ($shot.Name -eq "extras") {
+        Send-Click 128 60; Send-Click 5 200; Save-Screen "extras-payouts"
+        Send-Click 215 60; Save-Screen "extras-pool"
+        Send-Click 320 60; Save-Screen "extras-eggs"
+    }
     Stop-Process $process
     $process.WaitForExit()
 }

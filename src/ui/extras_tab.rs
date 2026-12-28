@@ -1,0 +1,329 @@
+//! Good to know about the set: who has to be unlocked and how, what payouts
+//! give, how many copies there are, and a few easter eggs.
+
+use eframe::egui::{self, Align, Layout, RichText, UiBuilder, vec2};
+
+use super::{
+    ACCENT, GOLD, MUTED, View, card, cost_color,
+    odds_panel::percent,
+    theme::{TEXT, bold},
+};
+use crate::{
+    lang::{is_english, tr},
+    model::{Champion, Drop, Payout, Unlock},
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Page {
+    #[default]
+    Unlocks,
+    Payouts,
+    Pool,
+    Eggs,
+}
+
+#[derive(Default)]
+pub struct State {
+    page: Page,
+    /// Index of the payout on show.
+    payout: usize,
+}
+
+/// `comp` is the comp the player chose; its champions go first.
+pub fn show(ui: &mut egui::Ui, view: &View, state: &mut State, comp: Option<usize>) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for (page, name) in [
+            (Page::Unlocks, tr("Odblokowania", "Unlocks")),
+            (Page::Payouts, tr("Wypłaty", "Payouts")),
+            (Page::Pool, tr("Pula postaci", "Champion pool")),
+            (Page::Eggs, tr("Sekrety i triki", "Secrets and tricks")),
+        ] {
+            ui.selectable_value(&mut state.page, page, name);
+        }
+    });
+    ui.add_space(6.0);
+    match state.page {
+        Page::Unlocks => unlocks(ui, view, comp),
+        Page::Payouts => payouts(ui, view, &mut state.payout),
+        Page::Pool => pool(ui, view),
+        Page::Eggs => eggs(ui, view),
+    }
+}
+
+fn unlocks(ui: &mut egui::Ui, view: &View, comp: Option<usize>) {
+    let comp = comp.and_then(|comp| view.store.comps.get(comp));
+    let wanted = |champion: &Champion| {
+        comp.is_some_and(|comp| comp.board.iter().any(|unit| unit.name == champion.name))
+    };
+    let mut locked: Vec<(&Champion, &Unlock)> = view
+        .store
+        .data
+        .champions
+        .iter()
+        .filter_map(|champion| Some((champion, champion.unlock.as_ref()?)))
+        .collect();
+    locked.sort_by_key(|(champion, _)| (!wanted(champion), champion.cost));
+    let intro = tr(
+        "Tych postaci nie ma w sklepie, dopóki nie spełnisz warunku.",
+        "These champions are not in the shop until the condition is met.",
+    );
+    ui.label(RichText::new(intro).small().color(MUTED));
+    for (champion, unlock) in locked {
+        let row = card(ui, 42.0, wanted(champion));
+        let content = UiBuilder::new()
+            .max_rect(row.rect.shrink2(vec2(8.0, 4.0)))
+            .layout(Layout::left_to_right(Align::Center));
+        let ui = &mut ui.new_child(content);
+        view.icon(ui, &champion.name, 32.0, false);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
+            ui.horizontal(|ui| {
+                let name = RichText::new(view.store.local(&champion.name));
+                ui.label(name.font(bold(13.0)).color(cost_color(champion.cost)));
+                if let Some(level) = unlock.level {
+                    let text = format!("{} {level}+", tr("poziom", "level"));
+                    ui.label(RichText::new(text).small().color(GOLD));
+                }
+            });
+            let text = match &unlock.text_pl {
+                Some(polish) if !is_english() => polish,
+                _ => &unlock.text,
+            };
+            let text = egui::Label::new(RichText::new(text).small().color(TEXT)).truncate();
+            ui.add(text);
+        });
+    }
+}
+
+fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
+    let all = &view.store.data.payouts;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for (index, payout) in all.iter().enumerate() {
+            ui.selectable_value(chosen, index, about(payout).0);
+        }
+    });
+    let Some(payout) = all.get(*chosen) else {
+        return;
+    };
+    let (_, counter, note) = about(payout);
+    ui.label(RichText::new(note).small().color(MUTED));
+    ui.add_space(2.0);
+    for step in &payout.steps {
+        ui.horizontal(|ui| {
+            let from = RichText::new(thousands(step.from));
+            ui.label(from.font(bold(15.0)).color(GOLD));
+            ui.label(RichText::new(counter).small().color(MUTED));
+        });
+        for option in &step.options {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
+                // A sure reward needs no number.
+                if option.chance < 1.0 {
+                    let chance = RichText::new(percent(option.chance)).font(bold(12.5));
+                    ui.add_sized(vec2(38.0, 22.0), egui::Label::new(chance.color(ACCENT)));
+                } else {
+                    ui.add_space(12.0);
+                }
+                for (place, drop) in option.loot.iter().enumerate() {
+                    if place > 0 {
+                        ui.label(RichText::new("+").small().color(MUTED));
+                    }
+                    loot(ui, view, drop);
+                }
+            });
+        }
+        ui.add_space(4.0);
+    }
+}
+
+/// Name, what is collected, and how the reward is decided.
+fn about(payout: &Payout) -> (&str, &'static str, &'static str) {
+    match payout.key.as_str() {
+        "trueDamage" => (
+            "True Damage",
+            "Bling",
+            tr(
+                "Co 4 rundy możesz wypłacić. Z progu losuje się jedna nagroda, szanse są równe.",
+                "Cash out every 4 rounds. One reward of the step is rolled, all equally likely.",
+            ),
+        ),
+        "hyperpop" => (
+            "Hyperpop",
+            "Hype",
+            tr(
+                "Każdy próg daje swoją nagrodę. Postać lub emblemat bywa losowy.",
+                "Each step gives its reward. The champion or emblem may be random.",
+            ),
+        ),
+        "eightBit" => (
+            "Miss Fortune",
+            tr("punktów", "points"),
+            tr(
+                "Każdy rekord płaci raz, od razu całą nagrodę.",
+                "Each high score pays once, the whole reward at once.",
+            ),
+        ),
+        "seraphine" => (
+            "Seraphine",
+            tr("postać na 3*", "3-star champions"),
+            tr(
+                "Nagrody za ulepszanie postaci na 3*, gdy Seraphine jest w drużynie.",
+                "Rewards for 3-starring champions with Seraphine on the team.",
+            ),
+        ),
+        other => (other, "", ""),
+    }
+}
+
+fn thousands(number: u32) -> String {
+    match (number / 1000, number % 1000) {
+        (0, rest) => rest.to_string(),
+        (many, 0) if many >= 1000 => format!("{} 000 000", many / 1000),
+        (many, rest) if many >= 10 => format!("{many} {rest:03}"),
+        _ => number.to_string(),
+    }
+}
+
+fn loot(ui: &mut egui::Ui, view: &View, drop: &Drop) {
+    let count = drop.count;
+    // Things with a picture of their own.
+    if let Some(name) = drop.id.as_deref().and_then(|id| view.store.name_of(id)) {
+        if count > 1 {
+            ui.label(RichText::new(format!("{count}x")).small());
+        }
+        view.icon(ui, name, 22.0, false);
+        return;
+    }
+    let cost = drop.cost.unwrap_or(0);
+    let (text, color) = match drop.kind.as_deref().unwrap_or_default() {
+        "gold" => (format!("{count} g"), GOLD),
+        "champion" if cost > 0 => {
+            let what = tr("losowa postać za", "random champion, cost");
+            (format!("{} {what} {cost}", times(count)), cost_color(cost))
+        }
+        kind => {
+            let what = match kind {
+                "champion" => tr("losowa postać", "random champion"),
+                "component" => tr("losowy komponent", "random component"),
+                "item" => tr("losowy gotowy item", "random finished item"),
+                "emblem" => tr("losowy emblemat", "random emblem"),
+                "radiant" => tr("losowy radiant", "random radiant item"),
+                "tactician" => tr("losowa korona, tarcza lub peleryna", "random crown, shield or cape"),
+                "component_anvil" => tr("kowadło komponentów", "component anvil"),
+                "item_anvil" => tr("kowadło gotowych itemów", "finished item anvil"),
+                "all_radiant" => tr(
+                    "wszystkie itemy zmieniają się w radianty",
+                    "all items turn radiant",
+                ),
+                "artifact_anvil" => tr("kowadło artefaktów", "artifact anvil"),
+                other => other,
+            };
+            (format!("{} {what}", times(count)), TEXT)
+        }
+    };
+    ui.label(RichText::new(text.trim()).size(12.5).color(color));
+}
+
+fn times(count: u32) -> String {
+    if count > 1 {
+        format!("{count}x")
+    } else {
+        String::new()
+    }
+}
+
+fn pool(ui: &mut egui::Ui, view: &View) {
+    let Some(shop) = &view.store.data.shop else {
+        return;
+    };
+    let intro = tr(
+        "Wspólna pula dla wszystkich graczy. Na 2* potrzeba 3 kopii, na 3* dziewięciu.",
+        "Shared by all players. 2 stars take 3 copies, 3 stars take nine.",
+    );
+    ui.label(RichText::new(intro).small().color(MUTED));
+    ui.add_space(4.0);
+    egui::Grid::new("pool").spacing([22.0, 8.0]).show(ui, |ui| {
+        for title in [
+            tr("Koszt", "Cost"),
+            tr("Kopii każdej postaci", "Copies of each"),
+            tr("Postaci", "Champions"),
+            tr("Razem", "Together"),
+            tr("Ile razy starczy na 3*", "Enough for 3 stars"),
+        ] {
+            ui.label(RichText::new(title).small().color(MUTED));
+        }
+        ui.end_row();
+        for (cost, (copies, champions)) in (1_u8..).zip(shop.copies.iter().zip(shop.champions)) {
+            let number = |number: u32| RichText::new(number.to_string()).font(bold(15.0));
+            ui.label(number(cost.into()).color(cost_color(cost)));
+            ui.label(number(*copies));
+            ui.label(number(champions).color(MUTED));
+            ui.label(number(copies * champions).color(MUTED));
+            ui.label(number(copies / 9));
+            ui.end_row();
+        }
+    });
+    ui.add_space(10.0);
+    ui.label(RichText::new(tr("Szanse w sklepie", "Shop odds")).font(bold(13.5)).color(GOLD));
+    egui::Grid::new("odds").spacing([22.0, 4.0]).show(ui, |ui| {
+        ui.label(RichText::new(tr("Poziom", "Level")).small().color(MUTED));
+        for cost in 1..=5_u8 {
+            ui.label(RichText::new(cost.to_string()).font(bold(13.0)).color(cost_color(cost)));
+        }
+        ui.end_row();
+        for (level, row) in (1..).zip(&shop.odds) {
+            ui.label(RichText::new(level.to_string()).font(bold(13.0)));
+            for odds in row {
+                let text = RichText::new(format!("{:.0}%", odds * 100.0));
+                ui.label(text.color(if *odds > 0.0 { TEXT } else { MUTED }));
+            }
+            ui.end_row();
+        }
+    });
+}
+
+fn eggs(ui: &mut egui::Ui, view: &View) {
+    let crowns = [
+        "Tacticians Crown",
+        "Tactician's Cape",
+        "Tacticians Shield",
+    ];
+    let eggs: [(&str, &[&str], &str); 3] = [
+        (
+            tr("Trzy korony", "Three crowns"),
+            &crowns,
+            tr(
+                "Załóż koronę, pelerynę i tarczę na jedną postać. Złoto leci bez końca, dopóki ta postać żyje, także poza walką.",
+                "Put the crown, the cape and the shield on one champion. It makes gold without end until it dies, outside of combat too.",
+            ),
+        ),
+        (
+            tr("Iskra w iskrze", "Spark in the Spark"),
+            &["Ionic Spark", "Ionic Spark Emblem"],
+            tr(
+                "Miej aktywne 10 Ionic Spark i zbuduj item Ionic Spark na każdej z tych postaci. Prezenty od fanów lecą wtedy co sekundę zamiast co 4 sekundy.",
+                "Have 10 Ionic Spark active and build the Ionic Spark item on every one of them. Fans then send gifts every second instead of every 4.",
+            ),
+        ),
+        (
+            "Pandora's Bench",
+            &[],
+            tr(
+                "Co rundę zmieniają się tylko 3 miejsca ławki od prawej, zawsze na postać o tym samym koszcie. Pary, które chcesz zachować, trzymaj po lewej.",
+                "Only the 3 rightmost bench slots change each round, always into a champion of the same cost. Keep the pairs you want on the left.",
+            ),
+        ),
+    ];
+    for (title, items, text) in eggs {
+        ui.horizontal(|ui| {
+            for item in items {
+                view.icon(ui, item, 30.0, false);
+            }
+            ui.label(RichText::new(title).font(bold(15.0)).color(GOLD));
+        });
+        ui.label(text);
+        ui.add_space(12.0);
+    }
+}

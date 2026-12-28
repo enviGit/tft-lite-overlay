@@ -21,6 +21,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
 - **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
+- **Extras** - how to unlock champions, what payouts give and how likely, champion pool, easter eggs
 - Ranked and Double Up, English and Polish
 
 ## Getting started

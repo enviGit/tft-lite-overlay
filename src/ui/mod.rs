@@ -3,6 +3,7 @@
 mod augments_tab;
 mod board_tab;
 mod compact;
+mod extras_tab;
 mod odds_panel;
 mod start_tab;
 mod tempo_tab;
@@ -53,6 +54,7 @@ pub enum Tab {
     Augments,
     Board,
     Tempo,
+    Extras,
     Settings,
 }
 
@@ -64,6 +66,7 @@ impl Tab {
                 "--tab=augments" => return Tab::Augments,
                 "--tab=board" => return Tab::Board,
                 "--tab=tempo" => return Tab::Tempo,
+                "--tab=extras" => return Tab::Extras,
                 "--tab=settings" => return Tab::Settings,
                 _ => {}
             }
@@ -116,6 +119,7 @@ pub struct App {
     /// What was held and which comp was on after the last state scan.
     scanned: (Opener, usize),
     calculator: Calculator,
+    extras: extras_tab::State,
     /// Place of the window in the last frame, for saving it at the end.
     place: Option<egui::Rect>,
     preview: Preview,
@@ -185,6 +189,7 @@ impl App {
             round: None,
             scanned: (Opener::default(), 0),
             calculator: Calculator::default(),
+            extras: extras_tab::State::default(),
             place: None,
             preview: Preview::default(),
             compact: false,
@@ -432,8 +437,8 @@ impl App {
             }
             Event::Release(Ok(Some(release))) => {
                 let text = tr(
-                    "Jest nowa wersja, zaktualizujesz ją w Opcjach:",
-                    "There is a new version, update it in Options:",
+                    "Jest nowa wersja, zaktualizujesz ją w Opcjach (zębatka):",
+                    "There is a new version, update it in Options (the gear):",
                 );
                 self.status = Some(format!("{text} {}", release.version));
                 self.updates = Updates::Available(release);
@@ -601,7 +606,7 @@ impl App {
                 (Tab::Augments, tr("Augmenty", "Augments")),
                 (Tab::Board, tr("Plansza", "Board")),
                 (Tab::Tempo, "Tempo"),
-                (Tab::Settings, tr("Opcje", "Options")),
+                (Tab::Extras, tr("Smaczki", "Extras")),
             ] {
                 if theme::tab(ui, name, self.tab == tab).clicked() && self.tab != tab {
                     self.open_tab(tab);
@@ -617,8 +622,14 @@ impl App {
                 if theme::close_button(ui).on_hover_text(hint).clicked() {
                     ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                 }
+                ui.add_space(4.0);
+                let open = self.tab == Tab::Settings;
+                let gear = theme::gear_button(ui, open);
+                if gear.on_hover_text(tr("Opcje", "Options")).clicked() && !open {
+                    self.open_tab(Tab::Settings);
+                }
+                ui.add_space(4.0);
                 // Applies to every tab, so it lives next to them.
-                ui.add_space(8.0);
                 self.settings_dirty |= mode_switch(ui, &mut self.store);
             });
         });
@@ -893,6 +904,14 @@ impl eframe::App for App {
                                             pin |= header.pin;
                                             star |= header.star;
                                         }
+                                        Tab::Extras => {
+                                            let view = View {
+                                                store: &self.store,
+                                                icons: self.icons.as_ref(),
+                                            };
+                                            let comp = self.chosen.then_some(self.comp);
+                                            extras_tab::show(ui, &view, &mut self.extras, comp);
+                                        }
                                         _ => self.settings_tab(ui),
                                     },
                                 );
@@ -1036,14 +1055,23 @@ fn mode_label(mode: Mode) -> &'static str {
 
 /// Returns true when the mode changed.
 fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
-    let mut changed = false;
-    // Drawn from the right edge of the title bar.
-    for mode in [Mode::DoubleUp, Mode::Ranked] {
-        changed |= ui
-            .selectable_value(&mut store.settings.mode, mode, mode_label(mode))
-            .changed();
+    let mode = store.settings.mode;
+    let other = match mode {
+        Mode::Ranked => Mode::DoubleUp,
+        Mode::DoubleUp => Mode::Ranked,
+    };
+    let hint = format!(
+        "{}\n{} {}",
+        mode_label(mode),
+        tr("Kliknij, aby przełączyć na", "Click to switch to"),
+        mode_label(other)
+    );
+    let button = theme::mode_button(ui, mode == Mode::DoubleUp);
+    let clicked = button.on_hover_text(hint).clicked();
+    if clicked {
+        store.settings.mode = other;
     }
-    changed
+    clicked
 }
 
 /// Name with the average placement in the selected mode.

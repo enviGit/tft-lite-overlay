@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-28T17:25Z",
+ "updated": "2026-12-28T18:10Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -2303,7 +2303,11 @@
    "cost": 5,
    "traits": [
     "K/DA"
-   ]
+   ],
+   "unlock": {
+    "text": "12 unique star levels of K/DA without True Damage Akali unlocked.",
+    "text_pl": "Unikalne poziomy gwiazdek K/DA bez odblokowania Akali z True Damage: 12"
+   }
   },
   {
    "id": "DA_Akali_TrueDamage19",
@@ -2312,7 +2316,11 @@
    "traits": [
     "Freestyle",
     "True Damage"
-   ]
+   ],
+   "unlock": {
+    "text": "Earn 320 True Damage Bling without K/DA Akali unlocked.",
+    "text_pl": "Zdobądź świecidełka True Damage (320) bez odblokowanej Akali z K/DA."
+   }
   },
   {
    "id": "DA_Alistar19",
@@ -2320,7 +2328,12 @@
    "cost": 4,
    "traits": [
     "Country"
-   ]
+   ],
+   "unlock": {
+    "text": "A Chain Vest equipped to a Caster or Marksman.",
+    "text_pl": "Kamizelka Kolcza wyposażona przez czarodzieja lub strzelca.",
+    "level": 7
+   }
   },
   {
    "id": "DA_Alune19",
@@ -2330,7 +2343,12 @@
     "Heartsteel",
     "Manager",
     "Prodigy"
-   ]
+   ],
+   "unlock": {
+    "text": "4 unique Heartsteel or Prodigy champions.",
+    "text_pl": "4 unikalnych bohaterów z cechą Heartsteel lub geniusz.",
+    "level": 7
+   }
   },
   {
    "id": "DA_Amumu19",
@@ -2356,7 +2374,11 @@
    "cost": 5,
    "traits": [
     "Heartsteel"
-   ]
+   ],
+   "unlock": {
+    "text": "2-star Alune or Yone.",
+    "text_pl": "2-gwiazdkowa Alune lub Yone."
+   }
   },
   {
    "id": "DA_Ashe19",
@@ -2365,7 +2387,11 @@
    "traits": [
     "Beach Pop",
     "Swiftstriker"
-   ]
+   ],
+   "unlock": {
+    "text": "A Beach Pop champion with 2 items.",
+    "text_pl": "Bohater Plażowego Popu z 2 przedmiotami."
+   }
   },
   {
    "id": "DA_Aurora19",
@@ -2391,7 +2417,11 @@
    "cost": 7,
    "traits": [
     "One Monster Band"
-   ]
+   ],
+   "unlock": {
+    "text": "Collect all 5 members of Baron's ensemble. / Deal 60000 damage with your strongest Malzahar.",
+    "text_pl": "Zbierz wszystkich 5 członków świty Barona. / Zadajesz 60000 pkt. obrażeń swoim najsilniejszym Malzaharem."
+   }
   },
   {
    "id": "DA_Braum19",
@@ -2465,7 +2495,11 @@
    "traits": [
     "K/DA",
     "Renegade"
-   ]
+   ],
+   "unlock": {
+    "text": "3 unique K/DA or Renegade champions.",
+    "text_pl": "3 unikalnych bohaterów z cechą K/DA lub renegat."
+   }
   },
   {
    "id": "DA_Ezreal19",
@@ -2528,7 +2562,11 @@
    "traits": [
     "Ionic Spark",
     "Melodic Heart"
-   ]
+   ],
+   "unlock": {
+    "text": "Ionic Spark fans cheer 250 times.",
+    "text_pl": "Fani Ionic Spark wiwatują 250 razy."
+   }
   },
   {
    "id": "DA_Illaoi19",
@@ -2547,7 +2585,11 @@
     "Gu Feng",
     "Prodigy",
     "Windblessed"
-   ]
+   ],
+   "unlock": {
+    "text": "Earn 25 interest while fielding Xayah.",
+    "text_pl": "Zdobądź odsetki wynoszące 25, wystawiając Xayah."
+   }
   },
   {
    "id": "DA_Jax19",
@@ -2575,7 +2617,12 @@
    "traits": [
     "Hitmaker",
     "Ionic Spark"
-   ]
+   ],
+   "unlock": {
+    "text": "3 items on an Ionic Spark or Hitmaker champion.",
+    "text_pl": "Przedmioty na bohaterze Ionic Spark w liczbie: 3 lub bohatera hitmakera.",
+    "level": 7
+   }
   },
   {
    "id": "DA_KSante19",
@@ -2622,7 +2669,12 @@
    "traits": [
     "Pentakill",
     "Swiftstriker"
-   ]
+   ],
+   "unlock": {
+    "text": "4 unique Pentakill or Swiftstriker champions.",
+    "text_pl": "4 unikalnych bohaterów Pentakill lub napastników",
+    "level": 7
+   }
   },
   {
    "id": "DA_Kayn19",
@@ -2649,7 +2701,11 @@
    "traits": [
     "Frontman",
     "Hyperpop"
-   ]
+   ],
+   "unlock": {
+    "text": "2-star Ziggs with 1 item",
+    "text_pl": "2-gwiazdkowy Ziggs z 1 przedmiotem"
+   }
   },
   {
    "id": "DA_LeeSin19",
@@ -2657,7 +2713,11 @@
    "cost": 5,
    "traits": [
     "Gu Feng"
-   ]
+   ],
+   "unlock": {
+    "text": "Deal 40 player damage while fielding Xayah.",
+    "text_pl": "Zadaj 40 pkt. obrażeń graczom, mając w drużynie Xayah."
+   }
   },
   {
    "id": "DA_Leona19",
@@ -2704,7 +2764,11 @@
    "traits": [
     "Choreographer",
     "Hyperpop"
-   ]
+   ],
+   "unlock": {
+    "text": "Have your Hyperpop champions cast 10 times with the trait active.",
+    "text_pl": "Twoi bohaterowie hiperpopu muszą rzucić 10 razy z aktywną cechą."
+   }
   },
   {
    "id": "DA_Lux19",
@@ -2748,7 +2812,11 @@
    "cost": 5,
    "traits": [
     "Pentakill"
-   ]
+   ],
+   "unlock": {
+    "text": "9 unique star levels of Pentakill.",
+    "text_pl": "Unikalne poziomy gwiazdek postaci z Pentakill: 9."
+   }
   },
   {
    "id": "DA_Nasus19",
@@ -2805,7 +2873,12 @@
    "traits": [
     "Renegade",
     "Rock"
-   ]
+   ],
+   "unlock": {
+    "text": "Have 85 or more gold at the end of combat.",
+    "text_pl": "Na koniec walki miej co najmniej 85 szt. złota.",
+    "level": 7
+   }
   },
   {
    "id": "DA_Qiyana19",
@@ -2823,7 +2896,11 @@
    "traits": [
     "Boy Band",
     "Choreographer"
-   ]
+   ],
+   "unlock": {
+    "text": "Win 4 combats in a row at Level 8+ / Lose 3 combats in a row at Level 8+",
+    "text_pl": "Wygraj na poziomie 8+ następującą liczbę walk z rzędu: 4 / Przegraj następującą liczbę walk z rzędu: 3 na poziomie 8+"
+   }
   },
   {
    "id": "DA_Rell19",
@@ -2860,7 +2937,11 @@
     "Classical",
     "Renegade",
     "Trickshot"
-   ]
+   ],
+   "unlock": {
+    "text": "2 items on a Classical, Renegade, or Trickshot champion.",
+    "text_pl": "Przedmioty (2) na klasycznym, renegacie lub giwerze."
+   }
   },
   {
    "id": "DA_Senna19",
@@ -2877,7 +2958,11 @@
    "cost": 2,
    "traits": [
     "Indie"
-   ]
+   ],
+   "unlock": {
+    "text": "Reroll 4 times before Stage 2 Carousel.",
+    "text_pl": "Dokonaj wymiany przed etapem 2. karuzeli: 4."
+   }
   },
   {
    "id": "DA_Sett19",
@@ -2904,7 +2989,12 @@
    "traits": [
     "Jazz",
     "Slayer"
-   ]
+   ],
+   "unlock": {
+    "text": "Activate 9 or more non-unique traits.",
+    "text_pl": "Aktywuj 9 lub więcej nieunikalnych cech.",
+    "level": 9
+   }
   },
   {
    "id": "DA_Sona19",
@@ -2913,7 +3003,12 @@
    "traits": [
     "Collab",
     "Producer"
-   ]
+   ],
+   "unlock": {
+    "text": "Collab champions are inspired 20 times during player combat.",
+    "text_pl": "Bohaterowie współpracy inspirują się 20 razy podczas walki z graczem.",
+    "level": 10
+   }
   },
   {
    "id": "DA_Swain19",
@@ -2941,7 +3036,11 @@
    "traits": [
     "Beach Pop",
     "Encore"
-   ]
+   ],
+   "unlock": {
+    "text": "A champion of each cost starts in a Beach Pop hex.",
+    "text_pl": "Bohater każdej kategorii rozpoczyna grę na polu Plażowego Popu."
+   }
   },
   {
    "id": "DA_Taric19",
@@ -2959,7 +3058,11 @@
    "traits": [
     "Hype Man",
     "Hyperpop"
-   ]
+   ],
+   "unlock": {
+    "text": "Collect 900 Hyperpop Hype.",
+    "text_pl": "Zgromadź 900 Hiperpopowego Hitu"
+   }
   },
   {
    "id": "DA_Thresh19",
@@ -2968,7 +3071,11 @@
    "traits": [
     "Classical",
     "Frontman"
-   ]
+   ],
+   "unlock": {
+    "text": "Enemies spend 275 seconds Captivated by Classical.",
+    "text_pl": "Wrogowie mają spędzić 275 sek. zauroczeni klasyką."
+   }
   },
   {
    "id": "DA_Tibbers19",
@@ -2977,7 +3084,11 @@
    "traits": [
     "Bodyguard",
     "Ionic Spark"
-   ]
+   ],
+   "unlock": {
+    "text": "2-star Annie holding 1 item.",
+    "text_pl": "2-gwiazdkowa Annie z 1 przedmiotem."
+   }
   },
   {
    "id": "DA_Tristana19",
@@ -2986,7 +3097,11 @@
    "traits": [
     "Hitmaker",
     "Hyperpop"
-   ]
+   ],
+   "unlock": {
+    "text": "Get 5 kills with Hyperpop active.",
+    "text_pl": "Zdobądź następującą liczbę zabójstw: 5 za pomocą efektu użycia hiperpopu"
+   }
   },
   {
    "id": "DA_TwistedFate19",
@@ -3013,7 +3128,12 @@
    "traits": [
     "Rock",
     "Trickshot"
-   ]
+   ],
+   "unlock": {
+    "text": "5 unique star levels of Rock or Trickshot.",
+    "text_pl": "5 unikalnych poziomów gwiazdek bohaterów rocka lub giwer.",
+    "level": 7
+   }
   },
   {
    "id": "DA_Vi19",
@@ -3041,7 +3161,12 @@
    "traits": [
     "Arcanist",
     "Classical"
-   ]
+   ],
+   "unlock": {
+    "text": "Only 1 champion in the 2 front rows of the battlefield.",
+    "text_pl": "Tylko 1 bohater w pierwszych 2 rzędach pola bitwy.",
+    "level": 8
+   }
   },
   {
    "id": "DA_Wukong19",
@@ -3049,7 +3174,11 @@
    "cost": 4,
    "traits": [
     "Gu Feng"
-   ]
+   ],
+   "unlock": {
+    "text": "Allies deal 25000 damage while fielding Xayah.",
+    "text_pl": "Sojusznicy zadają 25000 pkt. obrażeń, gdy wystawiają Xayah."
+   }
   },
   {
    "id": "DA_Xayah19",
@@ -3067,7 +3196,12 @@
    "traits": [
     "Slayer",
     "True Damage"
-   ]
+   ],
+   "unlock": {
+    "text": "6 unique star levels of True Damage or Slayer champions.",
+    "text_pl": "Unikalne poziomy gwiazdek bohaterów z cechą True Damage lub pogromca: 6.",
+    "level": 7
+   }
   },
   {
    "id": "DA_Yone19",
@@ -3112,7 +3246,12 @@
    "traits": [
     "Beach Pop",
     "Juggernaut"
-   ]
+   ],
+   "unlock": {
+    "text": "5 unique Beach Pop or Juggernaut champions.",
+    "text_pl": "5 unikalnych bohaterów z cechą Plażowy Pop lub moloch.",
+    "level": 7
+   }
   },
   {
    "id": "DA_Zeri19",
@@ -5669,5 +5808,1307 @@
    68,
    68
   ]
- }
+ },
+ "payouts": [
+  {
+   "key": "trueDamage",
+   "steps": [
+    {
+     "from": 0,
+     "options": [
+      {
+       "chance": 0.5,
+       "loot": [
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.5,
+       "loot": [
+        {
+         "id": "DA_Reforger",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 30,
+     "options": [
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 2,
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "id": "DA_Qiyana19",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 60,
+     "options": [
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 2,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 5
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "id": "DA_Consumable_LesserChampionDuplicator",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 100,
+     "options": [
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 9
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 3
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 3
+        },
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 150,
+     "options": [
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 6
+        },
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 5
+        },
+        {
+         "id": "DA_Consumable_LesserChampionDuplicator",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 4
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "id": "DA_Qiyana19",
+         "count": 1
+        },
+        {
+         "id": "DA_Ekko19",
+         "count": 1
+        },
+        {
+         "kind": "component",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 225,
+     "options": [
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 2
+        },
+        {
+         "kind": "emblem",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 4
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 12
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 300,
+     "options": [
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 2
+        },
+        {
+         "kind": "gold",
+         "count": 10
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 2
+        },
+        {
+         "kind": "gold",
+         "count": 7
+        },
+        {
+         "kind": "component",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "item",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 10
+        },
+        {
+         "id": "DA_Reforger",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "id": "DA_TrueDamage19_Emblem",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 2
+        },
+        {
+         "kind": "component",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 400,
+     "options": [
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 4
+        },
+        {
+         "kind": "gold",
+         "count": 8
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 2
+        },
+        {
+         "id": "DA_LuckyItemChest",
+         "count": 1
+        },
+        {
+         "kind": "item",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_Component_Spatula",
+         "count": 1
+        },
+        {
+         "id": "DA_Component_FryingPan",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 15
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_TrueDamage19_Emblem",
+         "count": 1
+        },
+        {
+         "kind": "component",
+         "count": 2
+        },
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "kind": "artifact_anvil",
+         "count": 1
+        },
+        {
+         "kind": "item",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 500,
+     "options": [
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 55
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "id": "DA_TacticiansCrown",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 10
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 2
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 1
+        },
+        {
+         "kind": "radiant",
+         "count": 1
+        },
+        {
+         "id": "DA_Reforger",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "item_anvil",
+         "count": 2
+        },
+        {
+         "kind": "gold",
+         "count": 8
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 600,
+     "options": [
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "id": "DA_TacticiansCrown",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 25
+        },
+        {
+         "id": "DA_LuckyItemChest",
+         "count": 1
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 1
+        },
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 3
+        },
+        {
+         "kind": "gold",
+         "count": 10
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 1
+        },
+        {
+         "kind": "item",
+         "count": 3
+        },
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "id": "DA_HandOfJustice",
+         "count": 1
+        },
+        {
+         "id": "DA_SteraksGageRadiant",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 20
+        },
+        {
+         "id": "DA_Yasuo19",
+         "count": 3
+        },
+        {
+         "id": "DA_Yone19",
+         "count": 3
+        },
+        {
+         "id": "DA_Quicksilver",
+         "count": 1
+        },
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.25,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 30
+        },
+        {
+         "kind": "item_anvil",
+         "count": 2
+        },
+        {
+         "id": "DA_Akali_TrueDamage19",
+         "count": 3
+        },
+        {
+         "id": "DA_InfinityEdgeRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 800,
+     "options": [
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "id": "DA_Nunu19",
+         "count": 3
+        },
+        {
+         "id": "DA_Artifact_Mittens",
+         "count": 1
+        },
+        {
+         "id": "DA_Item_Artifact_TalismanOfAscension",
+         "count": 1
+        },
+        {
+         "id": "DA_TacticiansCrown",
+         "count": 2
+        },
+        {
+         "id": "DA_RadiantLuckyItemChest",
+         "count": 2
+        },
+        {
+         "kind": "gold",
+         "count": 50
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "kind": "radiant",
+         "count": 5
+        },
+        {
+         "id": "DA_Consumable_GoldenItemRemover",
+         "count": 1
+        },
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 5
+        },
+        {
+         "kind": "gold",
+         "count": 30
+        },
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 3
+        }
+       ]
+      },
+      {
+       "chance": 0.3333,
+       "loot": [
+        {
+         "id": "DA_Vi19",
+         "count": 3
+        },
+        {
+         "id": "DA_InfinityEdgeRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_HandOfJusticeRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_EdgeOfNightRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_Akali_TrueDamage19",
+         "count": 3
+        },
+        {
+         "kind": "gold",
+         "count": 45
+        },
+        {
+         "id": "DA_TacticiansCrown",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1000,
+     "options": [
+      {
+       "chance": 0.5,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 100
+        },
+        {
+         "id": "DA_Consumable_ChampionDuplicator",
+         "count": 8
+        },
+        {
+         "kind": "radiant",
+         "count": 3
+        },
+        {
+         "kind": "tactician",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.5,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 9
+        },
+        {
+         "kind": "tactician",
+         "count": 1
+        },
+        {
+         "id": "DA_BlueBuffRadiant",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "hyperpop",
+   "steps": [
+    {
+     "from": 5,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 15,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "id": "TFT_Consumable_ChampionDuplicator_I",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 50,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 100,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 200,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "id": "TFT_Consumable_ChampionDuplicator_I",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 350,
+     "options": [
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Elise19",
+         "count": 3
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Sett19",
+         "count": 3
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Zoe19",
+         "count": 3
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Yunara19",
+         "count": 3
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Renekton19",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Illaoi19",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Lucian19",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "chance": 0.125,
+       "loot": [
+        {
+         "id": "DA_Karthus19",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 450,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 600,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 750,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 900,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 3
+        },
+        {
+         "kind": "component_anvil",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1050,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1300,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "component",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1600,
+     "options": [
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_Arcanist19_Emblem",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_Choreographer19_Emblem",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_Frontman19_Emblem",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_Hitmaker19_Emblem",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.2,
+       "loot": [
+        {
+         "id": "DA_Swiftstriker19_Emblem",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 2050,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 2400,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "artifact_anvil",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 2650,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 3750,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "all_radiant",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 80
+        },
+        {
+         "id": "DA_TacticiansCrown",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "eightBit",
+   "steps": [
+    {
+     "from": 50000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 80000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_Consumable_LesserChampionDuplicator",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 125000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 175000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_ThiefsGloves",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 275000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "item",
+         "count": 1
+        },
+        {
+         "id": "DA_Reforger",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 500000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "artifact_anvil",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 700000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_SpearOfShojinRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_InfinityEdgeRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_DeathbladeRadiant",
+         "count": 1
+        },
+        {
+         "id": "DA_Consumable_GoldenItemRemover",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1000000,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_Consumable_ChampionDuplicator",
+         "count": 9
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "seraphine",
+   "steps": [
+    {
+     "from": 1,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "id": "DA_Consumable_LesserChampionDuplicator",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 4,
+     "options": [
+      {
+       "chance": 1,
+       "loot": [
+        {
+         "kind": "component_anvil",
+         "count": 1
+        },
+        {
+         "kind": "gold",
+         "count": 5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

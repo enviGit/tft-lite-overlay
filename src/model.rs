@@ -139,6 +139,39 @@ pub struct DataSet {
     #[serde(default)]
     pub encounters: Vec<Encounter>,
     pub shop: Option<ShopTables>,
+    #[serde(default)]
+    pub payouts: Vec<Payout>,
+}
+
+/// Rewards of a trait or champion that collects something.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Payout {
+    pub key: String,
+    pub steps: Vec<PayoutStep>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PayoutStep {
+    /// How much has to be collected.
+    pub from: u32,
+    /// One of these is given.
+    pub options: Vec<PayoutOption>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PayoutOption {
+    pub chance: f32,
+    pub loot: Vec<Drop>,
+}
+
+/// A certain item or champion by id, or a kind of thing.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Drop {
+    pub id: Option<String>,
+    pub kind: Option<String>,
+    /// Cost of a random champion.
+    pub cost: Option<u8>,
+    pub count: u32,
 }
 
 /// How the shop works in this set. Lists start at level or cost 1.
@@ -273,6 +306,17 @@ pub struct Champion {
     pub name_pl: Option<String>,
     pub cost: u8,
     pub traits: Vec<String>,
+    /// None for champions that are in the shop from the start.
+    pub unlock: Option<Unlock>,
+}
+
+/// What has to happen before a champion shows up in the shop.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Unlock {
+    pub text: String,
+    pub text_pl: Option<String>,
+    /// The player's level that is needed as well.
+    pub level: Option<u8>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

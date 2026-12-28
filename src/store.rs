@@ -395,6 +395,16 @@ impl Store {
         }
     }
 
+    /// English name of an item or champion.
+    pub fn name_of(&self, id: &str) -> Option<&str> {
+        let items = self.data.items.iter().map(|item| (&item.id, &item.name));
+        let champions = self.data.champions.iter().map(|c| (&c.id, &c.name));
+        items
+            .chain(champions)
+            .find(|(other, _)| *other == id)
+            .map(|(_, name)| name.as_str())
+    }
+
     pub fn encounter(&self, id: &str) -> Option<&Encounter> {
         self.data.encounters.iter().find(|e| e.id == id)
     }
@@ -852,6 +862,26 @@ mod tests {
         let next = Store::load_from(None, settings);
         assert_eq!(next.data.updated, "2999-01-01");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn payouts_add_up_and_name_known_things() {
+        let store = Store::for_tests();
+        let payouts = &store.data.payouts;
+        assert_eq!(payouts.len(), 4);
+        for payout in payouts {
+            assert!(payout.steps.is_sorted_by_key(|step| step.from));
+            for step in &payout.steps {
+                let sum: f32 = step.options.iter().map(|option| option.chance).sum();
+                assert!((sum - 1.0).abs() < 0.01, "{} {}", payout.key, step.from);
+                for drop in step.options.iter().flat_map(|option| &option.loot) {
+                    let known = drop.id.as_deref().map(|id| store.name_of(id).is_some());
+                    assert!(known.unwrap_or(drop.kind.is_some()), "{drop:?}");
+                }
+            }
+        }
+        let locked = store.data.champions.iter().filter(|c| c.unlock.is_some());
+        assert!(locked.count() > 25);
     }
 
     #[test]
