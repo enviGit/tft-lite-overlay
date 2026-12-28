@@ -141,6 +141,9 @@ pub struct DataSet {
     pub shop: Option<ShopTables>,
     #[serde(default)]
     pub payouts: Vec<Payout>,
+    /// Loot orbs and augments, in the same form.
+    #[serde(default)]
+    pub rewards: Vec<Payout>,
 }
 
 /// Rewards of a trait or champion that collects something.
@@ -154,7 +157,7 @@ pub struct Payout {
 pub struct PayoutStep {
     /// How much has to be collected.
     pub from: u32,
-    /// For Twisted Fate: which cards are needed instead.
+    /// Names the step where there is nothing to count, like a hand of cards.
     pub hand: Option<String>,
     /// One of these is given.
     pub options: Vec<PayoutOption>,
@@ -162,6 +165,7 @@ pub struct PayoutStep {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PayoutOption {
+    /// 0 when the game does not say.
     pub chance: f32,
     pub loot: Vec<Drop>,
 }

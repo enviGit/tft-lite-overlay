@@ -101,14 +101,23 @@ fn unlocks(ui: &mut egui::Ui, view: &View, comp: Option<usize>) {
 }
 
 fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
-    let all = &view.store.data.payouts;
-    let names: Vec<&str> = all.iter().map(|payout| about(payout).0).collect();
-    let width = SEGMENT * 4.0 / names.len().max(1) as f32;
-    if let Some(index) = segments(ui, width, &names, *chosen) {
-        *chosen = index;
+    let data = &view.store.data;
+    // Traits and champions in one row, orbs and augments below.
+    let mut start = 0;
+    for row in [&data.payouts, &data.rewards] {
+        let names: Vec<&str> = row.iter().map(|payout| about(payout).0).collect();
+        if names.is_empty() {
+            continue;
+        }
+        let width = SEGMENT * 4.0 / names.len() as f32;
+        let current = chosen.checked_sub(start).unwrap_or(usize::MAX);
+        if let Some(index) = segments(ui, width, &names, current) {
+            *chosen = start + index;
+        }
+        start += names.len();
     }
     ui.add_space(4.0);
-    let Some(payout) = all.get(*chosen) else {
+    let Some(payout) = data.payouts.iter().chain(&data.rewards).nth(*chosen) else {
         return;
     };
     let (_, counter, note) = about(payout);
@@ -131,7 +140,11 @@ fn payouts(ui: &mut egui::Ui, view: &View, chosen: &mut usize) {
                     ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
                     // A sure reward needs no number.
                     if option.chance < 1.0 {
-                        let chance = RichText::new(percent(option.chance)).font(bold(12.5));
+                        let chance = match option.chance {
+                            0.0 => "-".to_owned(),
+                            chance => percent(chance),
+                        };
+                        let chance = RichText::new(chance).font(bold(12.5));
                         ui.add_sized(vec2(38.0, 22.0), egui::Label::new(chance.color(ACCENT)));
                     } else {
                         ui.add_space(12.0);
@@ -191,6 +204,30 @@ fn about(payout: &Payout) -> (&str, &'static str, &'static str) {
                 "At combat start the 5 champions in the shop count, if it was refreshed this round. No need to buy them.",
             ),
         ),
+        "orbs" => (
+            tr("Kule z łupem", "Loot orbs"),
+            "",
+            tr(
+                "Co wypada z kul po walce z potworami i z augmentów. Z kuli losuje się jedna nagroda.",
+                "What orbs from monsters and augments hold. Each orb rolls one reward.",
+            ),
+        ),
+        "goldenEgg" => (
+            tr("Złote jajo", "Golden Egg"),
+            "",
+            tr(
+                "Augment The Golden Egg. Każda wygrana walka przyspiesza wyklucie o dodatkową rundę.",
+                "The Golden Egg augment. Each combat you win speeds up the hatching by an extra round.",
+            ),
+        ),
+        "augments" => (
+            tr("Inne augmenty", "Other augments"),
+            "",
+            tr(
+                "Augmenty, które nie mówią, co dokładnie dają.",
+                "Augments that do not say what exactly they give.",
+            ),
+        ),
         other => (other, "", ""),
     }
 }
@@ -199,7 +236,8 @@ pub fn hand_name(hand: &str) -> &'static str {
     about_hand(hand).0
 }
 
-/// Name of a hand of Twisted Fate and what has to be in the shop.
+/// Name of a step and what it takes: a hand of Twisted Fate with what has to
+/// be in the shop, an orb, or an augment.
 fn about_hand(hand: &str) -> (&'static str, &'static str) {
     match hand {
         "pair" => (
@@ -266,6 +304,34 @@ fn about_hand(hand: &str) -> (&'static str, &'static str) {
             "Partner in Crime",
             tr("Co najmniej 4 Gravesów", "4 or more Graves"),
         ),
+        "SilverOrb_Stage12" => (tr("Srebrna, etapy 1-2", "Silver, stages 1-2"), ""),
+        "SilverOrb_Stage3+" => (tr("Srebrna, od etapu 3", "Silver, stage 3 on"), ""),
+        "BlueOrb_Stage123" => (tr("Niebieska, etapy 1-3", "Blue, stages 1-3"), ""),
+        "BlueOrb_Stage4+" => (tr("Niebieska, od etapu 4", "Blue, stage 4 on"), ""),
+        "GoldOrb_Stage23" => (tr("Złota, etapy 2-3", "Gold, stages 2-3"), ""),
+        "GoldOrb_Stage4+" => (tr("Złota, od etapu 4", "Gold, stage 4 on"), ""),
+        "egg" => (tr("Po 11 rundach", "After 11 rounds"), ""),
+        "chaos" => (
+            "Call To Chaos",
+            tr(
+                "Jedna z tych nagród. Gra nie podaje szans.",
+                "One of these. The game does not say how likely each is.",
+            ),
+        ),
+        "expedition" => (
+            "Expedition",
+            tr(
+                "Po oddaniu postaci wartych 33 golda",
+                "After losing champions worth 33 gold",
+            ),
+        ),
+        "warpath" => (
+            "Warpath",
+            tr(
+                "Po zadaniu 80 obrażeń graczom",
+                "After dealing 80 damage to players",
+            ),
+        ),
         _ => ("?", ""),
     }
 }
@@ -303,6 +369,8 @@ fn loot(ui: &mut egui::Ui, view: &View, drop: &Drop) {
                 "component" => tr("losowy komponent", "random component"),
                 "item" => tr("losowy gotowy item", "random finished item"),
                 "emblem" => tr("losowy emblemat", "random emblem"),
+                "spatula_or_pan" => tr("łyżka lub patelnia", "Spatula or Frying Pan"),
+                "artifact" => tr("losowy artefakt", "random artifact"),
                 "radiant" => tr("losowy radiant", "random radiant item"),
                 "tactician" => tr(
                     "losowa korona, tarcza lub peleryna",
@@ -394,7 +462,7 @@ fn pool(ui: &mut egui::Ui, view: &View) {
 
 fn eggs(ui: &mut egui::Ui, view: &View) {
     let crowns = ["Tacticians Crown", "Tactician's Cape", "Tacticians Shield"];
-    let eggs: [(&str, &[&str], &str); 3] = [
+    let eggs: [(&str, &[&str], &str); 5] = [
         (
             tr("Trzy korony", "Three crowns"),
             &crowns,
@@ -412,11 +480,27 @@ fn eggs(ui: &mut egui::Ui, view: &View) {
             ),
         ),
         (
-            "Pandora's Bench",
+            tr("Rękawice rosną z etapem", "Gloves grow with the stage"),
+            &["Thief's Gloves"],
+            tr(
+                "Itemy z rękawic złodzieja losują się z pięciu pul. Najwyższa pula: 0% do etapu 3, 10% w etapie 4, 40% w etapie 5 i 60% w etapie 6.",
+                "Thief's Gloves roll their items from five pools. The top one: 0% up to stage 3, 10% in stage 4, 40% in stage 5 and 60% in stage 6.",
+            ),
+        ),
+        (
+            tr("Odblokowany, ale niekupiony", "Unlocked but not bought"),
             &[],
             tr(
-                "Co rundę zmieniają się tylko 3 miejsca ławki od prawej, zawsze na postać o tym samym koszcie. Pary, które chcesz zachować, trzymaj po lewej.",
-                "Only the 3 rightmost bench slots change each round, always into a champion of the same cost. Keep the pairs you want on the left.",
+                "Odblokowana postać, której nie masz ani jednej kopii, pojawia się w sklepie coraz rzadziej, nawet do 20% zwykłej szansy. Kup jedną, jeśli chcesz ją zbierać.",
+                "An unlocked champion shows up less and less while you own no copy of it, down to 20% of the usual odds. Buy one if you want to collect it.",
+            ),
+        ),
+        (
+            tr("Orkiestra Barona", "Baron's orchestra"),
+            &[],
+            tr(
+                "Instrumenty Barona Nashora mają własną pulę: bęben 30 sztuk, akordeon 25, wiolonczela 18, trąbka 10, Riff Herald 9.",
+                "Baron Nashor's instruments have a pool of their own: 30 drums, 25 accordions, 18 cellos, 10 trumpets and 9 Riff Heralds.",
             ),
         ),
     ];

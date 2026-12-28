@@ -222,6 +222,9 @@ foreach ($shot in @(
     if ($shot.Name -eq "extras") {
         Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"
         Send-Click 448 98; Send-Click 5 200; Save-Screen "extras-fate"
+        Send-Click 90 124; Send-Click 5 200; Save-Screen "extras-orbs"
+        Send-Click 250 124; Send-Click 5 200; Save-Screen "extras-egg"
+        Send-Click 410 124; Send-Click 5 200; Save-Screen "extras-augments"
         Send-Click 314 60; Save-Screen "extras-pool"
         Send-Click 436 60; Save-Screen "extras-eggs"
     }

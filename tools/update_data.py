@@ -132,10 +132,14 @@ KINDS = {
     "DA_AnvilComponent": "component_anvil",
     "DA_AnvilCompletedItems": "item_anvil",
     "DA_AnvilArtifact": "artifact_anvil",
+    "DA_CompletedItems": "item",
+    "DA_Radiants": "radiant",
     "Component": "component",
     "Craftable": "item",
     "Emblem": "emblem",
     "Radiant": "radiant",
+    "Artifact": "artifact",
+    "SpatOrPan": "spatula_or_pan",
     "Tacticians": "tactician",
     "DA_OneShopRerollPayloadAbility": "reroll",
     "DA_Glitterbomb19_UpgradeAllToRadiant": "all_radiant",
@@ -157,6 +161,7 @@ class Loot:
 
     def __init__(self, tables, champions, items):
         self.tables = tables["lootTables"]
+        self.mechanics = tables["mechanics"]
         self.cost = {c["id"]: c["cost"] for c in champions}
         self.by_name = {c["name"]: c["id"] for c in champions}
         self.items = {i["id"] for i in items}
@@ -258,6 +263,50 @@ def payouts(tables, champions, items):
         for start, name in zip((1, 4), names)
     ]})
     result.append({"key": "twistedFate", "steps": hands(loot)})
+    return result
+
+
+def together(drops):
+    """Two coins in a row become 2 gold."""
+    found = []
+    for drop in drops:
+        what = {k: v for k, v in drop.items() if k != "count"}
+        same = next((f for f in found if {k: v for k, v in f.items() if k != "count"} == what), None)
+        if same:
+            same["count"] += drop["count"]
+        else:
+            found.append(dict(drop))
+    return found
+
+
+def rewards(loot):
+    """What orbs and augments give. Apart from the payouts, because versions
+    before 0.3.4 would squeeze them all into one row."""
+    tables = loot.tables
+    whole = lambda table: [d for node in loot.children(table) for d in loot.drops(node)]
+    step = lambda place, hand, options: {"from": place, "hand": hand, "options": options}
+    sure = lambda table: [{"chance": 1, "loot": whole(table)}]
+    best_first = lambda options: sorted(options, key=lambda o: -o["chance"])
+
+    egg = loot.mechanics["goldenEgg"]
+    eggs = [{"chance": o["chance"], "loot": whole(o)} for o in egg["outcomes"].values()]
+    # The game does not say how likely each of these is.
+    chaos = [{"chance": 0, "loot": whole(tables["callToChaos"][f"DT_CallToChaosLoot{x}"])} for x in "ABCDE"]
+    orbs = ("SilverOrb_Stage12", "SilverOrb_Stage3+", "BlueOrb_Stage123", "BlueOrb_Stage4+", "GoldOrb_Stage23", "GoldOrb_Stage4+")
+    result = [
+        {"key": "orbs", "steps": [
+            step(place, name, best_first(loot.options(loot.children(tables["orbs"][f"DA_{name}"]))))
+            for place, name in enumerate(orbs, 1)
+        ]},
+        {"key": "goldenEgg", "steps": [step(egg["hatchRounds"], "egg", best_first(eggs))]},
+        {"key": "augments", "steps": [
+            step(1, "chaos", chaos),
+            step(2, "expedition", sure(tables["expedition"]["DT_Expedition"])),
+            step(3, "warpath", sure(tables["warpath"]["DT_Warpath_FinalLoot"])),
+        ]},
+    ]
+    for option in (o for r in result for s in r["steps"] for o in s["options"]):
+        option["loot"] = together(option["loot"])
     return result
 
 
@@ -398,6 +447,7 @@ def main():
             item["recipe"] = recipes[item["id"]]
     tables = get(TABLES)
     shop, paid = shop_tables(tables), payouts(tables, champions, items)
+    gifts = rewards(Loot(tables, champions, items))
     add_unlocks(champions, traits, metatft, get(METATFT_NAMES.format("pl_pl")))
     fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items, "encounters": encounters}
     # A site that answers with half of its data must not empty the file.
@@ -405,12 +455,12 @@ def main():
         before = len(data.get(kind, []))
         if len(rows) < 0.8 * before:
             raise SystemExit(f"only {len(rows)} {kind}, there were {before}")
-    if data["data_version"] == version and data.get("shop") == shop and data.get("payouts") == paid and all(data.get(k) == rows for k, rows in fresh.items()):
+    if data["data_version"] == version and data.get("shop") == shop and data.get("payouts") == paid and data.get("rewards") == gifts and all(data.get(k) == rows for k, rows in fresh.items()):
         print(f"{version}: nothing new")
         return
     # With the time, so that a second change on one day also counts as newer.
     updated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    data.update(updated=updated, data_version=version, shop=shop, payouts=paid, **fresh)
+    data.update(updated=updated, data_version=version, shop=shop, payouts=paid, rewards=gifts, **fresh)
     FILE.write_text(
         json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
     )

@@ -918,12 +918,18 @@ mod tests {
     fn payouts_add_up_and_name_known_things() {
         let store = Store::for_tests();
         let payouts = &store.data.payouts;
-        assert_eq!(payouts.len(), 5);
-        for payout in payouts {
+        assert_eq!((payouts.len(), store.data.rewards.len()), (5, 3));
+        for payout in payouts.iter().chain(&store.data.rewards) {
             assert!(payout.steps.is_sorted_by_key(|step| step.from));
             for step in &payout.steps {
                 let sum: f32 = step.options.iter().map(|option| option.chance).sum();
-                assert!((sum - 1.0).abs() < 0.01, "{} {}", payout.key, step.from);
+                let unknown = step.options.iter().all(|option| option.chance == 0.0);
+                assert!(
+                    unknown || (sum - 1.0).abs() < 0.01,
+                    "{} {}",
+                    payout.key,
+                    step.from
+                );
                 for drop in step.options.iter().flat_map(|option| &option.loot) {
                     let known = drop.id.as_deref().map(|id| store.name_of(id).is_some());
                     assert!(known.unwrap_or(drop.kind.is_some()), "{drop:?}");
