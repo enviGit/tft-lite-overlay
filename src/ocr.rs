@@ -12,6 +12,7 @@ use windows::{
 
 use crate::{capture::Image, lang::tr, store::NameIndex};
 
+#[derive(Clone)]
 pub struct Word {
     pub text: String,
     /// Horizontal centre as a fraction of the image width.
