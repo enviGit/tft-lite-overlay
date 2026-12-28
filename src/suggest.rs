@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     lang::tr,
-    model::{Comp, Encounter, Favour, ItemKind, Round},
+    model::{Comp, Encounter, Favour, ItemKind, Round, UnitItems},
     store::Store,
 };
 
@@ -301,6 +301,38 @@ pub fn plan_b(store: &Store, opener: &Opener, current: usize) -> Vec<Alternative
         .filter(|alternative| carries.insert(store.comps[alternative.comp].carry.clone()))
         .take(3)
         .collect()
+}
+
+/// The stage 2 board, split into champions that are also in the final comp and
+/// those that only bridge the gap.
+pub fn early_units(comp: &Comp) -> (Vec<&str>, Vec<&str>) {
+    let names = comp.early.iter().map(|unit| unit.name.as_str());
+    names.partition(|name| comp.board.iter().any(|unit| unit.name == *name))
+}
+
+/// Traits that these champions switch on, the biggest first.
+pub fn active_traits<'a>(store: &'a Store, units: &[UnitItems]) -> Vec<(&'a str, usize)> {
+    let names: BTreeSet<&str> = units.iter().map(|unit| unit.name.as_str()).collect();
+    let champions = store.data.champions.iter();
+    let champions: Vec<_> = champions
+        .filter(|champion| names.contains(champion.name.as_str()))
+        .collect();
+    let mut active: Vec<(&str, usize)> = store
+        .data
+        .traits
+        .iter()
+        .filter_map(|known| {
+            let count = champions
+                .iter()
+                .filter(|champion| champion.traits.contains(&known.name))
+                .count();
+            let needed = usize::from(*known.thresholds.first()?);
+            // Traits of a single champion say nothing about the board.
+            (count >= needed.max(2)).then_some((known.name.as_str(), count))
+        })
+        .collect();
+    active.sort_by_key(|(name, count)| (std::cmp::Reverse(*count), *name));
+    active
 }
 
 /// Champions still to find, those on sale first, then the cheapest. On stages
@@ -685,7 +717,7 @@ fn wanted_items(comp: &Comp) -> Vec<(&str, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{ItemFit, UnitItems};
+    use crate::model::ItemFit;
 
     fn opener(items: &[(&str, u8)], units: &[&str]) -> Opener {
         Opener {
@@ -896,6 +928,35 @@ mod tests {
             buy_list(&store, &store.comps[0], &opener, round(3)),
             ["Jax"]
         );
+    }
+
+    #[test]
+    fn the_early_board_tells_who_stays() {
+        let mut store = Store::for_tests();
+        let champion = |of: &str, not: &[String]| {
+            let mut all = store.data.champions.iter();
+            let fits = |c: &&crate::model::Champion| c.traits.iter().any(|t| t == of);
+            let found = all.find(|c| fits(c) && !not.contains(&c.name));
+            found.unwrap().name.clone()
+        };
+        let mut names = vec![champion("Heartsteel", &[])];
+        names.push(champion("Heartsteel", &names));
+        let unit = |name: &String| UnitItems {
+            name: name.clone(),
+            items: Vec::new(),
+        };
+        let early: Vec<UnitItems> = names.iter().map(unit).collect();
+        let comp = &mut store.comps[0];
+        comp.early = early;
+        comp.board.truncate(1);
+        comp.board[0].name = names[0].clone();
+        let (stay, go) = early_units(&store.comps[0]);
+        assert_eq!((stay, go), (vec![&*names[0]], vec![&*names[1]]));
+        let active = active_traits(&store, &store.comps[0].early);
+        assert!(active.iter().all(|(_, count)| *count == 2));
+        assert!(active.contains(&("Heartsteel", 2)), "{active:?}");
+        // One champion alone switches on nothing worth telling.
+        assert!(active_traits(&store, &store.comps[0].early[..1]).is_empty());
     }
 
     #[test]

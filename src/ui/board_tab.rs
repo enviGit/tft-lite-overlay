@@ -16,7 +16,7 @@ use crate::{
     lang::tr,
     model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin},
     store::Store,
-    suggest::{Opener, plan_b},
+    suggest::{self, Opener, plan_b},
 };
 
 const STAR: Color32 = Color32::from_rgb(255, 214, 110);
@@ -146,7 +146,8 @@ fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) 
     }
 }
 
-/// What to take from the carousel and who holds the first items. Without a
+/// Who to play on stage 2, what to take from the carousel and who holds the
+/// first items. Without a
 /// published priority, the components of the carry's items are shown.
 fn early_game(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
     let (title, names) = if comp.carousel.is_empty() {
@@ -162,11 +163,38 @@ fn early_game(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
     };
     let holders = comp.early.iter().filter(|unit| !unit.items.is_empty());
     let holders: Vec<_> = holders.collect();
-    if names.is_empty() && holders.is_empty() {
+    if names.is_empty() && comp.early.is_empty() {
         return;
     }
+    let (keep, replace) = suggest::early_units(comp);
+    let traits: Vec<String> = suggest::active_traits(view.store, &comp.early)
+        .into_iter()
+        .map(|(name, count)| format!("{} {count}", view.store.local(name)))
+        .collect();
     theme::list(ui, tr("Początek gry", "Early game"), |ui| {
         let mut first = true;
+        // The traits belong to the whole board, so only one line names them.
+        let mut traits = traits.join(", ");
+        for (title, units) in [
+            (
+                tr("Etap 2, zostają do końca", "Stage 2, stay in the comp"),
+                keep,
+            ),
+            (
+                tr("Etap 2, później do wymiany", "Stage 2, replaced later"),
+                replace,
+            ),
+        ] {
+            if units.is_empty() {
+                continue;
+            }
+            theme::row(ui, first, title, &std::mem::take(&mut traits), |ui| {
+                for name in units.into_iter().rev() {
+                    view.icon(ui, name, 26.0, false);
+                }
+            });
+            first = false;
+        }
         if !names.is_empty() {
             theme::row(ui, first, title, "", |ui| {
                 // Rows are filled from the right edge.
