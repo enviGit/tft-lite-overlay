@@ -216,7 +216,7 @@ try {
     "Following rerolls: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
     Save-Screen "f9-reroll"
     # Items on the bench: the real icons at the size the game uses.
-    $version = (Get-Content $icons -Raw | ConvertFrom-Json).version
+    $version = (Get-Content $icons -Raw | ConvertFrom-Json).version.Split("+")[0]
     $form.Controls.Clear()
     $side = [int]($area.Height * 0.044); $row = 0
     foreach ($id in "Component_BFSword", "Component_GiantsBelt", "Artifact_Dawncore", "BlueBuffRadiant", "KDA19_Emblem", "Consumable_LesserChampionDuplicator") {
@@ -271,6 +271,9 @@ try {
     Send-Key 0x79
     Wait-Pumping 1500
     Save-Screen "bar"
+    Send-Click 187 142 # the last comp of plan B
+    Wait-Pumping 700
+    Save-Screen "bar-plan-b"
     $form.Controls.Clear()
     $slot = 0
     foreach ($name in "Latent Forge", "Branching Out", "Cheat Code") {

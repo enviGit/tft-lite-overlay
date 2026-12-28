@@ -76,12 +76,8 @@ impl Pack {
             pixels: Vec::with_capacity(jobs.icons.len() * CELL_BYTES),
         };
         let mut missing = 0;
-        for (kind, id) in &jobs.icons {
-            let url = format!(
-                "https://ddragon.leagueoflegends.com/cdn/{}/img/{kind}/{id}.png",
-                jobs.version
-            );
-            match decode(&http, &url) {
+        for (id, url) in &jobs.icons {
+            match decode(&http, url) {
                 Ok(pixels) if pixels.len() == CELL_BYTES => {
                     pack.index.ids.push(id.clone());
                     pack.pixels.extend_from_slice(&pixels);
@@ -103,19 +99,38 @@ impl Pack {
 /// What to download, detached from the store so a thread can own it.
 pub struct Jobs {
     version: String,
-    icons: Vec<(&'static str, String)>,
+    /// Id and address of each icon.
+    icons: Vec<(String, String)>,
 }
 
 impl Jobs {
+    /// Changes with the patch, and when icons from elsewhere are added.
+    pub fn version(data: &DataSet) -> String {
+        let extra = data.augments.iter().filter(|a| a.icon.is_some()).count();
+        format!("{}+{extra}", data.data_version)
+    }
+
     pub fn new(data: &DataSet) -> Self {
-        let augments = data.augments.iter().map(|a| ("tft-augment", a.id.clone()));
+        let official = |kind: &str, id: &String| {
+            // A plus would be read as a space.
+            let url = format!(
+                "https://ddragon.leagueoflegends.com/cdn/{}/img/{kind}/{}.png",
+                data.data_version,
+                id.replace('+', "%2B")
+            );
+            (id.clone(), url)
+        };
+        let augments = data.augments.iter().map(|a| match &a.icon {
+            Some(url) => (a.id.clone(), url.clone()),
+            None => official("tft-augment", &a.id),
+        });
         let champions = data
             .champions
             .iter()
-            .map(|c| ("tft-champion", c.id.clone()));
-        let items = data.items.iter().map(|i| ("tft-item", i.id.clone()));
+            .map(|c| official("tft-champion", &c.id));
+        let items = data.items.iter().map(|i| official("tft-item", &i.id));
         Self {
-            version: data.data_version.clone(),
+            version: Self::version(data),
             icons: champions.chain(items).chain(augments).collect(),
         }
     }

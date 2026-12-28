@@ -10,7 +10,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 ## Features
 
 - **Start** - click what the first rounds dropped and see which comps fit and why: items to craft, artifacts, radiants, emblems, duplicators
-- **Augments** - press one key to see one overall grade (S to D, with plus and minus) for the three offered augments; rerolls update on their own
+- **Augments** - press one key to see one overall grade (S to D, with plus and minus) for the three offered augments and the best pick for your comp; rerolls update on their own
 - **Board** - positioning, carousel priority, first items, best in slot, 3-star targets and late game swaps
 - **Bar** - pin a comp and the window shrinks to a small bar: who to buy, what to build, when to level
 - **Plan B** - other comps that keep most of your items and units

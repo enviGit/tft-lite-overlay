@@ -50,6 +50,7 @@ pub fn augments(
     view: &View,
     state: &augments_tab::State,
     cards: [Option<usize>; 3],
+    comp: Option<usize>,
 ) -> Output {
     let mut output = Output::default();
     ui.horizontal(|ui| {
@@ -60,6 +61,7 @@ pub fn augments(
         });
     });
     ui.add_space(4.0);
+    let best = view.store.best_augment(cards, comp);
     for (slot, card) in cards.into_iter().enumerate() {
         let (rect, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
@@ -76,7 +78,18 @@ pub fn augments(
         let name = augment.map_or(tr("nie rozpoznano", "not recognised"), |augment| {
             augments_tab::names(augment).0
         });
-        ui.painter().with_clip_rect(rect).text(
+        let mut name_rect = rect;
+        if let Some(index) = card {
+            let best = best == Some(slot);
+            if best {
+                let frame = Stroke::new(1.5, GOLD);
+                ui.painter()
+                    .rect_stroke(rect, 5.0, frame, StrokeKind::Inside);
+            }
+            let mark = augments_tab::paint_mark(ui.painter(), view, rect, comp, index, best);
+            name_rect.set_right(mark);
+        }
+        ui.painter().with_clip_rect(name_rect).text(
             pos2(rect.left() + 74.0, middle),
             Align2::LEFT_CENTER,
             name,

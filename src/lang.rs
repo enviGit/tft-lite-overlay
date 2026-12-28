@@ -3,29 +3,15 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
-use windows::Win32::Globalization::GetUserDefaultUILanguage;
 
 static ENGLISH: AtomicBool = AtomicBool::new(false);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Lang {
     Pl,
+    #[default]
     En,
-}
-
-impl Default for Lang {
-    /// Follows the language of Windows.
-    fn default() -> Self {
-        const POLISH: u16 = 0x15;
-        // SAFETY: no arguments, no preconditions.
-        let primary = unsafe { GetUserDefaultUILanguage() } & 0x3ff;
-        if primary == POLISH {
-            Lang::Pl
-        } else {
-            Lang::En
-        }
-    }
 }
 
 impl Lang {

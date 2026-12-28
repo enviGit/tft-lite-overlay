@@ -163,6 +163,8 @@ pub struct Augment {
     /// Ids that tier list sites use for the same augment.
     #[serde(default)]
     pub aliases: Vec<String>,
+    /// Address of the icon, for augments that Data Dragon has none for.
+    pub icon: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -281,6 +283,12 @@ pub struct Comp {
     /// Other builds that work, such as artifacts.
     #[serde(default)]
     pub alt_builds: Vec<UnitItems>,
+    /// Ids of the augments the guide wants most.
+    #[serde(default)]
+    pub augments: Vec<String>,
+    /// Ids of others that also go well with the comp.
+    #[serde(default)]
+    pub good_augments: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -555,6 +563,7 @@ mod tests {
         // Files from older versions have no keys.
         let old: UserSettings = serde_json::from_str(r#"{"lang":"en"}"#).unwrap();
         assert_eq!(old.keys, Keys::default());
+        assert_eq!(UserSettings::default().lang, Lang::En);
     }
 
     #[test]

@@ -37,6 +37,10 @@ const METATFT_ITEMS: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items
 const ITEM_MIN_GAMES: u32 = 50;
 /// Champions kept per item.
 const ITEM_UNITS: usize = 12;
+const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-comps-api/unit_items_processed";
+/// The data file of this project, so names can change without a new release.
+const GAME_DATA: &str =
+    "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -58,12 +62,18 @@ pub struct Synced {
     pub ranked: Vec<CompStat>,
     pub double_up: Vec<CompStat>,
     pub item_fits: ItemFits,
+    /// Patch of the statistics, with the letter of a hotfix: 19.2b.
+    pub patch: String,
+    /// Day of the last change to the pro ratings.
+    pub rated: String,
 }
 
 impl Synced {
     pub fn is_stale(&self, set: u32) -> bool {
         self.set != set
             || self.item_fits.is_empty()
+            || self.patch.is_empty()
+            || self.comps.iter().all(|comp| comp.augments.is_empty())
             || now().saturating_sub(self.fetched) > MAX_AGE_SECS
     }
 }
@@ -81,6 +91,10 @@ pub struct SyncResult {
     pub ranked: Result<Vec<CompStat>, String>,
     pub double_up: Result<Vec<CompStat>, String>,
     pub item_fits: Result<ItemFits, String>,
+    pub patch: Result<String, String>,
+    pub rated: Option<String>,
+    /// Text of the data file, not checked yet.
+    pub game_data: Result<String, String>,
 }
 
 /// Translates the ids used by the sites into the names used here.
@@ -147,8 +161,16 @@ pub fn download(lookup: &Lookup) -> SyncResult {
     let stats = |queue: u32| {
         get(&format!("{METATFT_COMPS}{queue}")).and_then(|raw| metatft_comps(&raw, queue, lookup))
     };
+    let augments = get(ACADEMY_AUGMENTS);
     SyncResult {
-        academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
+        rated: augments
+            .as_ref()
+            .ok()
+            .and_then(|raw| academy_date(raw, lookup.set)),
+        academy: augments.and_then(|raw| academy_augments(&raw, lookup)),
+        patch: get(METATFT_PATCH).and_then(|raw| metatft_patch(&raw)),
+        game_data: get(GAME_DATA)
+            .and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
         metatft: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, lookup)),
         comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, lookup)),
         ranked: stats(1100),
@@ -337,6 +359,47 @@ fn metatft_comps(raw: &[u8], queue: u32, lookup: &Lookup) -> Result<Vec<CompStat
         .collect())
 }
 
+fn metatft_patch(raw: &[u8]) -> Result<String, String> {
+    #[derive(Deserialize)]
+    struct Response {
+        region_patch_adjustment: Adjustment,
+    }
+    #[derive(Deserialize)]
+    struct Adjustment {
+        selected_patch: Patch,
+    }
+    #[derive(Deserialize)]
+    struct Patch {
+        patch: String,
+        /// Letter of the hotfix.
+        b_patch_version: Option<String>,
+    }
+    let patch = decode::<Response>(raw)?
+        .region_patch_adjustment
+        .selected_patch;
+    Ok(patch.patch + &patch.b_patch_version.unwrap_or_default())
+}
+
+/// Day on which the tier lists of this set last changed.
+fn academy_date(raw: &[u8], set: u32) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Response {
+        augments_tierlists: Vec<List>,
+    }
+    #[derive(Deserialize)]
+    struct List {
+        set: u32,
+        updated: Option<String>,
+    }
+    let response: Response = decode(raw).ok()?;
+    let lists = response.augments_tierlists.into_iter();
+    let last = lists
+        .filter(|list| list.set == set)
+        .filter_map(|list| list.updated)
+        .max()?;
+    last.get(..10).map(str::to_owned)
+}
+
 fn metatft_items(raw: &[u8], lookup: &Lookup) -> Result<ItemFits, String> {
     #[derive(Deserialize)]
     struct Response {
@@ -430,6 +493,10 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
         alt_builds: Vec<Unit>,
         #[serde(default)]
         carousel: Vec<Id>,
+        #[serde(default)]
+        augments: Vec<Id>,
+        #[serde(default)]
+        overlay_augments: Vec<Id>,
     }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -468,6 +535,12 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
                     items: items(&unit.items),
                 })
             })
+            .collect()
+    };
+
+    let augments = |list: &[Id]| -> Vec<String> {
+        list.iter()
+            .filter_map(|augment| lookup.augments.get(&augment.api_name).cloned())
             .collect()
     };
 
@@ -530,6 +603,8 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
             carry: guide.main_champion.and_then(|id| champion(&id.api_name)),
             early: with_items(&guide.early_comp),
             alt_builds: with_items(&guide.alt_builds),
+            augments: augments(&guide.augments),
+            good_augments: augments(&guide.overlay_augments),
             carousel: guide
                 .carousel
                 .iter()
@@ -596,6 +671,22 @@ mod tests {
     }
 
     #[test]
+    fn the_patch_keeps_its_hotfix_letter() {
+        let raw = |letter: &str| {
+            format!(
+                r#"{{"region_patch_adjustment":{{"selected_patch":{{"patch":"19.2","b_patch_version":{letter}}}}}}}"#
+            )
+        };
+        assert_eq!(metatft_patch(raw("\"b\"").as_bytes()).unwrap(), "19.2b");
+        assert_eq!(metatft_patch(raw("null").as_bytes()).unwrap(), "19.2");
+        let raw = br#"{"augments_tierlists":[
+            {"set":19,"updated":"2026-12-24 06:00:28.033Z"},
+            {"set":19,"updated":"2026-12-27 06:00:28.033Z"},
+            {"set":18,"updated":"2027-01-01 06:00:28.033Z"},{"set":19}]}"#;
+        assert_eq!(academy_date(raw, 19).as_deref(), Some("2026-12-27"));
+    }
+
+    #[test]
     fn rejects_metatft_list_for_another_set() {
         let raw = |set| {
             format!(
@@ -622,6 +713,8 @@ mod tests {
              "mainChampion":{"apiName":"DA_Qiyana19","cost":2},
              "earlyComp":[{"apiName":"DA_Ekko19","items":["DA_HandOfJustice"],"stars":2}],
              "carousel":[{"apiName":"DA_Component_BFSword"}],
+             "augments":[{"apiName":"DA_SoloPlate","disabled":false},{"apiName":"DA_Nope"}],
+             "overlayAugments":[{"apiName":"DA_TradeSector"}],
              "tips":[{"stage":"Stage 2","tip":"Win"}]},
             {"title":"Draft","set":19,"tier":"S","isPublic":false,"compSlug":"d","finalComp":[]}]}"#;
         let comps = academy_comps(raw, &Lookup::new(&embedded())).unwrap();
@@ -636,6 +729,8 @@ mod tests {
         assert_eq!(comp.carry.as_deref(), Some("Qiyana"));
         assert_eq!(comp.early[0].items, ["Hand Of Justice"]);
         assert_eq!(comp.carousel, ["B.F. Sword"]);
+        assert_eq!(comp.augments, ["DA_SoloPlate"]);
+        assert_eq!(comp.good_augments, ["DA_TradeSector"]);
     }
 
     #[test]

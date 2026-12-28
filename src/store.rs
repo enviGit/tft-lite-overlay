@@ -18,6 +18,8 @@ use crate::{
 };
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
+/// Downloaded copy of the data file, next to the settings.
+const DOWNLOADED: &str = "set19.json";
 const SCHEMA: u32 = 3;
 /// Share of common units above which a comp is matched with MetaTFT statistics.
 const MIN_OVERLAP: f32 = 0.45;
@@ -126,14 +128,27 @@ impl Store {
             .as_ref()
             .map(|path| path.with_file_name("sources.json"));
 
-        let mut data = None;
-        if let Some(path) = external.filter(|path| path.exists()) {
+        // The file next to the program, or a newer one that was downloaded.
+        let downloaded = settings_path
+            .as_ref()
+            .map(|path| path.with_file_name(DOWNLOADED));
+        let mut data: Option<DataSet> = None;
+        for path in external.into_iter().chain(downloaded.as_deref()) {
+            if !path.exists() {
+                continue;
+            }
             let loaded = fs::read_to_string(path)
                 .map_err(|e| e.to_string())
                 .and_then(|text| parse(&text));
             match loaded {
-                Ok(parsed) => data = Some(parsed),
-                Err(e) => warnings.push(format!("data/set19.json: {e}")),
+                Ok(parsed) => {
+                    if data.as_ref().is_none_or(|data| parsed.updated > data.updated) {
+                        data = Some(parsed);
+                    }
+                }
+                // A copy left by an older version is simply not used.
+                Err(_) if Some(path) == downloaded.as_deref() => {}
+                Err(e) => warnings.push(format!("{}: {e}", path.display())),
             }
         }
         let data = data.unwrap_or_else(|| parse(EMBEDDED).expect("embedded data is tested in CI"));
@@ -192,7 +207,8 @@ impl Store {
     }
 
     /// Merges a download; whatever failed keeps its previous local copy.
-    pub fn apply_sync(&mut self, result: SyncResult) -> Result<(), String> {
+    /// Returns true when new game data waits for a restart.
+    pub fn apply_sync(&mut self, result: SyncResult) -> Result<bool, String> {
         let mut errors = Vec::new();
         let mut updated = false;
         if self.synced.set != self.data.set {
@@ -227,6 +243,29 @@ impl Store {
             tr("MetaTFT (itemy)", "MetaTFT (items)"),
             result.item_fits.map(|fits| synced.item_fits = fits),
         );
+        keep(
+            "MetaTFT (patch)",
+            result.patch.map(|patch| synced.patch = patch),
+        );
+        if let Some(rated) = result.rated {
+            synced.rated = rated;
+        }
+        let path = self
+            .synced_path
+            .as_ref()
+            .map(|path| path.with_file_name(DOWNLOADED));
+        let mut newer = false;
+        let game_data = result.game_data.and_then(|text| {
+            newer = parse(&text)?.updated > self.data.updated;
+            match path {
+                Some(path) if newer => fs::write(path, text).map_err(|e| e.to_string()),
+                _ => Ok(()),
+            }
+        });
+        if let Err(e) = game_data {
+            newer = false;
+            errors.push(format!("{}: {e}", tr("dane gry", "game data")));
+        }
         if updated {
             self.synced.set = self.data.set;
             self.synced.fetched = now();
@@ -237,7 +276,7 @@ impl Store {
             }
         }
         if errors.is_empty() {
-            Ok(())
+            Ok(newer)
         } else {
             Err(errors.join("\n"))
         }
@@ -286,6 +325,54 @@ impl Store {
                 })
             }),
         }
+    }
+
+    /// How strongly the guide of a comp recommends an augment, in tiers.
+    pub fn augment_fit(&self, comp: usize, augment: usize) -> f32 {
+        let (Some(comp), Some(augment)) = (self.comps.get(comp), self.data.augments.get(augment))
+        else {
+            return 0.0;
+        };
+        if comp.augments.contains(&augment.id) {
+            1.0
+        } else if comp.good_augments.contains(&augment.id) {
+            0.6
+        } else {
+            0.0
+        }
+    }
+
+    /// The strongest of the offered augments: the overall rating, raised for
+    /// those that suit the chosen comp. None when there is no clear winner.
+    pub fn best_augment(&self, cards: [Option<usize>; 3], comp: Option<usize>) -> Option<usize> {
+        let score = |card: Option<usize>| -> Option<f32> {
+            let augment = card?;
+            let fit = comp.map_or(0.0, |comp| self.augment_fit(comp, augment));
+            Some(self.rating(augment)?.score + fit)
+        };
+        let mut scores: Vec<(f32, usize)> = cards
+            .into_iter()
+            .enumerate()
+            .filter_map(|(slot, card)| Some((score(card)?, slot)))
+            .collect();
+        scores.sort_by(|a, b| b.0.total_cmp(&a.0));
+        match scores[..] {
+            [first, second, ..] if first.0 - second.0 > 0.05 => Some(first.1),
+            _ => None,
+        }
+    }
+
+    /// "Patch 19.2b, ratings from 2026-12-27", or None before a download.
+    pub fn data_age(&self) -> Option<String> {
+        let Synced { patch, rated, .. } = &self.synced;
+        if patch.is_empty() {
+            return None;
+        }
+        let mut text = format!("Patch {patch}");
+        if !rated.is_empty() {
+            text += &format!(", {} {rated}", tr("oceny z", "ratings from"));
+        }
+        Some(text)
     }
 
     pub fn set_own_rating(&mut self, index: usize, tier: Option<Tier>) {
@@ -700,6 +787,58 @@ mod tests {
     }
 
     #[test]
+    fn newer_game_data_is_kept_for_the_next_start() {
+        let dir = std::env::temp_dir().join(format!("tft-lite-data-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let settings = Some(dir.join("user.json"));
+        let mut store = Store::load_from(None, settings.clone());
+        let today = store.data.updated.clone();
+        let sync = |text: String| SyncResult {
+            academy: Ok(Default::default()),
+            metatft: Ok(Default::default()),
+            comps: Ok(Vec::new()),
+            ranked: Ok(Vec::new()),
+            double_up: Ok(Vec::new()),
+            item_fits: Ok(Default::default()),
+            patch: Ok("19.3".into()),
+            rated: None,
+            game_data: Ok(text),
+        };
+        assert!(store.apply_sync(sync("{}".into())).is_err());
+        let field = |day: &str| format!("\"updated\": \"{day}\"");
+        assert!(EMBEDDED.contains(&field(&today)));
+        let newer = EMBEDDED.replace(&field(&today), &field("2999-01-01"));
+        assert_eq!(store.apply_sync(sync(newer)), Ok(true));
+        let next = Store::load_from(None, settings);
+        assert_eq!(next.data.updated, "2999-01-01");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_best_augment_depends_on_the_comp() {
+        let mut store = Store::for_tests();
+        let ids: Vec<String> = store.data.augments[..3]
+            .iter()
+            .map(|augment| augment.id.clone())
+            .collect();
+        store.synced.academy = [
+            (ids[0].clone(), 4.0),
+            (ids[1].clone(), 3.5),
+            (ids[2].clone(), 3.0),
+        ]
+        .into();
+        let cards = [Some(0), Some(1), Some(2)];
+        assert_eq!(store.best_augment(cards, None), Some(0));
+        assert_eq!(store.best_augment(cards, Some(0)), Some(0));
+        store.comps[0].augments = vec![ids[1].clone()];
+        store.comps[0].good_augments = vec![ids[2].clone()];
+        assert_eq!(store.best_augment(cards, Some(0)), Some(1));
+        // One card alone, or a tie, is no choice to recommend.
+        assert_eq!(store.best_augment([Some(0), None, None], None), None);
+        assert_eq!(store.best_augment([Some(0), Some(0), None], None), None);
+    }
+
+    #[test]
     fn sources_average_and_own_ratings_survive_a_restart() {
         let dir = std::env::temp_dir().join(format!("tft-lite-test-{}", std::process::id()));
         let path = dir.join("user.json");
@@ -726,7 +865,11 @@ mod tests {
                 ranked: Ok(Vec::new()),
                 double_up: Ok(vec![stat]),
                 item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
+                patch: Ok("19.2b".into()),
+                rated: Some("2026-12-27".into()),
+                game_data: Ok(EMBEDDED.into()),
             })
+            .map(|newer| assert!(!newer, "the same data is not an update"))
             .unwrap();
         assert_eq!(tier(&store), Some((Tier::A, false)));
         assert_eq!(store.rating(0).unwrap().grade(), "A+");
@@ -742,8 +885,12 @@ mod tests {
             ranked: Err("offline".into()),
             double_up: Err("offline".into()),
             item_fits: Err("offline".into()),
+            patch: Err("offline".into()),
+            rated: None,
+            game_data: Err("offline".into()),
         });
         assert!(failed.is_err());
+        assert_eq!(store.synced.patch, "19.2b");
         assert_eq!(tier(&store), Some((Tier::B, false)));
 
         store.settings.rating_source = RatingSource::Average;

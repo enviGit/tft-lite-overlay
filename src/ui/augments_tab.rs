@@ -3,11 +3,11 @@
 use std::time::Instant;
 
 use eframe::egui::{
-    self, Align, Label, Layout, Rect, RichText, ScrollArea, TextEdit, UiBuilder,
+    self, Align, Align2, FontId, Label, Layout, Painter, Rect, RichText, ScrollArea, TextEdit, UiBuilder,
     pos2, vec2,
 };
 
-use super::{ACCENT, MUTED, card, mode_label, theme::{glow, grade_badge}, tier_text};
+use super::{ACCENT, GOLD, MUTED, View, card, mode_label, theme::{glow, grade_badge}, tier_text};
 use crate::{
     icons::Icons,
     lang::{is_english, tr},
@@ -57,12 +57,52 @@ pub fn names(augment: &Augment) -> (&str, Option<&str>) {
     }
 }
 
-/// Returns true when settings changed and should be saved.
+/// Marks an augment that suits the chosen comp, or wins the choice, with a
+/// short note and the carry at the right edge. Returns where the mark starts.
+pub fn paint_mark(
+    painter: &Painter,
+    view: &View,
+    rect: Rect,
+    comp: Option<usize>,
+    augment: usize,
+    best: bool,
+) -> f32 {
+    let fit = comp.map_or(0.0, |comp| view.store.augment_fit(comp, augment));
+    let mut right = rect.right() - 6.0;
+    if fit > 0.0
+        && let Some(carry) = comp.and_then(|comp| view.store.comps.get(comp)?.carry.as_ref())
+    {
+        let size = vec2(22.0, 22.0);
+        let icon = Rect::from_center_size(pos2(right - 11.0, rect.center().y), size);
+        view.paint(painter, carry, icon);
+        right = icon.left() - 6.0;
+    }
+    let note = if best {
+        tr("najlepszy wybór", "best pick")
+    } else if fit >= 1.0 {
+        tr("polecany tu", "great here")
+    } else if fit > 0.0 {
+        tr("pasuje", "fits")
+    } else {
+        return right;
+    };
+    let color = if best { GOLD } else { ACCENT };
+    let at = pos2(right, rect.center().y);
+    let font = FontId::proportional(12.0);
+    painter
+        .text(at, Align2::RIGHT_CENTER, note, font, color)
+        .left()
+        - 6.0
+}
+
+/// `comp` is the comp the player chose, if any. Returns true when settings
+/// changed and should be saved.
 pub fn show(
     ui: &mut egui::Ui,
     store: &mut Store,
     icons: Option<&Icons>,
     state: &mut State,
+    comp: Option<usize>,
 ) -> bool {
     let mut changed = false;
     if store.settings.mode == Mode::DoubleUp {
@@ -112,11 +152,16 @@ pub fn show(
                 if ui.small_button(tr("wyczyść", "clear")).clicked() {
                     state.scanned = None;
                 }
+                if let Some(comp) = comp.and_then(|comp| store.comps.get(comp)) {
+                    let text = format!("{} {}", tr("pod kompozycję", "for"), comp.name);
+                    ui.label(RichText::new(text).small().color(MUTED));
+                }
             });
+            let best = store.best_augment(scanned, comp);
             for (slot, found) in scanned.into_iter().enumerate() {
                 match found {
                     Some(index) => {
-                        let (rect, rated) = row(ui, store, icons, index);
+                        let (rect, rated) = row(ui, store, icons, index, comp, best == Some(slot));
                         changed |= rated;
                         glow(ui, rect, state.glow(slot));
                     }
@@ -156,25 +201,29 @@ pub fn show(
         })
         .map(|(index, _)| (store.rating(index), index))
         .filter(|(rating, _)| state.tier.is_none() || rating.map(|r| r.tier) == state.tier)
-        .map(|(rating, index)| (rating.map_or(0.0, |r| r.score), index))
+        .map(|(rating, index)| {
+            let fit = comp.map_or(0.0, |comp| store.augment_fit(comp, index));
+            (rating.map_or(0.0, |r| r.score) + fit, index)
+        })
         .collect();
     // Best first; the sort is stable and the data is already sorted by name.
     rows.sort_by(|a, b| b.0.total_cmp(&a.0));
 
-    ui.label(
-        RichText::new(tr(
-            "Najedź, aby zobaczyć oceny źródeł. Prawy klik ustawia własną (*).",
-            "Hover for the rating of each source. Right click sets your own (*).",
-        ))
-        .small()
-        .color(MUTED),
-    );
+    let mut help = tr(
+        "Najedź: oceny źródeł. Prawy klik: własna (*).",
+        "Hover: rating of each source. Right click: your own (*).",
+    )
+    .to_owned();
+    if let Some(age) = store.data_age() {
+        help += &format!(" {age}.");
+    }
+    ui.label(RichText::new(help).small().color(MUTED));
 
     ScrollArea::vertical()
         .auto_shrink(false)
         .show_rows(ui, ROW, rows.len(), |ui, range| {
             for (_, index) in &rows[range] {
-                changed |= row(ui, store, icons, *index).1;
+                changed |= row(ui, store, icons, *index, comp, false).1;
             }
         });
     changed
@@ -186,6 +235,8 @@ fn row(
     store: &mut Store,
     icons: Option<&Icons>,
     index: usize,
+    comp: Option<usize>,
+    best: bool,
 ) -> (Rect, bool) {
     let mode = store.settings.mode;
     let rating = store.rating(index);
@@ -210,7 +261,7 @@ fn row(
         ""
     };
 
-    let response = card(ui, ROW, false);
+    let response = card(ui, ROW, best);
     let rect = response.rect;
     let middle = rect.center().y;
     let painter = ui.painter();
@@ -228,9 +279,11 @@ fn row(
             Rect::from_center_size(center, vec2(26.0, 26.0)),
         );
     }
+    let view = View { store, icons };
+    let mark = paint_mark(painter, &view, rect, comp, index, best);
     let name_rect = Rect::from_min_max(
         pos2(rect.left() + 68.0, rect.top()),
-        pos2(rect.right() - 8.0, rect.bottom()),
+        pos2(mark, rect.bottom()),
     );
     let content = UiBuilder::new()
         .max_rect(name_rect)

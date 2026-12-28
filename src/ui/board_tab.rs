@@ -3,7 +3,7 @@
 use eframe::egui::{self, Align, Color32, FontId, Layout, Pos2, Rect, RichText, Sense, Shape, Stroke, UiBuilder, pos2, vec2};
 
 use super::{
-    ACCENT, MUTED, View, badge, card, comp_header, comp_notes, cost_color, heading,
+    ACCENT, MUTED, View, augments_tab::names, badge, card, comp_header, comp_notes, cost_color, heading,
     theme::{EMPTY, bold},
 };
 use crate::{
@@ -110,6 +110,7 @@ pub fn show(
         });
     }
 
+    augments(ui, &view, comp);
     let next = alternatives(ui, &view, opener, *selected);
     comp_notes(ui, comp);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
@@ -274,6 +275,41 @@ fn draw_unit(
         let at = middle + vec2(offset, radius * 0.55);
         view.paint(painter, item, Rect::from_center_size(at, vec2(size, size)));
     }
+}
+
+/// Augments the guide recommends for this comp, best rated first.
+fn augments(ui: &mut egui::Ui, view: &View, comp: &Comp) {
+    let mut wanted: Vec<(f32, usize)> = comp
+        .augments
+        .iter()
+        .chain(&comp.good_augments)
+        .filter_map(|id| view.store.data.augments.iter().position(|a| a.id == *id))
+        .map(|index| (view.store.rating(index).map_or(0.0, |r| r.score), index))
+        .collect();
+    if wanted.is_empty() {
+        return;
+    }
+    wanted.sort_by(|a, b| b.0.total_cmp(&a.0));
+    heading(
+        ui,
+        tr("Augmenty pod tę kompozycję", "Augments for this comp"),
+    );
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+        for (_, index) in wanted {
+            let augment = &view.store.data.augments[index];
+            let name = names(augment).0;
+            let (rect, response) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
+            let painted = view
+                .icons
+                .is_some_and(|icons| icons.paint(ui.painter(), &augment.id, rect));
+            if !painted {
+                view.paint(ui.painter(), name, rect);
+            }
+            let grade = view.store.rating(index).map_or("-", |r| r.grade());
+            response.on_hover_text(format!("{name} ({grade})"));
+        }
+    });
 }
 
 /// Comps to turn to when this one does not work out. Returns the clicked one.

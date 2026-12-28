@@ -3,17 +3,21 @@
 
 Names come from Riot Data Dragon. It lacks champion traits and a few augments,
 and tier list sites use some other ids, so TFTAcademy and MetaTFT fill the gaps.
+CommunityDragon has the Polish names and icons of augments missing there.
 Usage: python tools/update_data.py [--version 16.24.1]
 """
 import argparse
+import datetime
 import json
 import pathlib
+import re
 import urllib.request
 
 BASE = "https://ddragon.leagueoflegends.com"
 ACADEMY = "https://tftacademy.com/api/assets"
 METATFT_TIERS = "https://api-hc.metatft.com/tft-stat-api/augments_tiers"
 METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_en_us.json"
+GAME_FILES = "https://raw.communitydragon.org/latest"
 # The panel counts stars here, or the step is not a number of champions.
 UNCOUNTED = {"K/DA", "Beach Pop", "Mystical Instrument"}
 # Given to different champions during a game.
@@ -70,6 +74,32 @@ def add_other_ids(augments, extra):
     augments.sort(key=lambda a: (a["name"], a["id"]))
 
 
+def fill_gaps(augments, official):
+    """Polish names and icon addresses of augments that Data Dragon lacks."""
+    files = {
+        locale: {i["apiName"]: i for i in get(f"{GAME_FILES}/cdragon/tft/{locale}.json")["items"]}
+        for locale in ("en_us", "pl_pl")
+    }
+    for augment in augments:
+        if augment["id"] in official:
+            continue
+        # Some variants have no entry of their own, only the base augment has.
+        base = re.sub(r"(Silver|Gold|Prismatic|Plus)$", "", augment["id"])
+        key = next((k for k in (augment["id"], base) if k in files["en_us"]), None)
+        if not key:
+            print("no game data for", augment["id"])
+            continue
+        english, polish = files["en_us"][key], files["pl_pl"].get(key, {})
+        name = polish.get("name")
+        if key != augment["id"] and name:
+            # The same text with another number, such as "Gain 28 Gold".
+            for old, new in zip(re.findall(r"\d+", english["name"]), re.findall(r"\d+", augment["name"])):
+                name = name.replace(old, new)
+        if name and name != augment["name"]:
+            augment["name_pl"] = name
+        augment["icon"] = f"{GAME_FILES}/game/" + re.sub(r"\.\w+$", ".png", english["icon"].lower())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version")
@@ -77,6 +107,7 @@ def main():
     data = json.loads(FILE.read_text(encoding="utf-8"))
 
     augments = merged(version, "tft-augments")
+    official = {a["id"] for a in augments}
     extra = {a["apiName"]: a["name"] for a in get(f"{ACADEMY}/augments")["augments"]}
     metatft = get(METATFT_NAMES)
     lookup = {a["apiName"]: a["name"] for a in metatft["augments"]}
@@ -84,6 +115,7 @@ def main():
         for entry in tier["content"]:
             extra.setdefault(entry["id"], lookup.get(entry["id"]))
     add_other_ids(augments, extra)
+    fill_gaps(augments, official)
 
     traits = merged(version, "tft-trait")
     trait_names = {t["id"]: t["name"] for t in traits}
@@ -109,6 +141,7 @@ def main():
         if len(recipes.get(item["id"], [])) == 2:
             item["recipe"] = recipes[item["id"]]
     data.update(
+        updated=datetime.date.today().isoformat(),
         data_version=version, augments=augments, champions=champions, traits=traits, items=items
     )
     FILE.write_text(

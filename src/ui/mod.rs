@@ -26,7 +26,7 @@ use crate::{
     capture::keep_on_top,
     hotkey::{self, Event, Hotkeys, ScanConfig},
     icons::{Icons, Jobs, Pack},
-    lang::{Lang, tr},
+    lang::{Lang, is_english, tr},
     model::{Comp, Key, KeyOf, Keys, Mode, Round, Tier, UserSettings},
     sources::{self, Lookup},
     store::Store,
@@ -88,6 +88,8 @@ pub struct App {
     augments: augments_tab::State,
     /// Index into `store.comps`, shared by the board and tempo tabs.
     comp: usize,
+    /// The player picked that comp; until then it is only the top one.
+    chosen: bool,
     opener: Opener,
     /// At the last state scan.
     round: Option<Round>,
@@ -148,6 +150,7 @@ impl App {
             settings_dirty: false,
             augments: augments_tab::State::default(),
             comp: 0,
+            chosen: false,
             opener: Opener::default(),
             round: None,
             compact: false,
@@ -186,7 +189,7 @@ impl App {
         let dir = self.store.cache_dir().map(std::path::Path::to_path_buf);
         let cached = dir
             .as_ref()
-            .and_then(|dir| Pack::load(dir, &self.store.data.data_version));
+            .and_then(|dir| Pack::load(dir, &Jobs::version(&self.store.data)));
         if let Some(pack) = cached {
             self.use_icons(pack, ctx);
             return;
@@ -270,13 +273,25 @@ impl App {
             Event::Synced(result) => {
                 self.syncing = false;
                 let selected = self.store.comps.get(self.comp).map(|c| c.source.clone());
-                if let Err(e) = self.store.apply_sync(*result) {
-                    let intro = tr("Nie wszystko pobrano.", "Some downloads failed.");
-                    self.status = Some(format!("{intro} {e}"));
+                match self.store.apply_sync(*result) {
+                    Ok(false) => {}
+                    Ok(true) => {
+                        let text = tr(
+                            "Pobrano nowe dane gry. Uruchom nakładkę ponownie, aby ich użyć.",
+                            "New game data is ready. Restart the overlay to use it.",
+                        );
+                        self.status = Some(text.into());
+                    }
+                    Err(e) => {
+                        let intro = tr("Nie wszystko pobrano.", "Some downloads failed.");
+                        self.status = Some(format!("{intro} {e}"));
+                    }
                 }
                 // The list may have changed under the selected index.
-                self.comp = selected
-                    .and_then(|source| self.store.comps.iter().position(|c| c.source == source))
+                let same = selected
+                    .and_then(|source| self.store.comps.iter().position(|c| c.source == source));
+                self.chosen &= same.is_some();
+                self.comp = same
                     .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);
             }
@@ -367,7 +382,7 @@ impl App {
         };
         let output = match self.augments.scanned {
             Some(cards) if self.augments.live => {
-                compact::augments(ui, &view, &self.augments, cards)
+                compact::augments(ui, &view, &self.augments, cards, Some(self.comp))
             }
             _ => compact::show(ui, &view, &self.opener, self.comp, self.round),
         };
@@ -433,7 +448,7 @@ impl App {
     fn settings_tab(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.label(tr("Język", "Language"));
-            for (lang, name) in [(Lang::Pl, "Polski"), (Lang::En, "English")] {
+            for (lang, name) in [(Lang::En, "English"), (Lang::Pl, "Polski")] {
                 let current = &mut self.store.settings.lang;
                 if ui.selectable_value(current, lang, name).changed() {
                     lang.activate();
@@ -444,7 +459,7 @@ impl App {
         ui.horizontal(|ui| {
             let button = ui.add_enabled(
                 !self.syncing,
-                Button::new(tr("Pobierz tier listy", "Refresh tier lists")),
+                Button::new(tr("Aktualizuj dane", "Update data")),
             );
             if button.clicked() {
                 self.start_sync(&ui.ctx().clone());
@@ -455,13 +470,13 @@ impl App {
             } else if synced.fetched == 0 {
                 tr("jeszcze nic nie pobrano", "nothing downloaded yet").to_owned()
             } else {
-                format!(
-                    "{} h | TFTAcademy {} + {} comps | MetaTFT {}",
-                    sources::now().saturating_sub(synced.fetched) / 3600,
-                    synced.academy.len(),
-                    synced.comps.len(),
-                    synced.metatft.len()
-                )
+                let hours = sources::now().saturating_sub(synced.fetched) / 3600;
+                let age = self.store.data_age().unwrap_or_default();
+                match hours {
+                    0 => format!("{age}, {}", tr("pobrane przed chwilą", "downloaded just now")),
+_ if is_english() => format!("{age}, downloaded {hours} h ago"),
+                    _ => format!("{age}, pobrane {hours} h temu"),
+                }
             };
             ui.label(RichText::new(text).small().color(MUTED));
         });
@@ -569,6 +584,7 @@ impl eframe::App for App {
             .inner_margin(Margin::same(8));
         let compact = self.compact;
         let mut pin = false;
+        let before = self.comp;
         let shown = theme::progress(ui.ctx(), self.opened, 0.18);
         egui::CentralPanel::default()
             .frame(background)
@@ -603,6 +619,7 @@ impl eframe::App for App {
                                 &mut self.store,
                                 self.icons.as_ref(),
                                 &mut self.augments,
+                                self.chosen.then_some(self.comp),
                             );
                         }
                         tab => {
@@ -620,6 +637,7 @@ impl eframe::App for App {
                                             grown,
                                         );
                                         if open {
+                                            self.chosen = true;
                                             self.open_tab(Tab::Board);
                                         }
                                     }
@@ -641,6 +659,7 @@ impl eframe::App for App {
                     }});
             });
 
+        self.chosen |= pin || self.comp != before;
         if pin {
             self.set_compact(true, &ui.ctx().clone());
         }
@@ -809,6 +828,8 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
             )
         ),
     };
+    let age = store.data_age().map(|age| format!(" | {age}"));
+    let text = text + &age.unwrap_or_default();
     ui.label(RichText::new(text).small().color(MUTED));
     pin
 }

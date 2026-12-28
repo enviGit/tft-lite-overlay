@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -300,11 +300,15 @@
   },
   {
    "id": "DA_BronzeForLifeI",
-   "name": "Bronze For Life"
+   "name": "Bronze For Life",
+   "name_pl": "Wieczny Brąz I",
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/bronzeforlife_ii.png"
   },
   {
    "id": "DA_BronzeForLifeII",
-   "name": "Bronze For Life II"
+   "name": "Bronze For Life II",
+   "name_pl": "Wieczny Brąz II",
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/bronzeforlife_iii.png"
   },
   {
    "id": "DA_BuildABud",
@@ -313,7 +317,9 @@
   },
   {
    "id": "DA_BundleOShroomsSilver",
-   "name": "Bundle o' Shrooms"
+   "name": "Bundle o' Shrooms",
+   "name_pl": "Paczka Grzybków",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/bundleoshrooms/t_augmenticon_bundle_o__shrooms.png"
   },
   {
    "id": "DA_BundleOShrooms",
@@ -395,7 +401,9 @@
   },
   {
    "id": "DA_ChallengersGrace",
-   "name": "Challenger's Grace"
+   "name": "Challenger's Grace",
+   "name_pl": "Wdzięk Pretendenta",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/challengersgrace/t_augmenticon_challengersgrace.png"
   },
   {
    "id": "DA_ChampDelivery",
@@ -459,7 +467,9 @@
   },
   {
    "id": "DA_ClockworkAccelerator",
-   "name": "Clockwork Accelerator"
+   "name": "Clockwork Accelerator",
+   "name_pl": "Akcelerator Nakręcanego",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/clockworkaccelerator/t_augmenticon_clockworkaccelerator.png"
   },
   {
    "id": "DA_Cloning",
@@ -478,11 +488,15 @@
   },
   {
    "id": "DA_CognitiveTax",
-   "name": "Cognitive Tax"
+   "name": "Cognitive Tax",
+   "name_pl": "Podatek Poznawczy",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/cognitivetax/t_augmenticon_cognitive-tax_tft_set17.png"
   },
   {
    "id": "DA_CognitiveTaxPlus",
-   "name": "Cognitive Tax+"
+   "name": "Cognitive Tax+",
+   "name_pl": "Podatek Poznawczy+",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/cognitivetax/t_augmenticon_cognitive-tax_tft_set17.png"
   },
   {
    "id": "DA_ComebackStory",
@@ -496,7 +510,9 @@
   },
   {
    "id": "DA_ComponentBuffet",
-   "name": "Component Buffet"
+   "name": "Component Buffet",
+   "name_pl": "Składnikowy Bufet",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/item_shared/content/augment/componentbuffet/t_augmenticon_componentbuffet_silver_big.png"
   },
   {
    "id": "DA_ComponentQuest",
@@ -661,11 +677,15 @@
   },
   {
    "id": "DA_ExplosiveGrowth",
-   "name": "Explosive Growth"
+   "name": "Explosive Growth",
+   "name_pl": "Super Wzrost",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/explosivegrowth/t_augmenticon_explosive-growth.png"
   },
   {
    "id": "DA_ExplosiveGrowthPlus",
-   "name": "Explosive Growth+"
+   "name": "Explosive Growth+",
+   "name_pl": "Super Wzrost+",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/explosivegrowth/t_augmenticon_explosive-growth.png"
   },
   {
    "id": "DA_ExtraBuckles",
@@ -747,7 +767,9 @@
   },
   {
    "id": "DA_GainGoldPlus",
-   "name": "Gain 28 Gold"
+   "name": "Gain 28 Gold",
+   "name_pl": "Zyskujesz 28 Szt. Złota",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/gaingold/t_augmenticon_gaingold.png"
   },
   {
    "id": "DA_Pentakill19_GatheringStorm",
@@ -776,7 +798,9 @@
   },
   {
    "id": "DA_GoingLong",
-   "name": "Going Long"
+   "name": "Going Long",
+   "name_pl": "Inwestycja",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/goinglong/t_augmenticon_goinglong.png"
   },
   {
    "id": "DA_GoldDestiny",
@@ -830,7 +854,9 @@
   },
   {
    "id": "DA_HardCommit",
-   "name": "Hard Commit"
+   "name": "Hard Commit",
+   "name_pl": "Wielkie Poświęcenie",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/item_shared/content/augment/hardcommit/t_augmenticon_hard-commit_tft_set12.png"
   },
   {
    "id": "DA_Kennen19_HeroAugment",
@@ -1052,7 +1078,9 @@
   },
   {
    "id": "DA_KnowYourEnemy",
-   "name": "Know Your Enemy"
+   "name": "Know Your Enemy",
+   "name_pl": "Poznaj Wroga",
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/know-your-enemy-ii.png"
   },
   {
    "id": "DA_KnowledgeDownload",
@@ -1112,7 +1140,9 @@
   },
   {
    "id": "DA_LoadedDice",
-   "name": "Loaded Dice"
+   "name": "Loaded Dice",
+   "name_pl": "Sprzyjające Szczęście",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/loadeddice/t_augmenticon_loaded_dice.png"
   },
   {
    "id": "DA_LuckyGloves",
@@ -1151,7 +1181,9 @@
   },
   {
    "id": "DA_MaliciousMonetization",
-   "name": "Malicious Monetization"
+   "name": "Malicious Monetization",
+   "name_pl": "Złowroga Monetyzacja",
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/maliciousmonetization/t_augmenticon_maliciousmonetization.png"
   },
   {
    "id": "DA_Augment19_Manager_ManagementTrack",
@@ -1404,7 +1436,9 @@
   },
   {
    "id": "DA_Retribution",
-   "name": "Retribution"
+   "name": "Retribution",
+   "name_pl": "Odkupienie",
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/retribution_iii.png"
   },
   {
    "id": "DA_ReunionShowI",
@@ -1593,7 +1627,9 @@
   },
   {
    "id": "DA_StandUnited",
-   "name": "Stand United"
+   "name": "Stand United",
+   "name_pl": "Wsparcie",
+   "icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/standunited1.png"
   },
   {
    "id": "DA_KDA19_StarPower",
