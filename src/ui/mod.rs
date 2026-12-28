@@ -458,7 +458,13 @@ impl App {
                     .and_then(|source| self.store.comps.iter().position(|c| c.source == source));
                 self.chosen &= same.is_some();
                 // Until the player chooses, the best rated variant is open.
-                let same = same.map(|comp| if self.chosen { comp } else { self.store.lead(comp) });
+                let same = same.map(|comp| {
+                    if self.chosen {
+                        comp
+                    } else {
+                        self.store.lead(comp)
+                    }
+                });
                 self.comp = same
                     .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);

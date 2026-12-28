@@ -463,9 +463,11 @@ impl Store {
 
     /// A star belongs to all variants of a comp.
     pub fn is_favourite(&self, comp: usize) -> bool {
-        self.variants(comp)
-            .into_iter()
-            .any(|comp| self.settings.favourites.contains(&favourite_key(&self.comps[comp])))
+        self.variants(comp).into_iter().any(|comp| {
+            self.settings
+                .favourites
+                .contains(&favourite_key(&self.comps[comp]))
+        })
     }
 
     pub fn toggle_favourite(&mut self, comp: usize) {
@@ -581,7 +583,9 @@ fn find_leads(comps: &[Comp]) -> Vec<usize> {
     let mut leads: Vec<usize> = (0..comps.len()).collect();
     let mut found: Vec<usize> = Vec::new();
     for comp in order {
-        let lead = found.iter().find(|lead| is_variant(&comps[**lead], &comps[comp]));
+        let lead = found
+            .iter()
+            .find(|lead| is_variant(&comps[**lead], &comps[comp]));
         match lead {
             Some(lead) => leads[comp] = *lead,
             None => found.push(comp),

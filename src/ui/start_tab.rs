@@ -147,10 +147,10 @@ pub fn show(
         let Some(comp) = store.comps.get(suggestion.comp) else {
             continue;
         };
-        let open = store.lead(*selected) == store.lead(suggestion.comp);
+        let current = store.lead(*selected) == store.lead(suggestion.comp);
         let reasons = &suggestion.reasons[..suggestion.reasons.len().min(REASONS)];
         let extra = reasons.len() as f32 * REASON_HEIGHT;
-        let row = card(ui, CARD_HEIGHT + extra, open);
+        let row = card(ui, CARD_HEIGHT + extra, current);
         let inner = row.rect.shrink2(vec2(8.0, 0.0));
         let mut line = inner;
         line.set_height(CARD_HEIGHT);

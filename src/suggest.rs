@@ -326,10 +326,10 @@ pub fn differences(store: &Store, a: &Comp, b: &Comp) -> String {
     for unit in &a.board {
         match find(b, &unit.name) {
             None => champions.push(store.local(&unit.name)),
-            Some(other) if find(a, &unit.name) != Some(other) => {
+            other if find(a, &unit.name) != other => {
                 items.push(store.local(&unit.name));
             }
-            Some(_) => {}
+            _ => {}
         }
     }
     let new = b.board.iter().filter(|unit| find(a, &unit.name).is_none());
