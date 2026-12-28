@@ -1,0 +1,108 @@
+# Changelog
+
+## 0.3.4
+
+**Level 11 and the odds the game keeps to itself.**
+
+- **Level 11** in the shop odds, the roll calculator and the scan. Only a scroll for 4 Gu Feng leads there, so the app never suggests buying your way up to it.
+- **Loot orbs** in Extras: what silver, blue and gold orbs drop, with exact chances.
+- **The Golden Egg**: all eight outcomes and their odds. Call To Chaos, Expedition and Warpath show their rewards too.
+- **New secrets**: Thief's Gloves by stage, champions you unlocked but did not buy, Baron's orchestra.
+- Boards of up to 12 champions are now recognised.
+
+## 0.3.3
+
+**The scan now tells you what to do next.**
+
+- **Hints**: a Twisted Fate hand in your shop, a champion that is one unit away from unlocking, gold you still need for Pyke.
+- **Patch arrows** next to augments and comps that clearly rose or fell since the last patch. Hover to see the old number.
+- The level table in Tempo moved above the tips.
+
+## 0.3.2
+
+**A new look, and a new tab.**
+
+- **Extras**: how to unlock champions, payouts with their chances, the champion pool, secrets and tricks.
+- One calm style for the whole window. Options are grouped into cards.
+- Ranked / Double Up and Options are now icons in the title bar.
+- The black line at the top of the window is gone.
+
+## 0.3.1
+
+- Check for a new version by hand in Options.
+- The gold border reaches the very top of the window.
+
+## 0.3.0
+
+**Should you roll or level?**
+
+- **Roll calculator**: your chance to hit, and whether leveling first is better. Level and gold come from the screen, and you can override both.
+- **Favourite comps** go to the top of the list.
+- The window remembers its size and place. One button brings the default back.
+
+## 0.2.4
+
+**Updates in one click.**
+
+- Install a new version straight from Options.
+- More reliable reading of traits, the round and worn items.
+- Roomier Options, and a border on all four sides.
+
+## 0.2.2
+
+**Finished items count.**
+
+- Comps are matched to the finished items you have, including those your champions wear.
+- One misread trait no longer hides your whole board.
+- Visual effects you can actually see.
+
+## 0.2.1
+
+**No need to move the window.**
+
+- The scan reads the game behind the overlay.
+- See on the screen which regions are scanned.
+- The app notices when a new game starts.
+- Leveling plans for 1-cost reroll comps.
+
+## 0.2.0
+
+**From tier list to companion.**
+
+- **Small bar**: pin a comp and keep only the essentials on screen.
+- **Plan B**: where to go when your comp is contested.
+- **Encounters**: pick the one you got and see which comps like it.
+- One overall grade per augment, and the best augments for each comp.
+- Tips from pro players for each comp.
+- Game data refreshes daily, or by hand. The patch is always shown.
+- English is the default language.
+
+## 0.1.3
+
+- A wider window, so all champions of a cost fit in one row or two.
+- Chosen items and champions stand out clearly.
+- Ranked / Double Up moved to the title bar.
+- Champion duplicators only suggest comps built around 4-cost and 5-cost carries.
+
+## 0.1.2
+
+**Comps for what you actually got.**
+
+- Suggestions for artifacts, radiant items, emblems and duplicators, each with a reason.
+- The board is worked out from your active traits.
+
+## 0.1.1-beta.1
+
+- Press F10 to recognise item components on your bench.
+- Change the hotkeys.
+- The window stays above the game and can be dragged by its top edge.
+- An icon of its own.
+
+## 0.1.0
+
+**First release.**
+
+- Augment tiers for Ranked and Double Up. Press F9 to rate the ones on offer, rerolls included.
+- Comps with boards, best items, leveling plans and suggestions from your first drops.
+- English and Polish.
+- No work in the background: the app only reads the screen when you press a key.
