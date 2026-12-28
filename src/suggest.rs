@@ -186,12 +186,17 @@ pub fn plan_b(store: &Store, opener: &Opener, current: usize) -> Vec<Alternative
             .map(|unit| unit.name.clone())
             .collect()
     };
-    let wanted: BTreeSet<&str> = wanted_items(now).into_iter().map(|(item, _)| item).collect();
+    let wanted: BTreeSet<&str> = wanted_items(now)
+        .into_iter()
+        .map(|(item, _)| item)
+        .collect();
     let mut found: Vec<(f32, Alternative)> = store
         .comps
         .iter()
         .enumerate()
-        .filter(|(index, comp)| *index != current && comp.carry.is_some() && comp.carry != now.carry)
+        .filter(|(index, comp)| {
+            *index != current && comp.carry.is_some() && comp.carry != now.carry
+        })
         .filter_map(|(index, comp)| {
             let shared = shared_units(comp);
             let (score, units, items) = if opener.is_empty() {
@@ -687,9 +692,8 @@ mod tests {
                 }
             }
         }
-        let shared = (0..store.comps.len()).any(|i| {
-            !plan_b(&store, &Opener::default(), i).is_empty()
-        });
+        let shared =
+            (0..store.comps.len()).any(|i| !plan_b(&store, &Opener::default(), i).is_empty());
         assert!(shared);
     }
 
@@ -711,8 +715,14 @@ mod tests {
             items: Vec::new(),
         }];
         let round = |stage| Some(Round { stage, round: 5 });
-        assert_eq!(buy_list(&store, &store.comps[0], &opener, round(2)), ["Jax"]);
-        assert_ne!(buy_list(&store, &store.comps[0], &opener, round(3)), ["Jax"]);
+        assert_eq!(
+            buy_list(&store, &store.comps[0], &opener, round(2)),
+            ["Jax"]
+        );
+        assert_ne!(
+            buy_list(&store, &store.comps[0], &opener, round(3)),
+            ["Jax"]
+        );
     }
 
     #[test]

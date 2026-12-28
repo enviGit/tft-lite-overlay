@@ -152,7 +152,10 @@ impl Store {
                 .and_then(|text| parse(&text));
             match loaded {
                 Ok(parsed) => {
-                    if data.as_ref().is_none_or(|data| parsed.updated > data.updated) {
+                    if data
+                        .as_ref()
+                        .is_none_or(|data| parsed.updated > data.updated)
+                    {
                         data = Some(parsed);
                     }
                 }

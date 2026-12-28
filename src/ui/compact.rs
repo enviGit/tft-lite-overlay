@@ -34,7 +34,8 @@ fn row(ui: &mut egui::Ui, name: &str, content: impl FnOnce(&mut egui::Ui)) {
         let (rect, _) = ui.allocate_exact_size(vec2(LABEL, ICON), Sense::hover());
         let at = rect.left_center();
         let font = FontId::proportional(11.5);
-        ui.painter().text(at, Align2::LEFT_CENTER, name, font, MUTED);
+        ui.painter()
+            .text(at, Align2::LEFT_CENTER, name, font, MUTED);
         content(ui);
     });
 }
@@ -63,8 +64,7 @@ pub fn augments(
     ui.add_space(4.0);
     let best = view.store.best_augment(cards, comp);
     for (slot, card) in cards.into_iter().enumerate() {
-        let (rect, _) =
-            ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
         let middle = rect.center().y;
         let rating = card.and_then(|index| view.store.rating(index));
         let grade = rating.map(|r| (r.tier, r.grade()));
@@ -123,7 +123,11 @@ pub fn show(
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             output.expand = expand_button(ui);
             if let Some(round) = round {
-                ui.label(RichText::new(round.to_string()).font(bold(14.0)).color(GOLD));
+                ui.label(
+                    RichText::new(round.to_string())
+                        .font(bold(14.0))
+                        .color(GOLD),
+                );
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.add(Label::new(RichText::new(&comp.name).font(bold(14.0))).truncate());

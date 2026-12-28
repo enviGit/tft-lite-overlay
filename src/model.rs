@@ -97,7 +97,10 @@ impl Round {
         let digit = |at: usize| chars.get(at).and_then(|c| c.to_digit(10));
         (0..chars.len()).find_map(|at| {
             // OCR may return any of the longer dashes.
-            let dash = matches!(chars.get(at + 1)?, '-' | '\u{2010}'..='\u{2015}' | '\u{2212}');
+            let dash = matches!(
+                chars.get(at + 1)?,
+                '-' | '\u{2010}'..='\u{2015}' | '\u{2212}'
+            );
             let (stage, round) = (digit(at)?, digit(at + 2)?);
             let alone = (at == 0 || digit(at - 1).is_none()) && digit(at + 3).is_none();
             (dash && alone && (1..=9).contains(&stage) && (1..=7).contains(&round)).then_some(

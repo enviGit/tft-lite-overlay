@@ -1,9 +1,14 @@
 //! 4x7 hex board and what to build: carousel, items, 3-stars and swaps.
 
-use eframe::egui::{self, Align, Color32, FontId, Layout, Pos2, Rect, RichText, Sense, Shape, Stroke, UiBuilder, pos2, vec2};
+use eframe::egui::{
+    self, Align, Color32, FontId, Layout, Pos2, Rect, RichText, Sense, Shape, Stroke, UiBuilder,
+    pos2, vec2,
+};
 
 use super::{
-    ACCENT, MUTED, View, augments_tab::names, badge, card, comp_header, comp_notes, cost_color, heading,
+    ACCENT, MUTED, View,
+    augments_tab::names,
+    badge, card, comp_header, comp_notes, cost_color, heading,
     theme::{EMPTY, bold},
 };
 use crate::{
@@ -313,12 +318,7 @@ fn augments(ui: &mut egui::Ui, view: &View, comp: &Comp) {
 }
 
 /// Comps to turn to when this one does not work out. Returns the clicked one.
-fn alternatives(
-    ui: &mut egui::Ui,
-    view: &View,
-    opener: &Opener,
-    selected: usize,
-) -> Option<usize> {
+fn alternatives(ui: &mut egui::Ui, view: &View, opener: &Opener, selected: usize) -> Option<usize> {
     let found = plan_b(view.store, opener, selected);
     if found.is_empty() {
         return None;

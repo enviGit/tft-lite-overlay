@@ -3,11 +3,15 @@
 use std::time::Instant;
 
 use eframe::egui::{
-    self, Align, Align2, FontId, Label, Layout, Painter, Rect, RichText, ScrollArea, TextEdit, UiBuilder,
-    pos2, vec2,
+    self, Align, Align2, FontId, Label, Layout, Painter, Rect, RichText, ScrollArea, TextEdit,
+    UiBuilder, pos2, vec2,
 };
 
-use super::{ACCENT, GOLD, MUTED, View, card, mode_label, theme::{glow, grade_badge}, tier_text};
+use super::{
+    ACCENT, GOLD, MUTED, View, card, mode_label,
+    theme::{glow, grade_badge},
+    tier_text,
+};
 use crate::{
     icons::Icons,
     lang::{is_english, tr},

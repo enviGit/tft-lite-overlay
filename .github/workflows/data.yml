@@ -1,0 +1,35 @@
+name: data
+
+# Keeps data/set19.json up to date. The app downloads that file from main.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+
+jobs:
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python tools/update_data.py
+        env:
+          PYTHONIOENCODING: utf-8
+      - id: diff
+        shell: bash
+        run: git diff --quiet || echo "changed=true" >> "$GITHUB_OUTPUT"
+      # A commit made here starts no build, so the data is checked first.
+      - if: steps.diff.outputs.changed == 'true'
+        run: rustup toolchain install stable --profile minimal -t x86_64-pc-windows-msvc && rustup default stable && cargo test --locked
+      - if: steps.diff.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update game data" data/set19.json
+          git push

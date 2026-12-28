@@ -140,10 +140,17 @@ def main():
     for item in items:
         if len(recipes.get(item["id"], [])) == 2:
             item["recipe"] = recipes[item["id"]]
-    data.update(
-        updated=datetime.date.today().isoformat(),
-        data_version=version, augments=augments, champions=champions, traits=traits, items=items
-    )
+    fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items}
+    # A site that answers with half of its data must not empty the file.
+    for kind, rows in fresh.items():
+        if len(rows) < 0.8 * len(data[kind]):
+            raise SystemExit(f"only {len(rows)} {kind}, there were {len(data[kind])}")
+    if data["data_version"] == version and all(data[k] == rows for k, rows in fresh.items()):
+        print(f"{version}: nothing new")
+        return
+    # With the time, so that a second change on one day also counts as newer.
+    updated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    data.update(updated=updated, data_version=version, **fresh)
     FILE.write_text(
         json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
     )

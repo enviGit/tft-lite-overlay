@@ -593,51 +593,53 @@ impl eframe::App for App {
                     .show(ui, |ui| {
                         ui.set_opacity(shown);
                         match self.tab {
-                        // Owns its scroll area, because its list is virtualised.
-                        Tab::Augments => {
-                            self.settings_dirty |= augments_tab::show(
-                                ui,
-                                &mut self.store,
-                                self.icons.as_ref(),
-                                &mut self.augments,
-                                self.chosen.then_some(self.comp),
-                            );
-                        }
-                        tab => {
-                            ScrollArea::vertical()
-                                .auto_shrink(false)
-                                .show(ui, |ui| match tab {
-                                    Tab::Start => {
-                                        let grown = theme::progress(ui.ctx(), self.opened, 0.4);
-                                        let open = start_tab::show(
-                                            ui,
-                                            &self.store,
-                                            self.icons.as_ref(),
-                                            &mut self.opener,
-                                            &mut self.comp,
-                                            grown,
-                                        );
-                                        if open {
-                                            self.chosen = true;
-                                            self.open_tab(Tab::Board);
+                            // Owns its scroll area, because its list is virtualised.
+                            Tab::Augments => {
+                                self.settings_dirty |= augments_tab::show(
+                                    ui,
+                                    &mut self.store,
+                                    self.icons.as_ref(),
+                                    &mut self.augments,
+                                    self.chosen.then_some(self.comp),
+                                );
+                            }
+                            tab => {
+                                ScrollArea::vertical().auto_shrink(false).show(
+                                    ui,
+                                    |ui| match tab {
+                                        Tab::Start => {
+                                            let grown = theme::progress(ui.ctx(), self.opened, 0.3);
+                                            let open = start_tab::show(
+                                                ui,
+                                                &self.store,
+                                                self.icons.as_ref(),
+                                                &mut self.opener,
+                                                &mut self.comp,
+                                                grown,
+                                            );
+                                            if open {
+                                                self.chosen = true;
+                                                self.open_tab(Tab::Board);
+                                            }
                                         }
-                                    }
-                                    Tab::Board => {
-                                        pin |= board_tab::show(
-                                            ui,
-                                            &self.store,
-                                            self.icons.as_ref(),
-                                            &mut self.comp,
-                                            &self.opener,
-                                        );
-                                    }
-                                    Tab::Tempo => {
-                                        pin |= tempo_tab::show(ui, &self.store, &mut self.comp);
-                                    }
-                                    _ => self.settings_tab(ui),
-                                });
+                                        Tab::Board => {
+                                            pin |= board_tab::show(
+                                                ui,
+                                                &self.store,
+                                                self.icons.as_ref(),
+                                                &mut self.comp,
+                                                &self.opener,
+                                            );
+                                        }
+                                        Tab::Tempo => {
+                                            pin |= tempo_tab::show(ui, &self.store, &mut self.comp);
+                                        }
+                                        _ => self.settings_tab(ui),
+                                    },
+                                );
+                            }
                         }
-                    }});
+                    });
             });
 
         self.chosen |= pin || self.comp != before;

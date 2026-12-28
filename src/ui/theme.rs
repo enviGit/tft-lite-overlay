@@ -2,7 +2,11 @@
 //! no blur and no gradients. Effects last under a second and then stop
 //! repainting.
 
-use std::{path::PathBuf, sync::Arc, time::Instant};
+use std::{
+    path::PathBuf,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use eframe::egui::{
     self, Align2, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
@@ -23,6 +27,9 @@ const CARD: Color32 = Color32::from_rgb(24, 30, 44);
 const CARD_HOVER: Color32 = Color32::from_rgb(34, 43, 62);
 const CARD_SELECTED: Color32 = Color32::from_rgb(38, 50, 66);
 const DARK: Color32 = Color32::from_rgb(14, 17, 25);
+
+/// Effects run at 30 frames a second; more only takes time from the game.
+const FRAME: Duration = Duration::from_millis(33);
 
 pub fn background(alpha: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(12, 16, 26, alpha)
@@ -137,14 +144,14 @@ pub fn progress(ctx: &Context, since: Option<Instant>, seconds: f32) -> f32 {
     };
     let left = 1.0 - (since.elapsed().as_secs_f32() / seconds).min(1.0);
     if left > 0.0 {
-        ctx.request_repaint();
+        ctx.request_repaint_after(FRAME);
     }
     1.0 - left.powi(3)
 }
 
 /// Gold frame that grows and fades, for a top augment.
 pub fn glow(ui: &egui::Ui, rect: Rect, since: Option<Instant>) {
-    let done = progress(ui.ctx(), since, 0.9);
+    let done = progress(ui.ctx(), since, 0.6);
     if done < 1.0 {
         let stroke = Stroke::new(3.0, GOLD.gamma_multiply(1.0 - done));
         let rect = rect.shrink(4.0 * (1.0 - done));

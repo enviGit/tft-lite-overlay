@@ -162,8 +162,7 @@ pub fn download(lookup: &Lookup) -> SyncResult {
     SyncResult {
         academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
         patch: get(METATFT_PATCH).and_then(|raw| metatft_patch(&raw)),
-        game_data: get(GAME_DATA)
-            .and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
+        game_data: get(GAME_DATA).and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
         metatft: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, lookup)),
         comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, lookup)),
         ranked: stats(1100),
