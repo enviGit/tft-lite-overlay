@@ -779,6 +779,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
         return false;
     };
     ui.horizontal(|ui| {
+        ui.set_min_height(26.0);
         badge(ui, 20.0, current.tier);
         egui::ComboBox::from_id_salt("comp")
             .width((ui.available_width() - 8.0).min(340.0))

@@ -737,9 +737,8 @@ mod tests {
 
     #[test]
     fn the_patch_keeps_its_hotfix_letter() {
-        let raw = |letter: &str| {
-            format!(r#"{{"patch":"19.2","b_patch_version":{letter},"count":1}}"#)
-        };
+        let raw =
+            |letter: &str| format!(r#"{{"patch":"19.2","b_patch_version":{letter},"count":1}}"#);
         assert_eq!(metatft_patch(raw("\"b\"").as_bytes()).unwrap(), "19.2b");
         assert_eq!(metatft_patch(raw("null").as_bytes()).unwrap(), "19.2");
     }

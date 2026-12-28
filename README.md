@@ -6,6 +6,9 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
   <img src="docs/start.png" width="49%" alt="Comp suggestions from the first drops">
   <img src="docs/board.png" width="49%" alt="Board with positioning and items">
 </p>
+<p align="center">
+  <img src="docs/bar.png" width="384" alt="Small bar with a pinned comp">
+</p>
 
 ## Features
 

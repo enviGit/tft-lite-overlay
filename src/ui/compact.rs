@@ -115,6 +115,7 @@ pub fn show(
         return output;
     };
     ui.horizontal(|ui| {
+        ui.set_min_height(ICON);
         ui.spacing_mut().item_spacing.x = 6.0;
         badge(ui, 22.0, comp.tier);
         if let Some(carry) = &comp.carry {
