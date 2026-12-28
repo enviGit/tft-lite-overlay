@@ -119,7 +119,7 @@ jobs:
           $version = [regex]::Escape($env:GITHUB_REF_NAME.TrimStart("v"))
           $found = [regex]::Match($text, "(?ms)^## $version\b[^\n]*\n(.*?)(?=^## |\z)")
           $found.Groups[1].Value.Trim() | Set-Content notes.md -Encoding utf8
-          $notes = if ($found.Success) { "--notes-file", "notes.md" } else { "--generate-notes" }
+          $notes = @(if ($found.Success) { "--notes-file", "notes.md" } else { "--generate-notes" })
           gh release create $env:GITHUB_REF_NAME tft-lite-overlay-x64.zip --repo $env:GITHUB_REPOSITORY @notes $extra
         env:
           GH_TOKEN: ${{ github.token }}
