@@ -21,17 +21,26 @@ mod suggest;
 mod ui;
 mod update;
 
-use eframe::egui::ViewportBuilder;
+use eframe::egui::{ViewportBuilder, vec2};
 
 fn main() -> eframe::Result {
     let tab = ui::Tab::from_args(std::env::args().skip(1));
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
         .expect("the bundled icon is a valid PNG");
+    let store = store::Store::load();
+    let place = store.settings.window;
+    let size = place
+        .size
+        .map_or(ui::SIZE, |[width, height]| vec2(width, height).max(ui::MIN_SIZE));
+    let mut viewport = ViewportBuilder::default();
+    if let Some(corner) = place.full.filter(|at| capture::on_a_screen(*at)) {
+        viewport = viewport.with_position(corner);
+    }
     let options = eframe::NativeOptions {
-        viewport: ViewportBuilder::default()
+        viewport: viewport
             .with_title(capture::WINDOW_TITLE)
             .with_icon(icon)
-            .with_inner_size(ui::SIZE)
+            .with_inner_size(size)
             .with_min_inner_size(ui::MIN_SIZE)
             .with_decorations(false)
             .with_transparent(true)
@@ -41,7 +50,7 @@ fn main() -> eframe::Result {
     let closed = eframe::run_native(
         "tft-lite-overlay",
         options,
-        Box::new(move |cc| Ok(Box::new(ui::App::new(cc, store::Store::load(), tab)))),
+        Box::new(move |cc| Ok(Box::new(ui::App::new(cc, store, tab)))),
     );
     update::restart();
     closed

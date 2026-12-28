@@ -6,14 +6,11 @@ use std::{
 };
 
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC,
-    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, GetMonitorInfoW, HALFTONE,
-    MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromWindow, ReleaseDC, SRCCOPY, SelectObject,
-    SetStretchBltMode, StretchBlt,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, DIB_RGB_COLORS, GetDC, GetDIBits, GetMonitorInfoW, HALFTONE, MONITOR_DEFAULTTONULL, MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint, MonitorFromWindow, MONITORINFO, ReleaseDC, SelectObject, SetStretchBltMode, SRCCOPY, StretchBlt,
 };
 use windows::{
     Win32::{
-        Foundation::{HWND, RECT},
+        Foundation::{HWND, POINT, RECT},
         Graphics::Dwm::DwmFlush,
         UI::WindowsAndMessaging::{
             FindWindowW, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, SWP_NOACTIVATE,
@@ -93,6 +90,17 @@ pub fn monitor_area() -> Result<RECT, String> {
         return Err(tr("nie znaleziono monitora", "no monitor found").into());
     }
     Ok(info.rcMonitor)
+}
+
+/// Whether the top left part of a window there could be seen and dragged. The
+/// monitor may have been unplugged since the place was saved.
+pub fn on_a_screen([x, y]: [f32; 2]) -> bool {
+    let point = POINT {
+        x: x as i32 + 60,
+        y: y as i32 + 15,
+    };
+    // SAFETY: a plain query.
+    !unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONULL) }.is_invalid()
 }
 
 /// Captures `roi` of the monitor showing the foreground window (the game),
@@ -308,6 +316,12 @@ mod tests {
         );
         image.blank([2.0, 2.0], [3.0, 3.0]); // off the image
         assert_eq!(image.pixels.iter().filter(|p| **p == 0).count(), 6);
+    }
+
+    #[test]
+    fn a_place_far_away_is_on_no_screen() {
+        assert!(on_a_screen([0.0, 0.0]));
+        assert!(!on_a_screen([90_000.0, 90_000.0]));
     }
 
     #[test]

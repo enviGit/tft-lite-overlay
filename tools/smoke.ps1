@@ -286,6 +286,10 @@ try {
     }
     $row = 0
     foreach ($name in "Jax", "Kai'Sa", "Ezreal") { Add-Text $name ($area.Width * (0.27 + 0.12 * $row)) ($area.Height * 0.96); $row++ }
+    # Level, XP and gold above the shop.
+    Add-Text "Lvl. 7" ($area.Width * 0.146) ($area.Height * 0.818)
+    Add-Text "6/60" ($area.Width * 0.205) ($area.Height * 0.818)
+    Add-Text "50" ($area.Width * 0.490) ($area.Height * 0.818)
     # The round, at the top where the game shows it; the window stays below it.
     Add-Text "3-3" ($area.Width * 0.393) ($area.Height * 0.008)
     [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 50, 0, 0, 0x15)
@@ -300,6 +304,9 @@ try {
     # Open the best comp, pin it to the bar, scan again and show augments there.
     Send-Click 200 465
     Save-Screen "plan-b"
+    Send-Click 250 28 # the calculator is on the tempo tab
+    Wait-Pumping 900
+    Save-Screen "odds"
     Send-Click 430 60
     Wait-Pumping 1000
     $rect = New-Object Native+Rect
@@ -310,7 +317,7 @@ try {
     Send-Key 0x79
     Wait-Pumping 1500
     Save-Screen "bar"
-    Send-Click 187 142 # the last comp of plan B
+    Send-Click 187 172 # the last comp of plan B
     Wait-Pumping 700
     Save-Screen "bar-plan-b"
     $form.Controls.Clear()

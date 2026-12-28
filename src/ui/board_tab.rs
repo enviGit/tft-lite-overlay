@@ -6,7 +6,7 @@ use eframe::egui::{
 };
 
 use super::{
-    ACCENT, MUTED, View,
+    ACCENT, Header, MUTED, View,
     augments_tab::names,
     badge, card, comp_header, comp_notes, cost_color, heading,
     theme::{EMPTY, bold},
@@ -21,18 +21,17 @@ use crate::{
 
 const STAR: Color32 = Color32::from_rgb(255, 214, 110);
 
-/// Returns true when the comp should be pinned to the bar.
 pub fn show(
     ui: &mut egui::Ui,
     store: &Store,
     icons: Option<&Icons>,
     selected: &mut usize,
     opener: &Opener,
-) -> bool {
-    let pin = comp_header(ui, store, selected);
+) -> Header {
+    let header = comp_header(ui, store, selected);
     let view = View { store, icons };
     let Some(comp) = store.comps.get(*selected) else {
-        return pin;
+        return header;
     };
 
     ui.horizontal_wrapped(|ui| {
@@ -122,7 +121,7 @@ pub fn show(
     if let Some(next) = next {
         *selected = next;
     }
-    pin
+    header
 }
 
 fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) {

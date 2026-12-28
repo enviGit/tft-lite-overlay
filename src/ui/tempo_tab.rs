@@ -1,16 +1,25 @@
-//! Levelling table, roll timings and reset conditions for the chosen comp.
+//! Roll calculator, levelling table, roll timings and reset conditions for the
+//! chosen comp.
 
 use eframe::egui::{self, Grid, RichText};
 
-use super::{ACCENT, MUTED, comp_header, comp_notes, heading};
-use crate::{lang::tr, store::Store};
+use super::{ACCENT, Header, MUTED, View, comp_header, comp_notes, heading, odds_panel};
+use crate::{lang::tr, odds::Calculator, suggest::Opener};
 
-/// Returns true when the comp should be pinned to the bar.
-pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
-    let pin = comp_header(ui, store, selected);
+pub fn show(
+    ui: &mut egui::Ui,
+    view: &View,
+    selected: &mut usize,
+    opener: &Opener,
+    calculator: &mut Calculator,
+) -> Header {
+    let store = view.store;
+    let header = comp_header(ui, store, selected);
     let Some(comp) = store.comps.get(*selected) else {
-        return pin;
+        return header;
     };
+    odds_panel::show(ui, view, comp, opener, calculator);
+    ui.add_space(6.0);
     if !comp.style.is_empty() {
         ui.label(RichText::new(&comp.style).strong());
     }
@@ -27,7 +36,7 @@ pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
             ))
             .color(MUTED),
         );
-        return pin;
+        return header;
     };
 
     heading(ui, plan.name.get());
@@ -59,5 +68,5 @@ pub fn show(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
         }
     }
     ui.label(RichText::new(&plan.source).small().color(MUTED));
-    pin
+    header
 }

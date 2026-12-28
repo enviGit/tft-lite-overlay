@@ -17,6 +17,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Board** - positioning, carousel priority, first items, best in slot, 3-star targets and late game swaps
 - **Encounters** - pick the one your game opened with and comps that suit it move up
 - **Bar** - pin a comp and the window shrinks to a small bar: who to buy, what to build, when to level
+- **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
 - **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
 - Ranked and Double Up, English and Polish

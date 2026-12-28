@@ -7,16 +7,17 @@ use eframe::egui::{
 };
 
 use super::{
-    ACCENT, GOLD, MUTED, View, augments_tab,
+    ACCENT, GOLD, MUTED, View, augments_tab, odds_panel,
     theme::{TEXT, badge, bold, glow, grade_badge},
 };
 use crate::{
     lang::tr,
     model::Round,
+    odds::Calculator,
     suggest::{Opener, buy_list, evaluate, next_components, plan_b},
 };
 
-pub const SIZE: egui::Vec2 = vec2(390.0, 186.0);
+pub const SIZE: egui::Vec2 = vec2(390.0, 216.0);
 const LABEL: f32 = 50.0;
 const ICON: f32 = 26.0;
 
@@ -105,6 +106,7 @@ pub fn show(
     ui: &mut egui::Ui,
     view: &View,
     opener: &Opener,
+    calculator: &Calculator,
     selected: usize,
     round: Option<Round>,
 ) -> Output {
@@ -194,6 +196,43 @@ pub fn show(
                 Some(now) if index < now => text.small().color(MUTED),
                 _ => text.small().color(TEXT),
             });
+        }
+    });
+    let question = calculator.question(store, comp, |unit| opener.has(unit));
+    row(ui, "Roll", |ui| {
+        let tables = store.data.shop.as_ref();
+        let answer = question
+            .as_ref()
+            .zip(tables)
+            .and_then(|(question, tables)| Some((question, calculator.answer(tables, question)?)));
+        let Some((question, answer)) = answer else {
+            let text = tr("poziom po F10", "level after F10");
+            ui.label(RichText::new(text).small().color(MUTED));
+            return;
+        };
+        view.icon(ui, &question.unit, ICON, false);
+        ui.spacing_mut().item_spacing.x = 6.0;
+        if question.stars > 1 {
+            ui.label(RichText::new(format!("{}*", question.stars)).color(MUTED));
+        }
+        let level_first = odds_panel::better_to_level(&answer);
+        let color = |best: bool| if best { GOLD } else { TEXT };
+        let now = RichText::new(odds_panel::percent(answer.roll)).font(bold(15.0));
+        ui.label(now.color(color(!level_first)));
+        // Set apart when a number was typed in.
+        let by_hand = calculator.level.is_some() || calculator.gold.is_some();
+        let source = if by_hand {
+            tr(" (ręcznie)", " (by hand)")
+        } else {
+            ""
+        };
+        let about = format!("{} g, lvl {}{source}", question.gold, question.level);
+        let about = RichText::new(about).small();
+        ui.label(about.color(if by_hand { GOLD } else { MUTED }));
+        if let Some((_, chance)) = answer.level_up {
+            let next = question.level + 1;
+            let text = format!("lvl {next}: {}", odds_panel::percent(chance));
+            ui.label(RichText::new(text).small().color(color(level_first)));
         }
     });
     row(ui, "Plan B", |ui| {

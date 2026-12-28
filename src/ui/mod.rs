@@ -3,6 +3,7 @@
 mod augments_tab;
 mod board_tab;
 mod compact;
+mod odds_panel;
 mod start_tab;
 mod tempo_tab;
 mod theme;
@@ -23,12 +24,13 @@ use eframe::egui::{
 use crate::{
     bench::Component,
     board,
-    capture::keep_on_top,
+    capture::{keep_on_top, on_a_screen},
     hotkey::{self, Event, Hotkeys, ScanConfig},
     hud::ROUND,
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
-    model::{Comp, Key, KeyOf, Keys, Mode, Round, Tier, UserSettings},
+    model::{Comp, Key, KeyOf, Keys, Mode, Placement, Round, Tier, UserSettings},
+    odds::Calculator,
     preview::Preview,
     sources::{self, Lookup},
     store::Store,
@@ -109,6 +111,9 @@ pub struct App {
     round: Option<Round>,
     /// What was held and which comp was on after the last state scan.
     scanned: (Opener, usize),
+    calculator: Calculator,
+    /// Place of the window in the last frame, for saving it at the end.
+    place: Option<egui::Rect>,
     preview: Preview,
     /// The window is reduced to the bar with the pinned comp.
     compact: bool,
@@ -152,6 +157,8 @@ impl App {
             Arc::clone(&scan_config),
             sender.clone(),
         );
+        let bar = store.settings.window.bar.filter(|at| on_a_screen(*at));
+        let bar = bar.map(|[x, y]| pos2(x, y));
         let mut app = Self {
             status: (!store.warnings.is_empty()).then(|| store.warnings.join("\n")),
             store,
@@ -172,10 +179,12 @@ impl App {
             opener: Opener::default(),
             round: None,
             scanned: (Opener::default(), 0),
+            calculator: Calculator::default(),
+            place: None,
             preview: Preview::default(),
             compact: false,
             full_size: SIZE,
-            other_position: None,
+            other_position: bar,
             opened: None,
             icons: None,
             logo: load_logo(ctx),
@@ -336,6 +345,7 @@ impl App {
                     // A comp picked since then is the plan for the new game.
                     self.chosen &= self.comp != self.scanned.1;
                     self.augments.scanned = None;
+                    self.calculator = Calculator::default();
                     let text = tr(
                         "Nowa gra: wyczyszczono dane z poprzedniej.",
                         "New game: cleared what was left from the last one.",
@@ -362,6 +372,7 @@ impl App {
                 // One unreadable scan does not make the game start over.
                 self.round = scan.round.or(self.round);
                 self.scanned = (self.opener.clone(), self.comp);
+                self.calculator.update(scan.purse);
                 if !self.compact {
                     self.open_tab(Tab::Start);
                 }
@@ -444,6 +455,19 @@ impl App {
         ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
     }
 
+    /// Back to the size of the first start, in the middle of the screen.
+    fn reset_window(&mut self, ctx: &egui::Context) {
+        self.full_size = SIZE;
+        self.other_position = None;
+        self.store.settings.window = Placement::default();
+        self.settings_dirty = true;
+        ctx.send_viewport_cmd(ViewportCommand::InnerSize(SIZE));
+        if let Some(screen) = ctx.input(|i| i.viewport().monitor_size) {
+            let middle = ((screen - SIZE) / 2.0).max(Vec2::ZERO);
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(middle.to_pos2()));
+        }
+    }
+
     fn play_opening(&mut self) {
         self.opened = self.store.settings.effects.then(Instant::now);
     }
@@ -504,10 +528,18 @@ impl App {
             Some(cards) if self.augments.live => {
                 compact::augments(ui, &view, &self.augments, cards, Some(self.comp))
             }
-            _ => compact::show(ui, &view, &self.opener, self.comp, self.round),
+            _ => compact::show(
+                ui,
+                &view,
+                &self.opener,
+                &self.calculator,
+                self.comp,
+                self.round,
+            ),
         };
         if let Some(comp) = output.pick {
             self.comp = comp;
+            self.calculator.forget_target();
             self.play_opening();
         }
         if output.expand {
@@ -604,6 +636,7 @@ impl App {
         });
 
         section(ui, tr("Wygląd", "Look"));
+        let mut reset_window = false;
         let settings = &mut self.store.settings;
         ui.horizontal(|ui| {
             ui.label(tr("Krycie tła", "Background opacity"));
@@ -616,6 +649,13 @@ impl App {
                 // Shows at once what was switched on.
                 self.opened = settings.effects.then(Instant::now);
             }
+            ui.add_space(12.0);
+            let hint = tr(
+                "Rozmiar i miejsce okna oraz paska jak na początku",
+                "Size and place of the window and the bar as at the start",
+            );
+            let reset = ui.button(tr("Domyślne okno", "Default window"));
+            reset_window = reset.on_hover_text(hint).clicked();
         });
 
         section(ui, tr("Klawisze", "Keys"));
@@ -690,6 +730,9 @@ impl App {
                 ]);
             }
         });
+        if reset_window {
+            self.reset_window(&ui.ctx().clone());
+        }
     }
 }
 
@@ -701,6 +744,13 @@ impl eframe::App for App {
         if self.focused != focused {
             self.focused = focused;
             keep_on_top();
+        }
+        if self.visible {
+            self.place = ctx.input(|i| {
+                let viewport = i.viewport();
+                let corner = viewport.outer_rect?.min;
+                Some(egui::Rect::from_min_size(corner, viewport.inner_rect?.size()))
+            });
         }
         while let Ok(event) = self.events.try_recv() {
             self.handle(event, ctx);
@@ -724,6 +774,7 @@ impl eframe::App for App {
             .inner_margin(Margin::same(8));
         let compact = self.compact;
         let mut pin = false;
+        let mut star = false;
         let rarity = self
             .opener
             .encounter
@@ -788,16 +839,30 @@ impl eframe::App for App {
                                             }
                                         }
                                         Tab::Board => {
-                                            pin |= board_tab::show(
+                                            let header = board_tab::show(
                                                 ui,
                                                 &self.store,
                                                 self.icons.as_ref(),
                                                 &mut self.comp,
                                                 &self.opener,
                                             );
+                                            pin |= header.pin;
+                                            star |= header.star;
                                         }
                                         Tab::Tempo => {
-                                            pin |= tempo_tab::show(ui, &self.store, &mut self.comp);
+                                            let view = View {
+                                                store: &self.store,
+                                                icons: self.icons.as_ref(),
+                                            };
+                                            let header = tempo_tab::show(
+                                                ui,
+                                                &view,
+                                                &mut self.comp,
+                                                &self.opener,
+                                                &mut self.calculator,
+                                            );
+                                            pin |= header.pin;
+                                            star |= header.star;
                                         }
                                         _ => self.settings_tab(ui),
                                     },
@@ -808,6 +873,12 @@ impl eframe::App for App {
             });
 
         self.chosen |= pin || self.comp != before;
+        if star {
+            self.store.toggle_favourite(self.comp);
+            self.settings_dirty = true;
+        } else if self.comp != before {
+            self.calculator.forget_target();
+        }
         if pin {
             self.set_compact(true, &ui.ctx().clone());
         }
@@ -833,6 +904,29 @@ impl eframe::App for App {
                     tr("Nie zapisano ustawień", "Settings not saved")
                 ));
             }
+        }
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        let Some(place) = self.place else {
+            return;
+        };
+        let (full, bar) = if self.compact {
+            (self.other_position, Some(place.min))
+        } else {
+            self.full_size = place.size();
+            (Some(place.min), self.other_position)
+        };
+        let corner = |at: Pos2| [at.x, at.y];
+        let window = Placement {
+            full: full.map(corner),
+            size: Some([self.full_size.x, self.full_size.y]),
+            bar: bar.map(corner),
+        };
+        if window != self.store.settings.window {
+            self.store.settings.window = window;
+            // Nobody is left to show an error to.
+            let _ = self.store.save_settings();
         }
     }
 
@@ -934,24 +1028,40 @@ fn comp_title(store: &Store, index: usize) -> String {
     }
 }
 
-/// Comp picker and results, shared by the board and tempo tabs. Returns true
-/// when the comp should be pinned to the bar.
-fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
-    let mut pin = false;
+/// Clicks in the header of the board and tempo tabs.
+#[derive(Default)]
+struct Header {
+    /// Pin the comp to the bar.
+    pin: bool,
+    /// Mark the comp as a favourite, or no longer.
+    star: bool,
+}
+
+/// Comp picker and results, shared by the board and tempo tabs.
+fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header {
+    let mut header = Header::default();
     let Some(current) = store.comps.get(*selected) else {
-        return false;
+        return header;
     };
     ui.horizontal(|ui| {
         ui.set_min_height(26.0);
         badge(ui, 20.0, current.tier);
+        let hint = tr("Ulubiona: na górze listy", "Favourite: first on the list");
+        let star = theme::star_button(ui, store.is_favourite(*selected));
+        header.star = star.on_hover_text(hint).clicked();
         egui::ComboBox::from_id_salt("comp")
-            .width((ui.available_width() - 8.0).min(340.0))
+            .width((ui.available_width() - 8.0).min(310.0))
             .height(420.0)
             .selected_text(comp_title(store, *selected))
             .show_ui(ui, |ui| {
                 for index in store.comp_order() {
                     ui.horizontal(|ui| {
                         badge(ui, 17.0, store.comps[index].tier);
+                        if store.is_favourite(index) {
+                            let size = vec2(12.0, 12.0);
+                            let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+                            theme::paint_star(ui.painter(), rect.center(), 6.0, GOLD);
+                        }
                         ui.selectable_value(selected, index, comp_title(store, index))
                             .on_hover_text(store.comps[index].origin.label());
                     });
@@ -961,7 +1071,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
             "Mały pasek na czas gry: co kupić, złożyć i kiedy levelować",
             "A small bar for the game: what to buy, build and when to level",
         );
-        pin = ui
+        header.pin = ui
             .button(tr("Przypnij pasek", "Pin to bar"))
             .on_hover_text(hint)
             .clicked();
@@ -986,7 +1096,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> bool {
     let age = store.patch().map(|age| format!(" | {age}"));
     let text = text + &age.unwrap_or_default();
     ui.label(RichText::new(text).small().color(MUTED));
-    pin
+    header
 }
 
 fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {

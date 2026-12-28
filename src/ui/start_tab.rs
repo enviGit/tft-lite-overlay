@@ -7,7 +7,7 @@ use eframe::egui::{
 
 use super::{
     ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading,
-    theme::{EMPTY, bold},
+    theme::{EMPTY, bold, paint_star},
 };
 use crate::{
     lang::tr,
@@ -162,6 +162,10 @@ pub fn show(
                 clicked |= view.icon(ui, carry, 30.0, false).clicked();
             }
             ui.label(RichText::new(&comp.name).font(bold(13.5)));
+            if store.is_favourite(suggestion.comp) {
+                let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                paint_star(ui.painter(), rect.center(), 6.0, GOLD);
+            }
             if let Some(stat) = store.comp_stat(suggestion.comp) {
                 ui.label(
                     RichText::new(format!("{:.2}", stat.average))
@@ -421,7 +425,7 @@ impl View<'_> {
 
     /// An icon to choose from. Chosen ones get a white frame, which no cost
     /// colour comes close to, and the rest is dimmed once `any` is chosen.
-    fn pick(
+    pub fn pick(
         &self,
         ui: &mut egui::Ui,
         name: &str,
