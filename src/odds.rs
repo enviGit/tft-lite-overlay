@@ -9,7 +9,8 @@ const SLOTS: usize = 5;
 const REROLL: u32 = 2;
 /// What a click on "buy XP" costs, and as much XP it gives.
 const XP_STEP: u32 = 4;
-pub const LEVELS: RangeInclusive<u8> = 1..=10;
+/// The last one takes a scroll of the Gu Feng trait, XP does not lead there.
+pub const LEVELS: RangeInclusive<u8> = 1..=11;
 
 /// Read from the screen at the last scan.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -269,7 +270,11 @@ mod tests {
         let more = |gold| chance(&tables, &ask(6, 2, 3, 0, 3, gold)).unwrap();
         assert!(more(20) < more(50) && more(50) < more(90));
         assert_eq!(chance(&tables, &ask(8, 7, 0, 0, 1, 50)), None);
-        assert_eq!(chance(&tables, &ask(11, 4, 0, 0, 1, 50)), None);
+        assert_eq!(chance(&tables, &ask(12, 4, 0, 0, 1, 50)), None);
+        // Level 11 is better still for expensive champions.
+        let at = |level| chance(&tables, &ask(level, 5, 0, 0, 1, 40)).unwrap();
+        assert!(at(11) > at(10));
+        assert_eq!(tables.odds.len(), usize::from(*LEVELS.end()));
     }
 
     #[test]

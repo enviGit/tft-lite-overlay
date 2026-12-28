@@ -332,7 +332,8 @@ def shop_tables(data):
         return [value for start, value in steps if start <= level][-1]
 
     costs = ["OneCostOdds", "TwoCostOdds", "ThreeCostOdds", "FourCostOdds", "FiveCostOdds"]
-    odds = [[at(data["shopOdds"][cost], level) for cost in costs] for level in range(1, 11)]
+    # Level 11 takes a scroll of the Gu Feng trait; no XP leads there.
+    odds = [[at(data["shopOdds"][cost], level) for cost in costs] for level in range(1, 12)]
     assert all(abs(sum(row) - 1) < 0.001 for row in odds), odds
     pool = data["shopPool"]
     return {

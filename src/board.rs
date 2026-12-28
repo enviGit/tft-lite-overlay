@@ -10,7 +10,8 @@ use crate::model::{DataSet, Roi};
 const ACTIVE_FROM: f32 = 0.133;
 const COLUMN_GAP: f32 = 0.012;
 
-const MAX_UNITS: usize = 10;
+/// Level 11 and a Tactician's Crown.
+const MAX_UNITS: usize = 12;
 /// A safety net; real panels take a few thousand steps at most.
 const MAX_STEPS: u32 = 60_000;
 /// Up to this board size the cheapest explanation is nearly always right.

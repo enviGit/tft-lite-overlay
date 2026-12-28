@@ -384,6 +384,11 @@ fn pool(ui: &mut egui::Ui, view: &View) {
                 ui.end_row();
             }
         });
+        let note = tr(
+            "Na poziom 11 prowadzi tylko zwój za 4 postacie Gu Feng.",
+            "Only a scroll for 4 Gu Feng champions leads to level 11.",
+        );
+        ui.label(RichText::new(note).small().color(MUTED));
     });
 }
 

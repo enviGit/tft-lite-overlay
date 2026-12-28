@@ -6,7 +6,7 @@ use crate::{
     capture::Image,
     model::{Roi, Round},
     ocr::{Line, Ocr, find_placed},
-    odds::Purse,
+    odds::{LEVELS, Purse},
     store::NameIndex,
 };
 
@@ -161,7 +161,7 @@ fn level_and_xp(words: &[&str], needed: &[u32]) -> (Option<u8>, Option<u32>) {
     let level = words
         .iter()
         .filter_map(|word| word.trim_end_matches('.').parse::<u8>().ok())
-        .find(|level| (1..=10).contains(level));
+        .find(|level| LEVELS.contains(level));
     let xp = words.iter().find_map(|word| {
         let (have, need) = word.split_once('/')?;
         let (have, need): (u32, u32) = (have.parse().ok()?, need.parse().ok()?);
@@ -260,6 +260,9 @@ mod tests {
         // The slash was read as a digit, or the numbers do not belong together.
         assert_eq!(read(&["Lvl.", "8", "6168"]), (Some(8), None));
         assert_eq!(read(&["Lvl.", "8", "6/60"]), (Some(8), None));
+        // No XP leads past level 10, so there is nothing to check it with.
+        assert_eq!(read(&["Lvl.", "11", "6/60"]), (Some(11), None));
+        assert_eq!(read(&["Lvl.", "12"]), (None, None));
         assert_eq!(read(&["6/60"]), (None, None));
         assert_eq!(read(&[]), (None, None));
     }

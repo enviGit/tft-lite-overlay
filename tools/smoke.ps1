@@ -376,7 +376,7 @@ try {
     # Twisted Fate on the board and four Jhins in the shop.
     Add-Text "Tango" ($area.Height * 0.121 - 4) ($area.Height * 0.24)
     Add-Text "Trickshot" ($area.Height * 0.121 - 4) ($area.Height * 0.29)
-    Add-Text "Lvl. 7" ($area.Width * 0.146) ($area.Height * 0.818)
+    Add-Text "Lvl. 11" ($area.Width * 0.146) ($area.Height * 0.818)
     Add-Text "6/60" ($area.Width * 0.205) ($area.Height * 0.818)
     Add-Text "72" ($area.Width * 0.490) ($area.Height * 0.818)
     $row = 0
