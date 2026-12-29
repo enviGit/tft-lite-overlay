@@ -660,8 +660,8 @@ impl App {
             opener: &mut self.opener,
             calculator: &self.calculator,
             augments: &self.augments,
-            round: self.round.filter(|_| self.fresh),
-            stage: self.round,
+            round: self.round,
+            fresh: self.fresh,
             hints: &self.hints,
         };
         let plan = self.chosen.then_some(self.comp);

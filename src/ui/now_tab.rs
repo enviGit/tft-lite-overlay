@@ -33,10 +33,10 @@ pub struct Game<'a> {
     pub opener: &'a mut Opener,
     pub calculator: &'a Calculator,
     pub augments: &'a augments_tab::State,
-    /// None while the last scan is out of date: then there is no advice.
+    /// The last one that was read.
     pub round: Option<Round>,
-    /// The last round that was read, however old.
-    pub stage: Option<Round>,
+    /// The last scan is still true; without one there is no advice.
+    pub fresh: bool,
     pub hints: &'a [Hint],
 }
 
@@ -270,16 +270,17 @@ fn playing(
         });
     }
 
-    let advice = match game.round {
-        Some(round) => coach::advise(
+    let advice = if game.fresh {
+        coach::advise(
             store,
             index,
             game.opener,
             game.calculator,
-            Some(round),
+            game.round,
             game.hints,
-        ),
-        None => Vec::new(),
+        )
+    } else {
+        Vec::new()
     };
     let lines: Vec<Line> = advice
         .iter()
@@ -292,14 +293,14 @@ fn playing(
                 advice_row(ui, view, line);
             }
         }
-        None => headline(ui, view, &quiet(view, game.round)),
+        None => headline(ui, view, &quiet(view, game.fresh)),
     }
     if folded {
         return output;
     }
 
     ui.add_space(6.0);
-    champions(ui, view, game.opener, comp, game.stage);
+    champions(ui, view, game.opener, comp, game.round);
     row(ui, tr("Bierz", "Take"), |ui| {
         let next = next_components(store, comp, game.opener);
         if next.is_empty() {
@@ -315,7 +316,7 @@ fn playing(
         });
     });
     row(ui, tr("Poziom", "Level"), |ui| {
-        levels(ui, view, comp, game.stage)
+        levels(ui, view, comp, game.round)
     });
     row(ui, "Plan B", |ui| {
         for other in plan_b(store, game.opener, index) {
@@ -441,9 +442,9 @@ struct Line {
 }
 
 /// With nothing to say, says why.
-fn quiet(view: &View, round: Option<Round>) -> Line {
+fn quiet(view: &View, fresh: bool) -> Line {
     let key = view.store.settings.keys.state.label();
-    let (title, detail) = if round.is_none() {
+    let (title, detail) = if !fresh {
         (
             format!("{} {key}", tr("Wciśnij w grze", "In the game, press")),
             tr(
@@ -461,7 +462,7 @@ fn quiet(view: &View, round: Option<Round>) -> Line {
         )
     };
     Line {
-        mark: Mark::Coin(if round.is_none() {
+        mark: Mark::Coin(if !fresh {
             key.into()
         } else {
             "OK".into()
