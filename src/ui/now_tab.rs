@@ -7,10 +7,10 @@ use eframe::egui::{
 };
 
 use super::{
-    ACCENT, GOLD, MUTED, Tab, View, augments_tab, badge, card, hints,
+    ACCENT, GOLD, MUTED, Tab, View, augments_tab, badge, hints,
     odds_panel::percent,
     start_tab::{check_mark, explain, item_row},
-    theme::{self, CARD, EMPTY, TEXT, bold, glow, grade_badge},
+    theme::{self, CARD, EMPTY, TEXT, bold, card_with_gap, glow, grade_badge},
 };
 use crate::{
     coach::{self, Advice},
@@ -18,7 +18,7 @@ use crate::{
     lang::tr,
     model::{Comp, Round},
     odds::Calculator,
-    suggest::{Opener, Suggestion, buy_list, next_components, plan_b, suggest},
+    suggest::{Opener, Reason, Suggestion, Why, buy_list, next_components, plan_b, suggest},
 };
 
 const ICON: f32 = 28.0;
@@ -76,7 +76,10 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
     let mut output = Output::default();
     let store = view.store;
     let key = store.settings.keys.state.label();
-    let before = tr("Kliknij, co wypadło, albo wciśnij", "Click what dropped, or press");
+    let before = tr(
+        "Kliknij, co wypadło, albo wciśnij",
+        "Click what dropped, or press",
+    );
     ui.label(small(&format!("{before} {key}.")));
     item_row(ui, view, game.opener, 32.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
@@ -101,7 +104,7 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
             });
             let units: Vec<&str> = comp.board.iter().map(|unit| unit.name.as_str()).collect();
             let about = average.unwrap_or_else(|| comp.style.clone());
-            if choice(ui, view, index, &about, &units[..units.len().min(4)], &[]) {
+            if choice(ui, view, index, &about, &units[..units.len().min(3)], &[]) {
                 output.pick = Some(index);
             }
         }
@@ -109,9 +112,16 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
     for suggestion in found.iter().take(CHOICES) {
         let (have, buy) = (&suggestion.units, &suggestion.buy);
         let ready = suggestion.craft.iter().chain(have).map(String::as_str);
-        let ready: Vec<&str> = ready.take(4 - buy.len().min(2)).collect();
+        let ready: Vec<&str> = ready.take(3 - buy.len().min(2)).collect();
         let buy: Vec<&str> = buy.iter().take(2).map(String::as_str).collect();
-        if choice(ui, view, suggestion.comp, &why(view, suggestion), &ready, &buy) {
+        if choice(
+            ui,
+            view,
+            suggestion.comp,
+            &why(view, suggestion),
+            &ready,
+            &buy,
+        ) {
             output.pick = Some(suggestion.comp);
         }
     }
@@ -131,20 +141,45 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
 /// The strongest reason for a comp in a few words.
 fn why(view: &View, suggestion: &Suggestion) -> String {
     if let Some(reason) = suggestion.reasons.first() {
-        return explain(view.store, reason);
+        return short(view, reason);
     }
     let count = |number: usize, text: &str| (number > 0).then(|| format!("{text}: {number}"));
     let parts = [
-        count(suggestion.craft.len(), tr("itemy do złożenia", "items ready")),
-        count(suggestion.units.len(), tr("masz postaci", "champions you have")),
+        count(
+            suggestion.craft.len(),
+            tr("itemy do złożenia", "items ready"),
+        ),
+        count(
+            suggestion.units.len(),
+            tr("masz postaci", "champions you have"),
+        ),
         count(suggestion.buy.len(), tr("w sklepie", "in the shop")),
     ];
     let parts: Vec<String> = parts.into_iter().flatten().collect();
     if parts.is_empty() {
-        tr("dobry początek z tych komponentów", "a good start from these components").into()
+        tr(
+            "dobry początek z tych komponentów",
+            "a good start from these components",
+        )
+        .into()
     } else {
         parts.join(", ")
     }
+}
+
+/// Like `explain`, for a line that has little room.
+fn short(view: &View, reason: &Reason) -> String {
+    let store = view.store;
+    let target = match &reason.why {
+        Why::Guide { unit }
+        | Why::Stats { unit, .. }
+        | Why::Copy { unit }
+        | Why::Reroll { unit } => unit,
+        Why::Trait { name } => name,
+        Why::Encounter { .. } => return explain(store, reason),
+    };
+    let to = tr("dla:", "for");
+    format!("{} {to} {}", store.local(&reason.item), store.local(target))
 }
 
 /// A comp to choose: who carries it, why, and what is already there.
@@ -160,7 +195,7 @@ fn choice(
     let Some(comp) = store.comps.get(index) else {
         return false;
     };
-    let row = card(ui, 54.0, false);
+    let row = card_with_gap(ui, 54.0, false, 0.0);
     let mut clicked = row.clicked();
     let rect = row.rect.shrink2(vec2(9.0, 7.0));
     let content = UiBuilder::new()
@@ -197,7 +232,8 @@ fn choice(
 
 fn frame(ui: &egui::Ui, rect: Rect, color: egui::Color32) {
     let line = Stroke::new(2.0, color);
-    ui.painter().rect_stroke(rect, 4.0, line, StrokeKind::Inside);
+    ui.painter()
+        .rect_stroke(rect, 4.0, line, StrokeKind::Inside);
 }
 
 // --------------------------------------------------------------- with a plan
@@ -239,7 +275,10 @@ fn playing(
         game.round,
         game.hints,
     );
-    let lines: Vec<Line> = advice.iter().map(|advice| say(view, advice, game.round)).collect();
+    let lines: Vec<Line> = advice
+        .iter()
+        .map(|advice| say(view, advice, game.round))
+        .collect();
     match lines.split_first() {
         Some((first, rest)) => {
             headline(ui, view, first);
@@ -269,7 +308,9 @@ fn playing(
             }
         });
     });
-    row(ui, tr("Poziom", "Level"), |ui| levels(ui, view, comp, game.round));
+    row(ui, tr("Poziom", "Level"), |ui| {
+        levels(ui, view, comp, game.round)
+    });
     row(ui, "Plan B", |ui| {
         for other in plan_b(store, game.opener, index) {
             let Some((comp, carry)) = store
@@ -353,7 +394,11 @@ fn champions(
 fn levels(ui: &mut egui::Ui, view: &View, comp: &Comp, round: Option<Round>) {
     let line = coach::tempo(view.store, comp).and_then(|plan| plan.main_line());
     let Some(line) = line else {
-        let text = if comp.style.is_empty() { "-" } else { &comp.style };
+        let text = if comp.style.is_empty() {
+            "-"
+        } else {
+            &comp.style
+        };
         ui.label(small(text));
         return;
     };
@@ -395,16 +440,26 @@ fn quiet(view: &View, round: Option<Round>) -> Line {
     let (title, detail) = if round.is_none() {
         (
             format!("{} {key}", tr("Wciśnij w grze", "In the game, press")),
-            tr("Odczytam sklep, itemy, poziom i gold.", "It reads the shop, items, level and gold."),
+            tr(
+                "Odczytam sklep, itemy, poziom i gold.",
+                "It reads the shop, items, level and gold.",
+            ),
         )
     } else {
         (
             tr("Nic pilnego", "Nothing urgent").to_owned(),
-            tr("Poziom i ekonomia zgodne z planem.", "Your level and gold are on plan."),
+            tr(
+                "Poziom i ekonomia zgodne z planem.",
+                "Your level and gold are on plan.",
+            ),
         )
     };
     Line {
-        mark: Mark::Coin(if round.is_none() { key.into() } else { "OK".into() }),
+        mark: Mark::Coin(if round.is_none() {
+            key.into()
+        } else {
+            "OK".into()
+        }),
         title,
         detail: detail.into(),
         also: Vec::new(),
@@ -466,7 +521,11 @@ fn say(view: &View, advice: &Advice, round: Option<Round>) -> Line {
         } => Line {
             mark: Mark::Icon(unit.clone()),
             title: {
-                let goal = if *stars > 1 { format!(" {stars}*") } else { String::new() };
+                let goal = if *stars > 1 {
+                    format!(" {stars}*")
+                } else {
+                    String::new()
+                };
                 format!("{} {}{goal}", tr("Roluj:", "Roll for"), store.local(unit))
             },
             detail: {
@@ -515,7 +574,11 @@ fn paint_also(ui: &egui::Ui, view: &View, names: &[String], rect: Rect, size: f3
     let mut right = rect.right() - 8.0;
     for name in names.iter().take(3).rev() {
         let center = pos2(right - size / 2.0, rect.center().y);
-        view.paint(ui.painter(), name, Rect::from_center_size(center, vec2(size, size)));
+        view.paint(
+            ui.painter(),
+            name,
+            Rect::from_center_size(center, vec2(size, size)),
+        );
         right -= size + 4.0;
     }
     right
@@ -618,10 +681,15 @@ fn augments(
         glow(ui, rect, state.glow(slot));
     }
     let text = if comp.is_some() {
-        tr("Ocena uwzględnia Twój plan. Rerolle odświeżają się same.",
-           "Rated for your plan. Rerolls show up on their own.")
+        tr(
+            "Ocena uwzględnia Twój plan. Rerolle odświeżają się same.",
+            "Rated for your plan. Rerolls show up on their own.",
+        )
     } else {
-        tr("Rerolle odświeżają się same.", "Rerolls show up on their own.")
+        tr(
+            "Rerolle odświeżają się same.",
+            "Rerolls show up on their own.",
+        )
     };
     ui.label(RichText::new(text).small().color(ACCENT));
 }

@@ -56,9 +56,8 @@ pub fn advise(
     let Some(comp) = store.comps.get(index) else {
         return Vec::new();
     };
-    let (hands, others): (Vec<&Hint>, Vec<&Hint>) = hints
-        .iter()
-        .partition(|hint| matches!(hint, Hint::Hand(_)));
+    let (hands, others): (Vec<&Hint>, Vec<&Hint>) =
+        hints.iter().partition(|hint| matches!(hint, Hint::Hand(_)));
     // Buying or rolling would break a hand that pays out.
     let free = hands.is_empty();
     let mut advice: Vec<Advice> = hands.into_iter().cloned().map(Advice::Hint).collect();
@@ -80,9 +79,7 @@ pub fn advise(
     }));
     if !now {
         // Saving for a level and rolling exclude each other.
-        advice.extend(level.or_else(|| {
-            roll(store, comp, opener, calculator).filter(|_| free)
-        }));
+        advice.extend(level.or_else(|| roll(store, comp, opener, calculator).filter(|_| free)));
     }
     advice.extend(others.into_iter().cloned().map(Advice::Hint));
     advice
@@ -116,12 +113,7 @@ fn level_up(
 
 /// Rerolls spend what is above the highest interest from their level on; the
 /// others save until level 8 and spend it all there.
-fn roll(
-    store: &Store,
-    comp: &Comp,
-    opener: &Opener,
-    calculator: &Calculator,
-) -> Option<Advice> {
+fn roll(store: &Store, comp: &Comp, opener: &Opener, calculator: &Calculator) -> Option<Advice> {
     if !calculator.knows_gold() {
         return None;
     }
@@ -198,7 +190,15 @@ mod tests {
     #[test]
     fn rerolls_keep_the_interest() {
         let rolled = ask("reroll2", &at(6, 0, 62), 3, 3);
-        let [Advice::Roll { spend, keep, chance, .. }] = &rolled[..] else {
+        let [
+            Advice::Roll {
+                spend,
+                keep,
+                chance,
+                ..
+            },
+        ] = &rolled[..]
+        else {
             panic!("{rolled:?}");
         };
         assert_eq!((*spend, *keep), (12, 50));
@@ -208,7 +208,14 @@ mod tests {
         // Other comps save on level 7 and spend everything on level 8.
         assert!(ask("fast", &at(7, 0, 55), 3, 6).is_empty());
         let down = ask("fast", &at(8, 0, 40), 4, 2);
-        assert!(matches!(down[..], [Advice::Roll { spend: 40, keep: 0, .. }]));
+        assert!(matches!(
+            down[..],
+            [Advice::Roll {
+                spend: 40,
+                keep: 0,
+                ..
+            }]
+        ));
     }
 
     #[test]
@@ -231,7 +238,7 @@ mod tests {
         assert_eq!(calm[0], Advice::Buy(vec![unit]));
         assert!(matches!(calm[1], Advice::Roll { .. }));
         let hand = Hint::Hand("four");
-        let paid = advise(&store, index, &opener, &purse, round, &[hand.clone()]);
+        let paid = advise(&store, index, &opener, &purse, round, std::slice::from_ref(&hand));
         assert_eq!(paid, [Advice::Hint(hand)]);
     }
 

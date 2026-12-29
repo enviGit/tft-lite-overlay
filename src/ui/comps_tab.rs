@@ -14,12 +14,7 @@ use crate::{
 const ROW: f32 = 40.0;
 
 /// Returns the comp that was clicked.
-pub fn show(
-    ui: &mut egui::Ui,
-    view: &View,
-    opener: &Opener,
-    plan: Option<usize>,
-) -> Option<usize> {
+pub fn show(ui: &mut egui::Ui, view: &View, opener: &Opener, plan: Option<usize>) -> Option<usize> {
     let store = view.store;
     let fitting: Vec<usize> = suggest(store, opener).iter().map(|s| s.comp).collect();
     let leads: Vec<usize> = fitting.iter().map(|comp| store.lead(*comp)).collect();

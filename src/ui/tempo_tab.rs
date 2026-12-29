@@ -3,9 +3,7 @@
 
 use eframe::egui::{self, Grid, RichText};
 
-use super::{
-    ACCENT, MUTED, View, comp_notes, odds_panel, paragraphs, section,
-};
+use super::{ACCENT, MUTED, View, comp_notes, odds_panel, paragraphs, section};
 use crate::{lang::tr, odds::Calculator, suggest::Opener};
 
 pub fn show(

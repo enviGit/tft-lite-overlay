@@ -240,13 +240,10 @@ foreach ($shot in @(
         Send-Click 146 92; Send-Click 5 200; Save-Screen "variants-2"
     }
     if ($shot.Name -eq "extras") {
-        Send-Click 192 92; Send-Click 5 200; Save-Screen "extras-payouts"
-        Send-Click 448 130; Send-Click 5 200; Save-Screen "extras-fate"
-        Send-Click 90 156; Send-Click 5 200; Save-Screen "extras-orbs"
-        Send-Click 250 156; Send-Click 5 200; Save-Screen "extras-egg"
-        Send-Click 410 156; Send-Click 5 200; Save-Screen "extras-augments"
-        Send-Click 314 92; Save-Screen "extras-pool"
-        Send-Click 436 92; Save-Screen "extras-eggs"
+        Send-Click 258 60; Send-Click 5 200; Save-Screen "extras-payouts"
+        Send-Click 448 92; Send-Click 5 200; Save-Screen "extras-fate"
+        Send-Click 358 60; Save-Screen "extras-pool"
+        Send-Click 458 60; Save-Screen "extras-eggs"
     }
     Stop-Process $process
     $process.WaitForExit()
@@ -370,17 +367,20 @@ try {
     Save-Screen "f10-items"
     "After F10: $(Get-Size $window)"
     # The first option becomes the plan; the advice follows from the scan.
-    Send-Click 120 150
+    Send-Click 120 197
     Wait-Pumping 900
     Save-Screen "plan"
     "With a plan: $(Get-Size $window)"
     Send-Key 0x79
     Wait-Pumping 1500
     Save-Screen "plan-f10"
-    Send-Click 260 28 # only the advice
+    Send-Click 280 28 # only the advice
     Wait-Pumping 900
     Save-Screen "folded"
     "Folded: $(Get-Size $window)"
+    $rect = New-Object Native+Rect
+    [void][Native]::GetWindowRect($window, [ref]$rect)
+    if ($rect.Bottom - $rect.Top -gt 250) { throw "The window did not fold down to the advice" }
     # An augment round: the same key reads the cards.
     $form.Controls.Clear()
     $slot = 0
@@ -405,6 +405,9 @@ try {
     Send-Key 0x79
     Wait-Pumping 2000
     Save-Screen "hint"
+    Send-Click 280 28 # the whole plan again
+    Wait-Pumping 900
+    Save-Screen "hint-plan"
     $form.Close()
 
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Width - 1), ($area.Height - 1)

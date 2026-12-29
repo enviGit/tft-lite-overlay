@@ -28,25 +28,13 @@ pub enum Page {
 
 #[derive(Default)]
 pub struct State {
-    page: Page,
+    pub page: Page,
     /// Index of the payout on show.
     payout: usize,
 }
 
 /// `comp` is the comp the player chose; its champions go first.
 pub fn show(ui: &mut egui::Ui, view: &View, state: &mut State, comp: Option<usize>) {
-    let pages = [Page::Unlocks, Page::Payouts, Page::Pool, Page::Eggs];
-    let names = [
-        tr("Odblokowania", "Unlocks"),
-        tr("Wypłaty", "Payouts"),
-        tr("Pula postaci", "Champion pool"),
-        tr("Sekrety i triki", "Secrets and tricks"),
-    ];
-    let current = pages.iter().position(|page| *page == state.page);
-    if let Some(index) = segments(ui, SEGMENT, &names, current.unwrap_or(0)) {
-        state.page = pages[index];
-    }
-    ui.add_space(6.0);
     match state.page {
         Page::Unlocks => unlocks(ui, view, comp),
         Page::Payouts => payouts(ui, view, &mut state.payout),

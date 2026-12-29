@@ -594,7 +594,11 @@ impl App {
         self.large = large;
         let (inner, outer, screen) = ctx.input(|i| {
             let viewport = i.viewport();
-            (viewport.inner_rect, viewport.outer_rect, viewport.monitor_size)
+            (
+                viewport.inner_rect,
+                viewport.outer_rect,
+                viewport.monitor_size,
+            )
         });
         let here = outer.map(|rect| rect.min);
         if large {
@@ -755,12 +759,28 @@ impl App {
         }
     }
 
-    /// Augment ratings and extras are both there to look things up.
+    /// One row for everything there is to look up.
     fn library_switch(&mut self, ui: &mut egui::Ui) {
-        let names = [tr("Augmenty", "Augments"), tr("Smaczki", "Extras")];
-        let current = usize::from(self.tab == Tab::Extras);
+        use extras_tab::Page;
+        let pages = [Page::Unlocks, Page::Payouts, Page::Pool, Page::Eggs];
+        let names = [
+            tr("Augmenty", "Augments"),
+            tr("Odblokowania", "Unlocks"),
+            tr("Wypłaty", "Payouts"),
+            tr("Pula postaci", "Champion pool"),
+            tr("Sekrety i triki", "Secrets"),
+        ];
+        let current = match self.tab {
+            Tab::Extras => 1 + pages.iter().position(|p| *p == self.extras.page).unwrap_or(0),
+            _ => 0,
+        };
         if let Some(index) = theme::segments(ui, 100.0, &names, current) {
-            self.open_tab([Tab::Augments, Tab::Extras][index]);
+            if index > 0 {
+                self.extras.page = pages[index - 1];
+                self.open_tab(Tab::Extras);
+            } else {
+                self.open_tab(Tab::Augments);
+            }
         }
         ui.add_space(4.0);
     }
@@ -824,13 +844,19 @@ impl App {
                     } else {
                         tr("Zostaw same porady", "Leave only the advice")
                     };
-                    if theme::fold_button(ui, self.folded).on_hover_text(hint).clicked() {
+                    if theme::fold_button(ui, self.folded)
+                        .on_hover_text(hint)
+                        .clicked()
+                    {
                         self.folded = !self.folded;
                     }
                 }
-                if let Some(round) = self.round {
+                // The cards belong to a later round than the last full scan.
+                if let Some(round) = self.round.filter(|_| !self.augments.live) {
                     ui.add_space(4.0);
-                    let text = RichText::new(round.to_string()).font(bold(13.5)).color(GOLD);
+                    let text = RichText::new(round.to_string())
+                        .font(bold(13.5))
+                        .color(GOLD);
                     ui.label(text).on_hover_text(tr(
                         "Runda z ostatniego odczytu",
                         "The round of the last scan",
@@ -1145,8 +1171,10 @@ impl eframe::App for App {
 fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
     let actions: [(&str, KeyOf); 3] = [
         (tr("Pokaż / ukryj", "Show / hide"), |keys| &mut keys.show),
-        (tr("Augmenty", "Augments"), |keys| &mut keys.augments),
-        (tr("Traity i sklep", "Traits, shop"), |keys| &mut keys.state),
+        (tr("Tylko augmenty", "Augments only"), |keys| {
+            &mut keys.augments
+        }),
+        (tr("Odczytaj grę", "Read the game"), |keys| &mut keys.state),
     ];
     let mut changed = false;
     for (index, (name, action)) in actions.into_iter().enumerate() {

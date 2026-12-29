@@ -560,7 +560,12 @@ pub fn paragraphs<'a>(ui: &mut egui::Ui, texts: impl Iterator<Item = &'a str>) {
 
 /// Clickable card as wide as the window, clear of the scroll bar.
 pub fn card(ui: &mut egui::Ui, height: f32, selected: bool) -> Response {
-    let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;
+    card_with_gap(ui, height, selected, 10.0)
+}
+
+/// Clickable card that ends `gap` points before the right edge.
+pub fn card_with_gap(ui: &mut egui::Ui, height: f32, selected: bool, gap: f32) -> Response {
+    let right = ui.max_rect().right().min(ui.clip_rect().right()) - gap;
     let width = (right - ui.cursor().left()).max(60.0);
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     let fill = if selected {

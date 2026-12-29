@@ -26,15 +26,6 @@ pub enum CompOrigin {
     TftAcademy,
 }
 
-impl CompOrigin {
-    pub fn label(self) -> &'static str {
-        match self {
-            CompOrigin::BunnyMuffins => "BunnyMuffins",
-            CompOrigin::TftAcademy => "TFTAcademy",
-        }
-    }
-}
-
 impl Tier {
     pub const ALL: [Tier; 5] = [Tier::S, Tier::A, Tier::B, Tier::C, Tier::D];
 
