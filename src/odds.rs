@@ -8,7 +8,7 @@ use crate::store::Store;
 const SLOTS: usize = 5;
 const REROLL: u32 = 2;
 /// What a click on "buy XP" costs, and as much XP it gives.
-const XP_STEP: u32 = 4;
+pub const XP_STEP: u32 = 4;
 /// The last one takes a scroll of the Gu Feng trait, XP does not lead there.
 pub const LEVELS: RangeInclusive<u8> = 1..=11;
 

@@ -101,6 +101,11 @@ impl Round {
         })
     }
 
+    /// Rounds that open with a choice of augments.
+    pub fn has_augments(self) -> bool {
+        matches!((self.stage, self.round), (2, 1) | (3, 2) | (4, 2))
+    }
+
     /// Start of a levelling step, which may also be a whole stage: "5+".
     pub fn of_step(text: &str) -> Option<Self> {
         Self::find(text).or_else(|| {

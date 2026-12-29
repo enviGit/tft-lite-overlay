@@ -26,7 +26,7 @@ pub const EMPTY: Color32 = Color32::from_rgb(44, 52, 72);
 const CLOSE: Color32 = Color32::from_rgb(196, 62, 62);
 pub const TITLE_HEIGHT: f32 = 28.0;
 const HOVER: Color32 = Color32::from_rgb(62, 73, 98);
-const CARD: Color32 = Color32::from_rgb(24, 30, 44);
+pub const CARD: Color32 = Color32::from_rgb(24, 30, 44);
 const CARD_HOVER: Color32 = Color32::from_rgb(34, 43, 62);
 const CARD_SELECTED: Color32 = Color32::from_rgb(38, 50, 66);
 const DARK: Color32 = Color32::from_rgb(14, 17, 25);
@@ -423,6 +423,20 @@ pub fn mode_button(ui: &mut egui::Ui, double: bool) -> Response {
     } else {
         person(0.0, GOLD);
     }
+    response
+}
+
+/// An arrow that folds the start screen down to the advice, or back.
+pub fn fold_button(ui: &mut egui::Ui, folded: bool) -> Response {
+    let (response, color) = icon_button(ui, 24.0, false);
+    let center = response.rect.center();
+    let side = if folded { -1.0 } else { 1.0 };
+    let points = [
+        center + vec2(-5.0, 2.5 * side),
+        center + vec2(0.0, -2.5 * side),
+        center + vec2(5.0, 2.5 * side),
+    ];
+    ui.painter().line(points.to_vec(), Stroke::new(2.0, color));
     response
 }
 

@@ -41,6 +41,12 @@ function Get-Left([IntPtr]$Handle) {
     $rect.Left
 }
 
+function Get-Size([IntPtr]$Handle) {
+    $rect = New-Object Native+Rect
+    [void][Native]::GetWindowRect($Handle, [ref]$rect)
+    "$($rect.Right - $rect.Left) x $($rect.Bottom - $rect.Top)"
+}
+
 function Save-Screen([string]$Name) {
     $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
@@ -126,7 +132,7 @@ $edges = "$($rect.Left) $($rect.Top) $($rect.Right) $($rect.Bottom)"
 $inside = "$($drawn.Left) $($drawn.Top) $($drawn.Right) $($drawn.Bottom)"
 if ($edges -ne $inside) { throw "The window is $edges, but only $inside is drawn" }
 "Drawn area covers the window: $edges"
-[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($rect.Left + 245), ($rect.Top + 28)
+[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($rect.Left + 120), ($rect.Top + 28)
 Start-Sleep -Milliseconds 300
 [Native]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40
 [Native]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
@@ -166,8 +172,7 @@ if (Test-Path $cache) {
     for ($i = 0; $i -lt 40 -and (Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable).fetched -eq 0; $i++) { Start-Sleep 1 }
     Start-Sleep 1
     Save-Screen "trend-augments"
-    Send-Click 60 28; Start-Sleep 1
-    Send-Click 28 100; Send-Click 66 100
+    Send-Click 120 28; Start-Sleep 1
     Save-Screen "trend-comps"
     Stop-Process $process
     $process.WaitForExit()
@@ -179,15 +184,22 @@ if (Test-Path $cache) {
 # Two B.F. Swords and a unit on the start tab, drawn with real clicks.
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 Set-Content $settings '{"lang":"en","opacity":1.0}'
-$process = Start-Overlay "start"
-Send-Click 28 100; Send-Click 28 100
-Send-Click 66 100
-Save-Screen "start"
-# Pick an encounter from the list.
-Send-Click 374 63
+$process = Start-Overlay "now"
+Save-Screen "now-empty"
+"Start screen: $(Get-Size $process.MainWindowHandle)"
+Send-Click 26 84; Send-Click 26 84
+Send-Click 62 84
+Save-Screen "now-choose"
+Stop-Process $process; $process.WaitForExit()
+$process = Start-Overlay "held"
+Send-Click 28 100; Send-Click 28 100; Send-Click 66 100
+Send-Click 320 63
 Save-Screen "encounter-list"
-Send-Click 374 319
-Save-Screen "encounter"
+Send-Click 320 319
+Save-Screen "held"
+Stop-Process $process; $process.WaitForExit()
+$process = Start-Overlay "comps"
+Save-Screen "comps"
 # Drag by the very top edge, above the tabs.
 $before = Get-Left $process.MainWindowHandle
 $rect = New-Object Native+Rect
@@ -219,25 +231,22 @@ foreach ($shot in @(
         @{ Name = "variants"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0,"favourites":["https://tftacademy.com/tierlist/comps/set-19-draven-kaisa#Draven Kai''Sa"]}' },
         @{ Name = "extras"; Tab = "extras"; Settings = '{"lang":"en","opacity":1.0}' },
         @{ Name = "extras-pl"; Tab = "extras"; Settings = '{"lang":"pl","opacity":1.0,"mode":"double_up"}' },
-        @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' })) {
+        @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' },
+        @{ Name = "now-pl"; Tab = "now"; Settings = '{"lang":"pl","opacity":1.0}' })) {
     Set-Content $settings $shot.Settings
     $process = Start-Overlay $shot.Tab
     Save-Screen $shot.Name
-    if ($shot.Name -eq "board-prism") {
-        Send-Click 200 62; Save-Screen "board-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "board-prism"
-    }
     if ($shot.Name -eq "variants") {
-        Send-Click 200 62; Save-Screen "variants-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "variants-1"
         Send-Click 146 92; Send-Click 5 200; Save-Screen "variants-2"
     }
     if ($shot.Name -eq "extras") {
-        Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"
-        Send-Click 448 98; Send-Click 5 200; Save-Screen "extras-fate"
-        Send-Click 90 124; Send-Click 5 200; Save-Screen "extras-orbs"
-        Send-Click 250 124; Send-Click 5 200; Save-Screen "extras-egg"
-        Send-Click 410 124; Send-Click 5 200; Save-Screen "extras-augments"
-        Send-Click 314 60; Save-Screen "extras-pool"
-        Send-Click 436 60; Save-Screen "extras-eggs"
+        Send-Click 192 92; Send-Click 5 200; Save-Screen "extras-payouts"
+        Send-Click 448 130; Send-Click 5 200; Save-Screen "extras-fate"
+        Send-Click 90 156; Send-Click 5 200; Save-Screen "extras-orbs"
+        Send-Click 250 156; Send-Click 5 200; Save-Screen "extras-egg"
+        Send-Click 410 156; Send-Click 5 200; Save-Screen "extras-augments"
+        Send-Click 314 92; Save-Screen "extras-pool"
+        Send-Click 436 92; Save-Screen "extras-eggs"
     }
     Stop-Process $process
     $process.WaitForExit()
@@ -281,6 +290,7 @@ try {
     Send-Key 0x77
     if ((Get-Left $window) -ne 0) { throw "F8 did not bring the window back" }
     Assert-Transparent "after F8 off and on"
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 10, 10, 0, 0, 0x15)
     Send-Key 0x78 # F9
     Wait-Pumping 2000
     Save-Screen "f9"
@@ -358,35 +368,32 @@ try {
     $process.Refresh()
     "F10 scan: {0:N0} ms of CPU time" -f ($process.TotalProcessorTime.TotalMilliseconds - $before)
     Save-Screen "f10-items"
-    # Open the best comp, pin it to the bar, scan again and show augments there.
-    Send-Click 200 465
-    Save-Screen "plan-b"
-    Send-Click 250 28 # the calculator is on the tempo tab
+    "After F10: $(Get-Size $window)"
+    # The first option becomes the plan; the advice follows from the scan.
+    Send-Click 120 150
     Wait-Pumping 900
-    Save-Screen "odds"
-    Send-Click 430 64
-    Wait-Pumping 1000
-    $rect = New-Object Native+Rect
-    [void][Native]::GetWindowRect($window, [ref]$rect)
-    "Bar: $($rect.Right - $rect.Left) x $($rect.Bottom - $rect.Top)"
-    if ($rect.Right - $rect.Left -gt 450) { Save-Screen "bar-failed"; throw "The comp was not pinned to the bar" }
-    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 150, 0, 0, 0x15)
+    Save-Screen "plan"
+    "With a plan: $(Get-Size $window)"
     Send-Key 0x79
     Wait-Pumping 1500
-    Save-Screen "bar"
-    Send-Click 187 172 # the last comp of plan B
-    Wait-Pumping 700
-    Save-Screen "bar-plan-b"
+    Save-Screen "plan-f10"
+    Send-Click 260 28 # only the advice
+    Wait-Pumping 900
+    Save-Screen "folded"
+    "Folded: $(Get-Size $window)"
+    # An augment round: the same key reads the cards.
     $form.Controls.Clear()
     $slot = 0
     foreach ($name in "Latent Forge", "Branching Out", "Cheat Code") {
         Add-Text $name ($area.Width * (0.22 + 0.2133 * $slot)) ($area.Height * 0.67); $slot++
     }
-    Send-Key 0x78
-    Wait-Pumping 1500
-    Save-Screen "bar-augments"
+    Add-Text "3-2" ($area.Width * 0.393) ($area.Height * 0.008)
+    Send-Key 0x79
+    Wait-Pumping 2000
+    Save-Screen "one-key"
     $form.Controls.Clear()
     Wait-Pumping 6000 # following ends by itself
+    Save-Screen "after-augments"
     # Twisted Fate on the board and four Jhins in the shop.
     Add-Text "Tango" ($area.Height * 0.121 - 4) ($area.Height * 0.24)
     Add-Text "Trickshot" ($area.Height * 0.121 - 4) ($area.Height * 0.29)
@@ -395,11 +402,6 @@ try {
     Add-Text "72" ($area.Width * 0.490) ($area.Height * 0.818)
     $row = 0
     foreach ($name in "Jhin", "Jhin", "Ashe", "Jhin", "Jhin") { Add-Text $name ($area.Width * (0.255 + 0.105 * $row)) ($area.Height * 0.96); $row++ }
-    Send-Key 0x79
-    Wait-Pumping 2000
-    Save-Screen "hint-bar"
-    Send-Click 348 22 # expand
-    Wait-Pumping 1000
     Send-Key 0x79
     Wait-Pumping 2000
     Save-Screen "hint"

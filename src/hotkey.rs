@@ -248,7 +248,15 @@ impl Worker {
                     }
                     Event::Augments(cards)
                 }
-                (WM_HOTKEY, STATE) => Event::State(self.scan_state()),
+                (WM_HOTKEY, STATE) => match self.open_choice() {
+                    // One key is enough: the choice covers the board anyway.
+                    Some(cards) => {
+                        self.stop_following();
+                        self.start_following(cards);
+                        Event::Augments(Ok(cards))
+                    }
+                    None => Event::State(self.scan_state()),
+                },
                 _ => continue,
             };
             if sender.send(event).is_err() {
@@ -327,6 +335,21 @@ impl Worker {
         self.ocr
             .as_ref()
             .ok_or_else(|| tr("brak OCR", "no OCR").into())
+    }
+
+    /// The cards when augments are on offer right now. Costs a second read
+    /// only in the rounds that have them.
+    fn open_choice(&mut self) -> Option<Cards> {
+        let see_through = SeeThrough::new();
+        let image = capture(ROUND, 1, hud::ROUND_SIDE).ok()?;
+        drop(see_through);
+        let round = hud::read_round(self.ocr().ok()?, &image).ok()??;
+        if !round.has_augments() {
+            return None;
+        }
+        let cards = self.scan_augments().ok()?;
+        // A single name could be a misread word on the board.
+        (cards.iter().flatten().count() >= 2).then_some(cards)
     }
 
     fn scan_augments(&mut self) -> Result<Cards, String> {

@@ -2,9 +2,10 @@
 
 mod augments_tab;
 mod board_tab;
-mod compact;
+mod comps_tab;
 mod extras_tab;
 mod hints;
+mod now_tab;
 mod odds_panel;
 mod start_tab;
 mod tempo_tab;
@@ -26,7 +27,7 @@ use eframe::egui::{
 use crate::{
     bench::Component,
     board,
-    capture::{keep_on_top, on_a_screen},
+    capture::keep_on_top,
     hints::{self as scan_hints, Hint},
     hotkey::{self, Event, Hotkeys, ScanConfig},
     hud::ROUND,
@@ -42,7 +43,8 @@ use crate::{
 };
 
 use theme::{
-    ACCENT, GOLD, MUTED, WARN, badge, card, cost_color, heading, paragraphs, section, tier_color,
+    ACCENT, GOLD, LINE, MUTED, WARN, badge, bold, card, cost_color, heading, paragraphs, section,
+    tier_color,
 };
 
 /// Wide enough for all 16 champions of cost 3 in one row.
@@ -50,14 +52,24 @@ pub const SIZE: Vec2 = vec2(530.0, 620.0);
 pub const MIN_SIZE: Vec2 = vec2(520.0, 300.0);
 /// In Options, after this long.
 const CHECK_AGAIN: Duration = Duration::from_secs(10 * 60);
+/// The start screen: as narrow as a glance needs, and as tall as its content.
+pub const NOW_SIZE: Vec2 = vec2(400.0, 330.0);
+pub const NOW_MIN: Vec2 = vec2(400.0, 80.0);
+/// Frame and margins below the content of the start screen.
+const NOW_EDGE: f32 = 9.0;
 const PARKED: Pos2 = pos2(-20_000.0, -20_000.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
-    Start,
-    Augments,
+    /// What to do right now; the only page needed during a round.
+    Now,
+    /// Corrects what the player holds.
+    Held,
+    Comps,
+    /// One comp: its board and items, or its levels and rolls.
     Board,
     Tempo,
+    Augments,
     Extras,
     Settings,
 }
@@ -67,15 +79,32 @@ impl Tab {
     pub fn from_args(args: impl Iterator<Item = String>) -> Self {
         for arg in args {
             match arg.as_str() {
-                "--tab=augments" => return Tab::Augments,
+                "--tab=held" => return Tab::Held,
+                "--tab=comps" => return Tab::Comps,
                 "--tab=board" => return Tab::Board,
                 "--tab=tempo" => return Tab::Tempo,
+                "--tab=augments" => return Tab::Augments,
                 "--tab=extras" => return Tab::Extras,
                 "--tab=settings" => return Tab::Settings,
                 _ => {}
             }
         }
-        Tab::Start
+        Tab::Now
+    }
+
+    /// Needs the large window. The rest is for browsing between rounds.
+    pub fn is_large(self) -> bool {
+        self != Tab::Now
+    }
+
+    /// The entry of the title bar that this page belongs to.
+    fn entry(self) -> Self {
+        match self {
+            Tab::Held => Tab::Now,
+            Tab::Board | Tab::Tempo => Tab::Comps,
+            Tab::Extras => Tab::Augments,
+            other => other,
+        }
     }
 }
 
@@ -113,10 +142,12 @@ pub struct App {
     status: Option<String>,
     settings_dirty: bool,
     augments: augments_tab::State,
-    /// Index into `store.comps`, shared by the board and tempo tabs.
+    /// Index into `store.comps`: the plan for this game.
     comp: usize,
     /// The player picked that comp; until then it is only the top one.
     chosen: bool,
+    /// The comp whose guide is open, which may be another one.
+    viewed: usize,
     opener: Opener,
     /// The last one that was read.
     round: Option<Round>,
@@ -132,12 +163,17 @@ pub struct App {
     /// Place of the window in the last frame, for saving it at the end.
     place: Option<egui::Rect>,
     preview: Preview,
-    /// The window is reduced to the bar with the pinned comp.
-    compact: bool,
-    /// Size of the full window while it is reduced.
+    /// Only the advice is left of the start screen.
+    folded: bool,
+    /// The window has its large size.
+    large: bool,
+    /// The large size, while the window is small.
     full_size: Vec2,
-    /// Where the bar, or the full window, was before the last switch.
-    other_position: Option<Pos2>,
+    /// Height that the start screen asked for last.
+    asked: f32,
+    /// Where the small window was and where the large one was moved to, so
+    /// that it fits on the screen.
+    moved: Option<(Pos2, Pos2)>,
     /// Start of the last opening effect. None when effects are off.
     opened: Option<Instant>,
     icons: Option<Icons>,
@@ -177,8 +213,11 @@ impl App {
             Arc::clone(&scan_config),
             sender.clone(),
         );
-        let bar = store.settings.window.bar.filter(|at| on_a_screen(*at));
-        let bar = bar.map(|[x, y]| pos2(x, y));
+        let full_size = store
+            .settings
+            .window
+            .size
+            .map_or(SIZE, |[width, height]| vec2(width, height).max(MIN_SIZE));
         let mut app = Self {
             status: (!store.warnings.is_empty()).then(|| store.warnings.join("\n")),
             store,
@@ -197,6 +236,7 @@ impl App {
             augments: augments_tab::State::default(),
             comp: 0,
             chosen: false,
+            viewed: 0,
             opener: Opener::default(),
             round: None,
             scanned: (Opener::default(), 0),
@@ -206,14 +246,17 @@ impl App {
             extras: extras_tab::State::default(),
             place: None,
             preview: Preview::default(),
-            compact: false,
-            full_size: SIZE,
-            other_position: bar,
+            folded: false,
+            large: tab.is_large(),
+            full_size,
+            asked: 0.0,
+            moved: None,
             opened: None,
             icons: None,
             logo: load_logo(ctx),
         };
         app.comp = app.store.comp_order().first().copied().unwrap_or(0);
+        app.viewed = app.comp;
         if app.store.synced.is_stale(app.store.data.set) {
             app.start_sync(ctx);
         }
@@ -367,7 +410,7 @@ impl App {
                 self.augments.live = found.iter().any(Option::is_some);
                 self.augments.scanned = None;
                 self.augments.update(&self.store, found);
-                self.open_tab(Tab::Augments);
+                self.open_tab(Tab::Now);
                 self.set_visible(true, ctx);
             }
             Event::AugmentsUpdate { cards, live } => {
@@ -429,9 +472,8 @@ impl App {
                     scan.purse,
                     &wanted.map(|unit| unit.name.as_str()).collect(),
                 );
-                if !self.compact {
-                    self.open_tab(Tab::Start);
-                }
+                self.augments.live = false;
+                self.open_tab(Tab::Now);
                 self.set_visible(true, ctx);
             }
             Event::Augments(Err(e)) => self.status = Some(e),
@@ -468,6 +510,7 @@ impl App {
                 self.comp = same
                     .or_else(|| self.store.comp_order().first().copied())
                     .unwrap_or(0);
+                self.viewed = self.comp;
             }
             Event::Release(Ok(Some(release))) => {
                 let text = tr(
@@ -522,7 +565,7 @@ impl App {
     /// Back to the size of the first start, in the middle of the screen.
     fn reset_window(&mut self, ctx: &egui::Context) {
         self.full_size = SIZE;
-        self.other_position = None;
+        self.moved = None;
         self.store.settings.window = Placement::default();
         self.settings_dirty = true;
         ctx.send_viewport_cmd(ViewportCommand::InnerSize(SIZE));
@@ -541,25 +584,46 @@ impl App {
         self.play_opening();
     }
 
-    /// Switches between the full window and the bar. Each keeps its own place.
-    fn set_compact(&mut self, compact: bool, ctx: &egui::Context) {
-        if self.compact == compact {
+    /// Gives the window the size of the open page. It stays where it is, unless
+    /// the large one would reach over the edge of the screen.
+    fn fit_window(&mut self, ctx: &egui::Context) {
+        let large = self.tab.is_large();
+        if self.large == large {
             return;
         }
-        self.compact = compact;
-        self.play_opening();
-        let (inner, outer) = ctx.input(|i| (i.viewport().inner_rect, i.viewport().outer_rect));
-        if compact {
-            self.full_size = inner.map_or(SIZE, |rect| rect.size()).max(MIN_SIZE);
-            ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(compact::SIZE));
-            ctx.send_viewport_cmd(ViewportCommand::InnerSize(compact::SIZE));
-        } else {
+        self.large = large;
+        let (inner, outer, screen) = ctx.input(|i| {
+            let viewport = i.viewport();
+            (viewport.inner_rect, viewport.outer_rect, viewport.monitor_size)
+        });
+        let here = outer.map(|rect| rect.min);
+        if large {
             ctx.send_viewport_cmd(ViewportCommand::InnerSize(self.full_size));
             ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE));
-        }
-        let here = outer.map(|rect| rect.min);
-        if let Some(position) = std::mem::replace(&mut self.other_position, here) {
-            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
+            // Places outside belong to another screen of unknown size.
+            if let (Some(from), Some(screen)) = (here.filter(|_| self.visible), screen)
+                && egui::Rect::from_min_size(Pos2::ZERO, screen).contains(from)
+            {
+                let room = (screen - self.full_size).max(Vec2::ZERO).to_pos2();
+                let to = from.min(room);
+                if to != from {
+                    self.moved = Some((from, to));
+                    ctx.send_viewport_cmd(ViewportCommand::OuterPosition(to));
+                }
+            }
+        } else {
+            if let Some(inner) = inner {
+                self.full_size = inner.size().max(MIN_SIZE);
+            }
+            self.asked = 0.0;
+            ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(NOW_MIN));
+            ctx.send_viewport_cmd(ViewportCommand::InnerSize(NOW_SIZE));
+            // Back, unless the player has put it somewhere else since.
+            if let Some((from, to)) = self.moved.take()
+                && here.is_some_and(|here| here.distance(to) < 3.0)
+            {
+                ctx.send_viewport_cmd(ViewportCommand::OuterPosition(from));
+            }
         }
     }
 
@@ -576,40 +640,129 @@ impl App {
         }
     }
 
-    fn compact_bar(&mut self, ui: &mut egui::Ui) {
-        // Anything that is not a button drags the bar.
-        let window = ui.ctx().content_rect();
-        let drag = ui.interact(window, ui.scope_id().with("drag"), Sense::click_and_drag());
-        if drag.drag_started() {
-            ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
-        }
-        self.status_line(ui);
+    /// The start screen; makes the window as tall as what it has to say.
+    fn now(&mut self, ui: &mut egui::Ui) {
         let view = View {
             store: &self.store,
             icons: self.icons.as_ref(),
         };
-        let output = match self.augments.scanned {
-            Some(cards) if self.augments.live => {
-                compact::augments(ui, &view, &self.augments, cards, Some(self.comp))
-            }
-            _ => compact::show(
-                ui,
-                &view,
-                &self.opener,
-                &self.calculator,
-                self.comp,
-                self.round,
-                &self.hints,
-            ),
+        let game = now_tab::Game {
+            opener: &mut self.opener,
+            calculator: &self.calculator,
+            augments: &self.augments,
+            round: self.round,
+            hints: &self.hints,
         };
+        let plan = self.chosen.then_some(self.comp);
+        let output = now_tab::show(ui, &view, game, plan, self.folded);
         if let Some(comp) = output.pick {
-            self.comp = comp;
-            self.calculator.forget_target();
-            self.play_opening();
+            self.choose(comp);
         }
-        if output.expand {
-            self.set_compact(false, &ui.ctx().clone());
+        if output.forget {
+            self.chosen = false;
+            self.folded = false;
         }
+        if let Some(tab) = output.open {
+            self.viewed = self.comp;
+            self.open_tab(tab);
+        }
+        self.status_line(ui);
+
+        let top = ui.ctx().content_rect().top();
+        let height = (ui.cursor().top() - top + NOW_EDGE).ceil();
+        // Asked for once, in case the system does not allow this size.
+        if (height - self.asked).abs() >= 1.0 {
+            self.asked = height;
+            let size = vec2(NOW_SIZE.x, height);
+            ui.ctx().send_viewport_cmd(ViewportCommand::InnerSize(size));
+        }
+    }
+
+    /// Makes a comp the plan for this game.
+    fn choose(&mut self, comp: usize) {
+        self.comp = comp;
+        self.viewed = comp;
+        self.chosen = true;
+        self.calculator.forget_target();
+        self.open_tab(Tab::Now);
+    }
+
+    /// Pages that need the large window, apart from the augments.
+    fn page(&mut self, ui: &mut egui::Ui) {
+        match self.tab {
+            Tab::Held => {
+                let icons = self.icons.as_ref();
+                if start_tab::show(ui, &self.store, icons, &mut self.opener, &mut self.hints) {
+                    self.open_tab(Tab::Now);
+                }
+            }
+            Tab::Comps => {
+                let view = View {
+                    store: &self.store,
+                    icons: self.icons.as_ref(),
+                };
+                let plan = self.chosen.then_some(self.comp);
+                if let Some(comp) = comps_tab::show(ui, &view, &self.opener, plan) {
+                    self.viewed = comp;
+                    self.open_tab(Tab::Board);
+                }
+            }
+            Tab::Board | Tab::Tempo => self.guide(ui),
+            Tab::Extras => {
+                let view = View {
+                    store: &self.store,
+                    icons: self.icons.as_ref(),
+                };
+                let comp = self.chosen.then_some(self.comp);
+                extras_tab::show(ui, &view, &mut self.extras, comp);
+            }
+            _ => self.settings_tab(ui),
+        }
+    }
+
+    /// Everything about one comp.
+    fn guide(&mut self, ui: &mut egui::Ui) {
+        let plan = self.chosen.then_some(self.comp);
+        let header = comp_header(ui, &self.store, &mut self.viewed, plan);
+        let names = [
+            tr("Plansza i itemy", "Board and items"),
+            tr("Poziomy i rolowanie", "Levels and rolls"),
+        ];
+        let current = usize::from(self.tab == Tab::Tempo);
+        if let Some(index) = theme::segments(ui, 150.0, &names, current) {
+            self.open_tab([Tab::Board, Tab::Tempo][index]);
+        }
+        ui.add_space(4.0);
+        let icons = self.icons.as_ref();
+        if current == 0 {
+            board_tab::show(ui, &self.store, icons, &mut self.viewed, &self.opener);
+        } else {
+            let view = View {
+                store: &self.store,
+                icons,
+            };
+            tempo_tab::show(ui, &view, self.viewed, &self.opener, &mut self.calculator);
+        }
+        if header.star {
+            self.store.toggle_favourite(self.viewed);
+            self.settings_dirty = true;
+        }
+        if header.back {
+            self.open_tab(Tab::Comps);
+        }
+        if header.play {
+            self.choose(self.viewed);
+        }
+    }
+
+    /// Augment ratings and extras are both there to look things up.
+    fn library_switch(&mut self, ui: &mut egui::Ui) {
+        let names = [tr("Augmenty", "Augments"), tr("Smaczki", "Extras")];
+        let current = usize::from(self.tab == Tab::Extras);
+        if let Some(index) = theme::segments(ui, 100.0, &names, current) {
+            self.open_tab([Tab::Augments, Tab::Extras][index]);
+        }
+        ui.add_space(4.0);
     }
 
     fn title_bar(&mut self, ui: &mut egui::Ui) {
@@ -637,13 +790,11 @@ impl App {
                 ui.add_space(4.0);
             }
             for (tab, name) in [
-                (Tab::Start, "Start"),
-                (Tab::Augments, tr("Augmenty", "Augments")),
-                (Tab::Board, tr("Plansza", "Board")),
-                (Tab::Tempo, "Tempo"),
-                (Tab::Extras, tr("Smaczki", "Extras")),
+                (Tab::Now, tr("Teraz", "Now")),
+                (Tab::Comps, tr("Kompozycje", "Comps")),
+                (Tab::Augments, tr("Wiedza", "Library")),
             ] {
-                if theme::tab(ui, name, self.tab == tab).clicked() && self.tab != tab {
+                if theme::tab(ui, name, self.tab.entry() == tab).clicked() && self.tab != tab {
                     self.open_tab(tab);
                 }
             }
@@ -666,6 +817,25 @@ impl App {
                 ui.add_space(4.0);
                 // Applies to every tab, so it lives next to them.
                 self.settings_dirty |= mode_switch(ui, &mut self.store);
+                if self.tab == Tab::Now && self.chosen {
+                    ui.add_space(4.0);
+                    let hint = if self.folded {
+                        tr("Pokaż cały plan", "Show the whole plan")
+                    } else {
+                        tr("Zostaw same porady", "Leave only the advice")
+                    };
+                    if theme::fold_button(ui, self.folded).on_hover_text(hint).clicked() {
+                        self.folded = !self.folded;
+                    }
+                }
+                if let Some(round) = self.round {
+                    ui.add_space(4.0);
+                    let text = RichText::new(round.to_string()).font(bold(13.5)).color(GOLD);
+                    ui.label(text).on_hover_text(tr(
+                        "Runda z ostatniego odczytu",
+                        "The round of the last scan",
+                    ));
+                }
             });
         });
     }
@@ -856,28 +1026,20 @@ impl eframe::App for App {
         let background = Frame::new()
             .fill(theme::background(alpha))
             .corner_radius(CornerRadius::same(8))
-            .stroke(Stroke::new(1.0, GOLD.gamma_multiply(0.6)))
+            .stroke(Stroke::new(1.0, LINE))
             // Windows 11 draws a line of its own over the edge.
             .outer_margin(Margin::same(1))
             .inner_margin(Margin::same(8));
-        let compact = self.compact;
-        let mut pin = false;
-        let mut star = false;
         let rarity = self
             .opener
             .encounter
             .as_ref()
             .and_then(|id| self.store.encounter(id)?.favours?.rarity());
-        let before = self.comp;
         let shown = theme::progress(ui.ctx(), self.opened, 0.35);
+        let large = self.tab.is_large();
         egui::CentralPanel::default()
             .frame(background)
             .show(ui, |ui| {
-                if compact {
-                    ui.set_opacity(shown);
-                    self.compact_bar(ui);
-                    return;
-                }
                 Panel::top("title")
                     .show_separator_line(false)
                     .frame(Frame::new().inner_margin(Margin {
@@ -886,6 +1048,15 @@ impl eframe::App for App {
                         ..Margin::ZERO
                     }))
                     .show(ui, |ui| self.title_bar(ui));
+                if !large {
+                    egui::CentralPanel::default()
+                        .frame(Frame::new())
+                        .show(ui, |ui| {
+                            ui.set_opacity(shown);
+                            self.now(ui);
+                        });
+                    return;
+                }
                 if self.status.is_some() {
                     Panel::bottom("status")
                         .frame(Frame::new().inner_margin(Margin::symmetric(0, 4)))
@@ -900,93 +1071,30 @@ impl eframe::App for App {
                     }))
                     .show(ui, |ui| {
                         ui.set_opacity(shown);
-                        match self.tab {
-                            // Owns its scroll area, because its list is virtualised.
-                            Tab::Augments => {
-                                augments_tab::show(
-                                    ui,
-                                    &self.store,
-                                    self.icons.as_ref(),
-                                    &mut self.augments,
-                                    self.chosen.then_some(self.comp),
-                                    rarity,
-                                );
-                            }
-                            tab => {
-                                ScrollArea::vertical().auto_shrink(false).show(
-                                    ui,
-                                    |ui| match tab {
-                                        Tab::Start => {
-                                            let grown = theme::progress(ui.ctx(), self.opened, 0.7);
-                                            let open = start_tab::show(
-                                                ui,
-                                                &self.store,
-                                                self.icons.as_ref(),
-                                                &mut self.opener,
-                                                &mut self.hints,
-                                                &mut self.comp,
-                                                grown,
-                                            );
-                                            if open {
-                                                self.chosen = true;
-                                                self.open_tab(Tab::Board);
-                                            }
-                                        }
-                                        Tab::Board => {
-                                            let header = board_tab::show(
-                                                ui,
-                                                &self.store,
-                                                self.icons.as_ref(),
-                                                &mut self.comp,
-                                                &self.opener,
-                                            );
-                                            pin |= header.pin;
-                                            star |= header.star;
-                                        }
-                                        Tab::Tempo => {
-                                            let view = View {
-                                                store: &self.store,
-                                                icons: self.icons.as_ref(),
-                                            };
-                                            let header = tempo_tab::show(
-                                                ui,
-                                                &view,
-                                                &mut self.comp,
-                                                &self.opener,
-                                                &mut self.calculator,
-                                            );
-                                            pin |= header.pin;
-                                            star |= header.star;
-                                        }
-                                        Tab::Extras => {
-                                            let view = View {
-                                                store: &self.store,
-                                                icons: self.icons.as_ref(),
-                                            };
-                                            let comp = self.chosen.then_some(self.comp);
-                                            extras_tab::show(ui, &view, &mut self.extras, comp);
-                                        }
-                                        _ => self.settings_tab(ui),
-                                    },
-                                );
-                            }
+                        if matches!(self.tab, Tab::Augments | Tab::Extras) {
+                            self.library_switch(ui);
                         }
+                        // Owns its scroll area, because its list is virtualised.
+                        if self.tab == Tab::Augments {
+                            augments_tab::show(
+                                ui,
+                                &self.store,
+                                self.icons.as_ref(),
+                                &mut self.augments,
+                                self.chosen.then_some(self.comp),
+                                rarity,
+                            );
+                            return;
+                        }
+                        ScrollArea::vertical()
+                            .auto_shrink(false)
+                            .show(ui, |ui| self.page(ui));
                     });
             });
-
-        self.chosen |= pin || self.comp != before;
-        if star {
-            self.store.toggle_favourite(self.comp);
-            self.settings_dirty = true;
-        } else if self.comp != before {
-            self.calculator.forget_target();
-        }
-        if pin {
-            self.set_compact(true, &ui.ctx().clone());
-        }
-        if !compact {
+        if large {
             resize_grip(ui);
         }
+        self.fit_window(&ui.ctx().clone());
 
         // Wait for the mouse button, so dragging a slider is one write.
         if self.settings_dirty && !ui.ctx().input(|i| i.pointer.any_down()) {
@@ -1013,17 +1121,14 @@ impl eframe::App for App {
         let Some(place) = self.place else {
             return;
         };
-        let (full, bar) = if self.compact {
-            (self.other_position, Some(place.min))
-        } else {
+        if self.large {
             self.full_size = place.size();
-            (Some(place.min), self.other_position)
-        };
-        let corner = |at: Pos2| [at.x, at.y];
+        }
         let window = Placement {
-            full: full.map(corner),
+            full: Some([place.min.x, place.min.y]),
             size: Some([self.full_size.x, self.full_size.y]),
-            bar: bar.map(corner),
+            // Only older versions have a bar with a place of its own.
+            bar: self.store.settings.window.bar,
         };
         if window != self.store.settings.window {
             self.store.settings.window = window;
@@ -1123,20 +1228,13 @@ fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
     clicked
 }
 
-/// Name with the average placement in the selected mode.
-fn comp_title(store: &Store, index: usize) -> String {
-    let name = store.comp_name(index);
-    match store.comp_stat(index) {
-        Some(stat) => format!("{name} ({:.2})", stat.average),
-        None => name,
-    }
-}
-
-/// Clicks in the header of the board and tempo tabs.
+/// Clicks in the header of a guide.
 #[derive(Default)]
 struct Header {
-    /// Pin the comp to the bar.
-    pin: bool,
+    /// Back to the list.
+    back: bool,
+    /// Make it the plan.
+    play: bool,
     /// Mark the comp as a favourite, or no longer.
     star: bool,
 }
@@ -1169,49 +1267,38 @@ fn variant_switch(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
     });
 }
 
-/// Comp picker and results, shared by the board and tempo tabs.
-fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header {
+/// Name and results of a comp, with what can be done with it.
+fn comp_header(
+    ui: &mut egui::Ui,
+    store: &Store,
+    selected: &mut usize,
+    plan: Option<usize>,
+) -> Header {
     let mut header = Header::default();
     let Some(current) = store.comps.get(*selected) else {
         return header;
     };
     ui.horizontal(|ui| {
-        ui.set_min_height(26.0);
+        ui.set_min_height(28.0);
+        header.back = ui.button(tr("Lista", "List")).clicked();
         badge(ui, 20.0, current.tier);
-        let hint = tr("Ulubiona: na górze listy", "Favourite: first on the list");
-        let star = theme::star_button(ui, store.is_favourite(*selected));
-        header.star = star.on_hover_text(hint).clicked();
-        egui::ComboBox::from_id_salt("comp")
-            .width((ui.available_width() - 8.0).min(310.0))
-            .height(420.0)
-            .selected_text(comp_title(store, store.lead(*selected)))
-            .show_ui(ui, |ui| {
-                for index in store.comp_order() {
-                    ui.horizontal(|ui| {
-                        badge(ui, 17.0, store.comps[index].tier);
-                        if store.is_favourite(index) {
-                            let size = vec2(12.0, 12.0);
-                            let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-                            theme::paint_star(ui.painter(), rect.center(), 6.0, GOLD);
-                        }
-                        let current = store.lead(*selected) == index;
-                        let title = ui.selectable_label(current, comp_title(store, index));
-                        let hint = store.comps[index].origin.label();
-                        // Picking the open comp again keeps its variant.
-                        if title.on_hover_text(hint).clicked() && !current {
-                            *selected = index;
-                        }
-                    });
-                }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.add_space(10.0); // clear of the scroll bar, like the cards
+            if plan == Some(*selected) {
+                let text = RichText::new(tr("Twój plan", "Your plan"));
+                ui.label(text.font(bold(13.5)).color(ACCENT));
+            } else {
+                let text = RichText::new(tr("Gram to", "Play this")).font(bold(13.5));
+                header.play = ui.button(text.color(GOLD)).clicked();
+            }
+            let hint = tr("Ulubiona: na górze listy", "Favourite: first on the list");
+            let star = theme::star_button(ui, store.is_favourite(*selected));
+            header.star = star.on_hover_text(hint).clicked();
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                let name = RichText::new(store.comp_name(*selected)).font(bold(15.0));
+                ui.add(egui::Label::new(name).truncate());
             });
-        let hint = tr(
-            "Mały pasek na czas gry: co kupić, złożyć i kiedy levelować",
-            "A small bar for the game: what to buy, build and when to level",
-        );
-        header.pin = ui
-            .button(tr("Przypnij pasek", "Pin to bar"))
-            .on_hover_text(hint)
-            .clicked();
+        });
     });
     variant_switch(ui, store, selected);
     let mode = mode_label(store.settings.mode);

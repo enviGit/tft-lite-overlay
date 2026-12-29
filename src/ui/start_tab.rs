@@ -1,39 +1,31 @@
-//! Comp suggestions from the first drops: items, units and scanned traits.
+//! What the player holds: items, champions and the encounter. Scans fill it in;
+//! this is the place to correct them.
 
 use eframe::egui::{
-    self, Align, Align2, Button, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind,
-    UiBuilder, vec2,
+    self, Align, Align2, Button, Color32, FontId, Layout, RichText, Sense, Stroke, StrokeKind, vec2,
 };
 
 use super::{
-    ACCENT, GOLD, MUTED, View, badge, card, cost_color, heading,
-    theme::{self, EMPTY, TEXT, bold, paint_star, paint_trend},
+    ACCENT, GOLD, MUTED, View, cost_color,
+    theme::{self, EMPTY, bold},
 };
 use crate::{
     hints::Hint,
     lang::tr,
     model::{Encounter, Favour, Item, ItemKind},
     store::Store,
-    suggest::{Opener, Reason, Why, suggest},
+    suggest::{Opener, Reason, Why},
 };
 
-const SHOWN: usize = 8;
-const CARD_HEIGHT: f32 = 38.0;
-/// Lines that explain a suggestion, and the height of one.
-const REASONS: usize = 3;
-const REASON_HEIGHT: f32 = 22.0;
-
-/// Returns true when a suggestion was clicked and the board should open.
+/// Returns true when the player is done here.
 pub fn show(
     ui: &mut egui::Ui,
     store: &Store,
     icons: Option<&crate::icons::Icons>,
     opener: &mut Opener,
     hints: &mut Vec<Hint>,
-    selected: &mut usize,
-    grown: f32,
 ) -> bool {
-    let mut open = false;
+    let mut done = false;
     let view = View { store, icons };
     ui.horizontal(|ui| {
         // As tall as the picker, so that all of it is centred on one line.
@@ -48,6 +40,8 @@ pub fn show(
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.add_space(10.0); // clear of the scroll bar, like the cards
+            let text = RichText::new(tr("Gotowe", "Done")).color(GOLD);
+            done = ui.button(text).clicked();
             // Always there, so the first click does not move the icons.
             let clear = Button::new(tr("Wyczyść", "Clear"));
             if ui.add_enabled(!opener.is_empty(), clear).clicked() {
@@ -57,7 +51,6 @@ pub fn show(
             encounter_picker(ui, store, opener);
         });
     });
-    super::hints::card(ui, &view, hints);
     // Components are always there to click, anything else once it is held.
     item_row(ui, &view, opener, 34.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
@@ -125,125 +118,11 @@ pub fn show(
             .color(MUTED),
         );
     }
-    heading(ui, tr("Pasujące kompozycje", "Matching comps"));
-
-    let suggestions = suggest(store, opener);
-    if suggestions.is_empty() {
-        let text = if opener.is_empty() {
-            tr(
-                "Tu pojawią się pasujące kompozycje.",
-                "Matching comps will show up here.",
-            )
-        } else {
-            tr("Nic nie pasuje.", "Nothing matches.")
-        };
-        ui.label(RichText::new(text).color(MUTED));
-        return open;
-    }
-    let best = suggestions[0].score;
-    for (place, suggestion) in suggestions.iter().take(SHOWN).enumerate() {
-        // The cards light up one after another.
-        ui.set_opacity((grown * 2.5 - place as f32 * 0.2).clamp(0.0, 1.0));
-        let Some(comp) = store.comps.get(suggestion.comp) else {
-            continue;
-        };
-        let current = store.lead(*selected) == store.lead(suggestion.comp);
-        let reasons = &suggestion.reasons[..suggestion.reasons.len().min(REASONS)];
-        let extra = reasons.len() as f32 * REASON_HEIGHT;
-        let row = card(ui, CARD_HEIGHT + extra, current);
-        let inner = row.rect.shrink2(vec2(8.0, 0.0));
-        let mut line = inner;
-        line.set_height(CARD_HEIGHT);
-        let content = UiBuilder::new()
-            .max_rect(line)
-            .layout(Layout::left_to_right(Align::Center));
-        // Icons lie on top of the card, so their clicks count too.
-        let mut clicked = row.clicked();
-        // A child does not move the cursor, the card already did.
-        {
-            let ui = &mut ui.new_child(content);
-            badge(ui, 20.0, comp.tier);
-            if let Some(carry) = &comp.carry {
-                clicked |= view.icon(ui, carry, 30.0, false).clicked();
-            }
-            ui.label(RichText::new(store.comp_name(suggestion.comp)).font(bold(13.5)));
-            if store.is_favourite(suggestion.comp) {
-                let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-                paint_star(ui.painter(), rect.center(), 6.0, GOLD);
-            }
-            if let Some(stat) = store.comp_stat(suggestion.comp) {
-                ui.label(
-                    RichText::new(format!("{:.2}", stat.average))
-                        .small()
-                        .color(MUTED),
-                )
-                .on_hover_text(tr("Średnie miejsce", "Average placement"));
-            }
-            if let Some((better, text)) = store.comp_trend(suggestion.comp) {
-                let (rect, response) = ui.allocate_exact_size(vec2(10.0, 12.0), Sense::hover());
-                paint_trend(ui.painter(), rect.center(), better);
-                response.on_hover_text(text);
-            }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.spacing_mut().item_spacing.x = 3.0;
-                for item in suggestion.craft.iter().take(3) {
-                    clicked |= view.icon(ui, item, 24.0, false).clicked();
-                }
-                for unit in suggestion.buy.iter().take(3) {
-                    let icon = view.icon(ui, unit, 24.0, false);
-                    let frame = Stroke::new(2.0, GOLD);
-                    ui.painter()
-                        .rect_stroke(icon.rect, 4.0, frame, StrokeKind::Inside);
-                    clicked |= icon.clicked();
-                }
-                for unit in suggestion.units.iter().take(3) {
-                    clicked |= view.icon(ui, unit, 24.0, true).clicked();
-                }
-            });
-        }
-        for (index, reason) in reasons.iter().enumerate() {
-            let top = line.bottom() - 4.0 + index as f32 * REASON_HEIGHT;
-            let icon = egui::Rect::from_min_size(
-                egui::pos2(inner.left(), top),
-                vec2(REASON_HEIGHT - 2.0, REASON_HEIGHT - 2.0),
-            );
-            if matches!(reason.why, Why::Encounter { .. }) {
-                ui.painter().circle_filled(icon.center(), 5.0, GOLD);
-            } else {
-                view.paint(ui.painter(), &reason.item, icon);
-            }
-            ui.painter().with_clip_rect(inner).text(
-                icon.right_center() + vec2(6.0, 0.0),
-                Align2::LEFT_CENTER,
-                explain(store, reason),
-                FontId::proportional(12.0),
-                TEXT,
-            );
-        }
-        // How well it fits, relative to the best one.
-        let width = inner.width() * (suggestion.score / best).clamp(0.0, 1.0) * grown;
-        let start = row.rect.left_bottom() + vec2(8.0, -2.0);
-        ui.painter()
-            .line_segment([start, start + vec2(width, 0.0)], Stroke::new(2.0, ACCENT));
-        if clicked {
-            *selected = suggestion.comp;
-            open = true;
-        }
-    }
-    ui.set_opacity(1.0);
-    ui.label(
-        RichText::new(tr(
-            "Ikony: itemy do złożenia, złota ramka - kup teraz ze sklepu, niebieska - już masz.",
-            "Icons: items to craft, gold frame - buy from the shop now, blue - you have it.",
-        ))
-        .small()
-        .color(MUTED),
-    );
-    open
+    done
 }
 
 /// Icons of the chosen items: left click adds one, right click takes one away.
-fn item_row(
+pub fn item_row(
     ui: &mut egui::Ui,
     view: &View,
     opener: &mut Opener,
@@ -286,7 +165,7 @@ fn item_row(
 }
 
 /// A tick in the corner of a chosen champion.
-fn check_mark(painter: &egui::Painter, rect: egui::Rect) {
+pub fn check_mark(painter: &egui::Painter, rect: egui::Rect) {
     let center = rect.right_bottom() - vec2(6.0, 6.0);
     painter.circle_filled(center, 6.0, ACCENT);
     let stroke = Stroke::new(1.8, Color32::BLACK);
@@ -365,7 +244,7 @@ fn explain_encounter(favour: Option<Favour>, augments: usize) -> String {
 }
 
 /// Says in one line why a held item fits the comp.
-fn explain(store: &Store, reason: &Reason) -> String {
+pub fn explain(store: &Store, reason: &Reason) -> String {
     let item = store.local(&reason.item);
     match &reason.why {
         Why::Guide { unit } => format!(

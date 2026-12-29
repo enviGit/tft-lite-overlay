@@ -579,7 +579,7 @@ fn special_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
 }
 
 /// The carry if it can hold the item, otherwise the first champion that does.
-fn guide_holder(comp: &Comp, item: &str) -> Option<String> {
+pub fn guide_holder(comp: &Comp, item: &str) -> Option<String> {
     let has = |items: &[String]| items.iter().any(|name| name.eq_ignore_ascii_case(item));
     let mut holders: Vec<&String> = comp
         .board

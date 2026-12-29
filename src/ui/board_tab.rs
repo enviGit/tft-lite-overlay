@@ -6,9 +6,9 @@ use eframe::egui::{
 };
 
 use super::{
-    ACCENT, Header, MUTED, View,
+    ACCENT, MUTED, View,
     augments_tab::names,
-    badge, card, comp_header, comp_notes, cost_color, heading, section,
+    badge, card, comp_notes, cost_color, heading, section,
     theme::{self, EMPTY, bold},
 };
 use crate::{
@@ -27,11 +27,10 @@ pub fn show(
     icons: Option<&Icons>,
     selected: &mut usize,
     opener: &Opener,
-) -> Header {
-    let header = comp_header(ui, store, selected);
+) {
     let view = View { store, icons };
     let Some(comp) = store.comps.get(*selected) else {
-        return header;
+        return;
     };
 
     ui.horizontal_wrapped(|ui| {
@@ -115,7 +114,6 @@ pub fn show(
     if let Some(next) = next {
         *selected = next;
     }
-    header
 }
 
 /// A champion with its items in each line.

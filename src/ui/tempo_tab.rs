@@ -4,21 +4,20 @@
 use eframe::egui::{self, Grid, RichText};
 
 use super::{
-    ACCENT, Header, MUTED, View, comp_header, comp_notes, odds_panel, paragraphs, section,
+    ACCENT, MUTED, View, comp_notes, odds_panel, paragraphs, section,
 };
 use crate::{lang::tr, odds::Calculator, suggest::Opener};
 
 pub fn show(
     ui: &mut egui::Ui,
     view: &View,
-    selected: &mut usize,
+    selected: usize,
     opener: &Opener,
     calculator: &mut Calculator,
-) -> Header {
+) {
     let store = view.store;
-    let header = comp_header(ui, store, selected);
-    let Some(comp) = store.comps.get(*selected) else {
-        return header;
+    let Some(comp) = store.comps.get(selected) else {
+        return;
     };
     odds_panel::show(ui, view, comp, opener, calculator);
     ui.add_space(6.0);
@@ -39,7 +38,7 @@ pub fn show(
             .color(MUTED),
         );
         comp_notes(ui, comp);
-        return header;
+        return;
     };
 
     section(ui, plan.name.get(), |ui| {
@@ -72,5 +71,4 @@ pub fn show(
         });
     }
     ui.label(RichText::new(&plan.source).small().color(MUTED));
-    header
 }

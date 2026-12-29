@@ -7,6 +7,7 @@ compile_error!("tft-lite-overlay supports Windows only");
 mod bench;
 mod board;
 mod capture;
+mod coach;
 mod frame;
 mod hints;
 mod hotkey;
@@ -31,9 +32,15 @@ fn main() -> eframe::Result {
         .expect("the bundled icon is a valid PNG");
     let store = store::Store::load();
     let place = store.settings.window;
-    let size = place.size.map_or(ui::SIZE, |[width, height]| {
-        vec2(width, height).max(ui::MIN_SIZE)
-    });
+    // The start screen is small; anything to browse opens the large window.
+    let (size, smallest) = if tab.is_large() {
+        let size = place.size.map_or(ui::SIZE, |[width, height]| {
+            vec2(width, height).max(ui::MIN_SIZE)
+        });
+        (size, ui::MIN_SIZE)
+    } else {
+        (ui::NOW_SIZE, ui::NOW_MIN)
+    };
     let mut viewport = ViewportBuilder::default();
     if let Some(corner) = place.full.filter(|at| capture::on_a_screen(*at)) {
         viewport = viewport.with_position(corner);
@@ -43,7 +50,7 @@ fn main() -> eframe::Result {
             .with_title(capture::WINDOW_TITLE)
             .with_icon(icon)
             .with_inner_size(size)
-            .with_min_inner_size(ui::MIN_SIZE)
+            .with_min_inner_size(smallest)
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top(),
