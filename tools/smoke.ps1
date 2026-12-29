@@ -190,6 +190,19 @@ Save-Screen "now-empty"
 Send-Click 26 84; Send-Click 26 84
 Send-Click 62 84
 Save-Screen "now-choose"
+Send-Click 70 120 # champions and items, in place
+Start-Sleep 1
+"Champions unfolded: $(Get-Size $process.MainWindowHandle)"
+Send-Click 26 194; Send-Click 5 5
+Save-Screen "now-held"
+Send-Click 70 120; Start-Sleep 1
+Send-Click 200 120; Start-Sleep 1
+Save-Screen "now-encounters"
+Send-Click 60 162; Start-Sleep 1
+Save-Screen "now-encounter"
+Send-Click 60 380; Start-Sleep 1
+Save-Screen "now-more"
+"More comps: $(Get-Size $process.MainWindowHandle)"
 Stop-Process $process; $process.WaitForExit()
 $process = Start-Overlay "held"
 Send-Click 28 100; Send-Click 28 100; Send-Click 66 100
@@ -367,7 +380,7 @@ try {
     Save-Screen "f10-items"
     "After F10: $(Get-Size $window)"
     # The first option becomes the plan; the advice follows from the scan.
-    Send-Click 120 197
+    Send-Click 120 226
     Wait-Pumping 900
     Save-Screen "plan"
     "With a plan: $(Get-Size $window)"

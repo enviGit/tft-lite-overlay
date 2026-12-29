@@ -118,6 +118,15 @@ enum Updates {
     Unknown(String),
 }
 
+/// The window grows with its content and must not reach over the edge.
+struct Moved {
+    /// Where the player had put it.
+    home: Pos2,
+    /// Where it was when it was told to move, and where to.
+    from: Pos2,
+    to: Pos2,
+}
+
 /// What the tabs need to draw champions and items.
 struct View<'a> {
     store: &'a Store,
@@ -166,6 +175,8 @@ pub struct App {
     /// Place of the window in the last frame, for saving it at the end.
     place: Option<egui::Rect>,
     preview: Preview,
+    /// The part of the start screen that is unfolded before there is a plan.
+    unfolded: now_tab::Unfolded,
     /// Only the advice is left of the start screen.
     folded: bool,
     /// The window has its large size.
@@ -174,9 +185,8 @@ pub struct App {
     full_size: Vec2,
     /// Height that the start screen asked for last.
     asked: f32,
-    /// Where the small window was and where the large one was moved to, so
-    /// that it fits on the screen.
-    moved: Option<(Pos2, Pos2)>,
+    /// Set when the window was moved to fit on the screen.
+    moved: Option<Moved>,
     /// Start of the last opening effect. None when effects are off.
     opened: Option<Instant>,
     icons: Option<Icons>,
@@ -250,6 +260,7 @@ impl App {
             extras: extras_tab::State::default(),
             place: None,
             preview: Preview::default(),
+            unfolded: now_tab::Unfolded::default(),
             folded: false,
             large: tab.is_large(),
             full_size,
@@ -598,29 +609,11 @@ impl App {
             return;
         }
         self.large = large;
-        let (inner, outer, screen) = ctx.input(|i| {
-            let viewport = i.viewport();
-            (
-                viewport.inner_rect,
-                viewport.outer_rect,
-                viewport.monitor_size,
-            )
-        });
-        let here = outer.map(|rect| rect.min);
+        let inner = ctx.input(|i| i.viewport().inner_rect);
         if large {
             ctx.send_viewport_cmd(ViewportCommand::InnerSize(self.full_size));
             ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE));
-            // Places outside belong to another screen of unknown size.
-            if let (Some(from), Some(screen)) = (here.filter(|_| self.visible), screen)
-                && egui::Rect::from_min_size(Pos2::ZERO, screen).contains(from)
-            {
-                let room = (screen - self.full_size).max(Vec2::ZERO).to_pos2();
-                let to = from.min(room);
-                if to != from {
-                    self.moved = Some((from, to));
-                    ctx.send_viewport_cmd(ViewportCommand::OuterPosition(to));
-                }
-            }
+            self.keep_on_screen(self.full_size, ctx);
         } else {
             if let Some(inner) = inner {
                 self.full_size = inner.size().max(MIN_SIZE);
@@ -628,13 +621,37 @@ impl App {
             self.asked = 0.0;
             ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(NOW_MIN));
             ctx.send_viewport_cmd(ViewportCommand::InnerSize(NOW_SIZE));
-            // Back, unless the player has put it somewhere else since.
-            if let Some((from, to)) = self.moved.take()
-                && here.is_some_and(|here| here.distance(to) < 3.0)
-            {
-                ctx.send_viewport_cmd(ViewportCommand::OuterPosition(from));
-            }
+            self.keep_on_screen(NOW_SIZE, ctx);
         }
+    }
+
+    /// Moves a window that is about to be `size` large back onto the screen,
+    /// and to its old place as soon as it fits there again.
+    fn keep_on_screen(&mut self, size: Vec2, ctx: &egui::Context) {
+        let (outer, screen) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().monitor_size));
+        let (Some(outer), Some(screen)) = (outer.filter(|_| self.visible), screen) else {
+            return;
+        };
+        let here = outer.min;
+        // The system may not have carried out the last move yet.
+        let last = self
+            .moved
+            .take()
+            .filter(|moved| here.distance(moved.to) < 3.0 || here.distance(moved.from) < 3.0);
+        let home = last.as_ref().map_or(here, |moved| moved.home);
+        // Places outside belong to another screen of unknown size.
+        if !egui::Rect::from_min_size(Pos2::ZERO, screen).contains(home) {
+            return;
+        }
+        let to = home.min((screen - size).max(Vec2::ZERO).to_pos2());
+        if to != last.map_or(here, |moved| moved.to) {
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(to));
+        }
+        self.moved = Some(Moved {
+            home,
+            from: here,
+            to,
+        });
     }
 
     fn status_line(&mut self, ui: &mut egui::Ui) {
@@ -658,6 +675,7 @@ impl App {
         };
         let game = now_tab::Game {
             opener: &mut self.opener,
+            unfolded: &mut self.unfolded,
             calculator: &self.calculator,
             augments: &self.augments,
             round: self.round,
@@ -686,6 +704,7 @@ impl App {
             self.asked = height;
             let size = vec2(NOW_SIZE.x, height);
             ui.ctx().send_viewport_cmd(ViewportCommand::InnerSize(size));
+            self.keep_on_screen(size, ui.ctx());
         }
     }
 
@@ -694,6 +713,7 @@ impl App {
         self.comp = comp;
         self.viewed = comp;
         self.chosen = true;
+        self.unfolded = now_tab::Unfolded::Nothing;
         self.calculator.forget_target();
         self.open_tab(Tab::Now);
     }
