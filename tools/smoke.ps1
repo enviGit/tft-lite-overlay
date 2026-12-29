@@ -374,6 +374,24 @@ try {
     Send-Key 0x79
     Wait-Pumping 1500
     Save-Screen "plan-f10"
+    # Later in the game: a level short of the plan, with 40 gold.
+    foreach ($old in @($form.Controls | Where-Object { $_.Text -in "3-3", "Lvl. 7", "6/60", "50" })) { $form.Controls.Remove($old) }
+    Add-Text "4-3" ($area.Width * 0.393) ($area.Height * 0.008)
+    Add-Text "Lvl. 6" ($area.Width * 0.146) ($area.Height * 0.818)
+    Add-Text "6/36" ($area.Width * 0.205) ($area.Height * 0.818)
+    Add-Text "40" ($area.Width * 0.490) ($area.Height * 0.818)
+    Wait-Pumping 300
+    Send-Key 0x79
+    Wait-Pumping 1500
+    Save-Screen "plan-level"
+    foreach ($old in @($form.Controls | Where-Object { $_.Text -in "Lvl. 6", "6/36", "40" })) { $form.Controls.Remove($old) }
+    Add-Text "Lvl. 7" ($area.Width * 0.146) ($area.Height * 0.818)
+    Add-Text "6/60" ($area.Width * 0.205) ($area.Height * 0.818)
+    Add-Text "72" ($area.Width * 0.490) ($area.Height * 0.818)
+    Wait-Pumping 300
+    Send-Key 0x79
+    Wait-Pumping 1500
+    Save-Screen "plan-roll"
     Send-Click 280 28 # only the advice
     Wait-Pumping 900
     Save-Screen "folded"

@@ -238,7 +238,14 @@ mod tests {
         assert_eq!(calm[0], Advice::Buy(vec![unit]));
         assert!(matches!(calm[1], Advice::Roll { .. }));
         let hand = Hint::Hand("four");
-        let paid = advise(&store, index, &opener, &purse, round, std::slice::from_ref(&hand));
+        let paid = advise(
+            &store,
+            index,
+            &opener,
+            &purse,
+            round,
+            std::slice::from_ref(&hand),
+        );
         assert_eq!(paid, [Advice::Hint(hand)]);
     }
 

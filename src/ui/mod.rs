@@ -151,6 +151,9 @@ pub struct App {
     opener: Opener,
     /// The last one that was read.
     round: Option<Round>,
+    /// The shop, level and gold are still those of the last scan. An augment
+    /// choice opens a new round, with another shop.
+    fresh: bool,
     /// What was held and which comp was on after the last state scan.
     scanned: (Opener, usize),
     calculator: Calculator,
@@ -239,6 +242,7 @@ impl App {
             viewed: 0,
             opener: Opener::default(),
             round: None,
+            fresh: false,
             scanned: (Opener::default(), 0),
             calculator: Calculator::default(),
             hints: Vec::new(),
@@ -408,6 +412,7 @@ impl App {
                     .into()
                 });
                 self.augments.live = found.iter().any(Option::is_some);
+                self.fresh &= !self.augments.live;
                 self.augments.scanned = None;
                 self.augments.update(&self.store, found);
                 self.open_tab(Tab::Now);
@@ -461,6 +466,7 @@ impl App {
                     .update_items(&self.store, scan.items, scan.board_seen);
                 // One unreadable scan does not make the game start over.
                 self.round = scan.round.or(self.round);
+                self.fresh = true;
                 self.scanned = (self.opener.clone(), self.comp);
                 self.calculator.update(scan.purse);
                 let comp = self.store.comps.get(self.comp).filter(|_| self.chosen);
@@ -654,7 +660,8 @@ impl App {
             opener: &mut self.opener,
             calculator: &self.calculator,
             augments: &self.augments,
-            round: self.round,
+            round: self.round.filter(|_| self.fresh),
+            stage: self.round,
             hints: &self.hints,
         };
         let plan = self.chosen.then_some(self.comp);
@@ -771,7 +778,12 @@ impl App {
             tr("Sekrety i triki", "Secrets"),
         ];
         let current = match self.tab {
-            Tab::Extras => 1 + pages.iter().position(|p| *p == self.extras.page).unwrap_or(0),
+            Tab::Extras => {
+                1 + pages
+                    .iter()
+                    .position(|p| *p == self.extras.page)
+                    .unwrap_or(0)
+            }
             _ => 0,
         };
         if let Some(index) = theme::segments(ui, 100.0, &names, current) {
@@ -837,7 +849,7 @@ impl App {
                 ui.add_space(4.0);
                 // Applies to every tab, so it lives next to them.
                 self.settings_dirty |= mode_switch(ui, &mut self.store);
-                if self.tab == Tab::Now && self.chosen {
+                if self.tab == Tab::Now && self.chosen && !self.augments.live {
                     ui.add_space(4.0);
                     let hint = if self.folded {
                         tr("Pokaż cały plan", "Show the whole plan")
@@ -852,7 +864,7 @@ impl App {
                     }
                 }
                 // The cards belong to a later round than the last full scan.
-                if let Some(round) = self.round.filter(|_| !self.augments.live) {
+                if let Some(round) = self.round.filter(|_| self.fresh) {
                     ui.add_space(4.0);
                     let text = RichText::new(round.to_string())
                         .font(bold(13.5))

@@ -33,7 +33,10 @@ pub struct Game<'a> {
     pub opener: &'a mut Opener,
     pub calculator: &'a Calculator,
     pub augments: &'a augments_tab::State,
+    /// None while the last scan is out of date: then there is no advice.
     pub round: Option<Round>,
+    /// The last round that was read, however old.
+    pub stage: Option<Round>,
     pub hints: &'a [Hint],
 }
 
@@ -267,14 +270,17 @@ fn playing(
         });
     }
 
-    let advice = coach::advise(
-        store,
-        index,
-        game.opener,
-        game.calculator,
-        game.round,
-        game.hints,
-    );
+    let advice = match game.round {
+        Some(round) => coach::advise(
+            store,
+            index,
+            game.opener,
+            game.calculator,
+            Some(round),
+            game.hints,
+        ),
+        None => Vec::new(),
+    };
     let lines: Vec<Line> = advice
         .iter()
         .map(|advice| say(view, advice, game.round))
@@ -293,7 +299,7 @@ fn playing(
     }
 
     ui.add_space(6.0);
-    champions(ui, view, game.opener, comp, game.round);
+    champions(ui, view, game.opener, comp, game.stage);
     row(ui, tr("Bierz", "Take"), |ui| {
         let next = next_components(store, comp, game.opener);
         if next.is_empty() {
@@ -309,7 +315,7 @@ fn playing(
         });
     });
     row(ui, tr("Poziom", "Level"), |ui| {
-        levels(ui, view, comp, game.round)
+        levels(ui, view, comp, game.stage)
     });
     row(ui, "Plan B", |ui| {
         for other in plan_b(store, game.opener, index) {
