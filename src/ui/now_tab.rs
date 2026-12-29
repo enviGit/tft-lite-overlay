@@ -462,11 +462,7 @@ fn quiet(view: &View, fresh: bool) -> Line {
         )
     };
     Line {
-        mark: Mark::Coin(if !fresh {
-            key.into()
-        } else {
-            "OK".into()
-        }),
+        mark: Mark::Coin(if !fresh { key.into() } else { "OK".into() }),
         title,
         detail: detail.into(),
         also: Vec::new(),

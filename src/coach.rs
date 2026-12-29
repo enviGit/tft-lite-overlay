@@ -11,6 +11,8 @@ use crate::{
 
 /// Gold that pays the most interest.
 const BANK: u32 = 50;
+/// Below this chance a goal is too far away to be worth a word.
+const LONG_SHOT: f32 = 0.1;
 /// More items at once would only hide the rest.
 const BUILDS: usize = 2;
 
@@ -129,12 +131,19 @@ fn roll(store: &Store, comp: &Comp, opener: &Opener, calculator: &Calculator) ->
         let missing = BANK.saturating_sub(question.gold);
         return (missing > 0).then_some(Advice::Save { missing });
     }
-    let asked = Question {
+    let tables = store.data.shop.as_ref()?;
+    let mut asked = Question {
         gold: spend,
         ..question
     };
+    let mut likely = chance(tables, &asked)?;
+    if asked.owned == 0 && likely < LONG_SHOT {
+        // The first copy is what this gold is really for.
+        asked.stars = 1;
+        likely = chance(tables, &asked)?;
+    }
     Some(Advice::Roll {
-        chance: chance(store.data.shop.as_ref()?, &asked)?,
+        chance: likely,
         unit: asked.unit,
         stars: asked.stars,
         spend,
@@ -216,6 +225,14 @@ mod tests {
                 ..
             }]
         ));
+    }
+
+    #[test]
+    fn a_hopeless_goal_becomes_the_first_copy() {
+        let few = ask("reroll2", &at(6, 0, 56), 3, 3);
+        assert!(matches!(few[..], [Advice::Roll { stars: 1, .. }]));
+        let many = ask("reroll2", &at(6, 0, 150), 3, 3);
+        assert!(matches!(many[..], [Advice::Roll { stars: 2, .. }]));
     }
 
     #[test]
