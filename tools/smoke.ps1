@@ -200,7 +200,7 @@ Send-Click 200 120; Start-Sleep 1
 Save-Screen "now-encounters"
 Send-Click 60 162; Start-Sleep 1
 Save-Screen "now-encounter"
-Send-Click 60 380; Start-Sleep 1
+Send-Click 60 350; Start-Sleep 1
 Save-Screen "now-more"
 "More comps: $(Get-Size $process.MainWindowHandle)"
 Stop-Process $process; $process.WaitForExit()

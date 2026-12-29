@@ -135,7 +135,10 @@ pub fn encounters(ui: &mut egui::Ui, store: &Store, opener: &mut Opener) -> bool
     let before = opener.encounter.clone();
     let mut clicked = false;
     let all = &store.data.encounters;
-    let useful = tr("Zmieniają wybór kompozycji", "They change which comp is best");
+    let useful = tr(
+        "Zmieniają wybór kompozycji",
+        "They change which comp is best",
+    );
     let neutral = tr("Bez wpływu na wybór kompozycji", "No effect on the comp");
     for (title, matters) in [(useful, true), (neutral, false)] {
         ui.label(RichText::new(title).small().color(MUTED));

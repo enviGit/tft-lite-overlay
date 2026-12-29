@@ -172,7 +172,11 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
                 tr("Więcej i dlaczego", "More, and why")
             };
             if ui.button(text).clicked() {
-                *game.unfolded = if more { Unfolded::Nothing } else { Unfolded::Comps };
+                *game.unfolded = if more {
+                    Unfolded::Nothing
+                } else {
+                    Unfolded::Comps
+                };
             }
         }
         if ui.button(tr("Wszystkie kompozycje", "All comps")).clicked() {
@@ -279,17 +283,18 @@ fn choice(ui: &mut egui::Ui, view: &View, option: &Choice, all: bool) -> bool {
     let Some(comp) = store.comps.get(option.comp) else {
         return false;
     };
-    let below = if all { option.reasons.get(1..).unwrap_or_default() } else { &[] };
+    let below = if all {
+        option.reasons.get(1..).unwrap_or_default()
+    } else {
+        &[]
+    };
     let gap = if all { 10.0 } else { 0.0 }; // for the scroll bar
     let height = 54.0 + below.len() as f32 * REASON;
     let row = card_with_gap(ui, height, false, gap);
     let mut clicked = row.clicked();
     let mut rect = row.rect.shrink2(vec2(9.0, 7.0));
     for (line, reason) in below.iter().enumerate() {
-        let at = pos2(
-            rect.left() + 74.0,
-            rect.top() + 45.0 + line as f32 * REASON,
-        );
+        let at = pos2(rect.left() + 74.0, rect.top() + 45.0 + line as f32 * REASON);
         let font = FontId::proportional(11.0);
         ui.painter()
             .with_clip_rect(rect.intersect(ui.clip_rect()))
