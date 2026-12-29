@@ -2,14 +2,14 @@
 //! choose one, during an augment choice it shows only the cards.
 
 use eframe::egui::{
-    self, Align, Align2, FontId, Label, Layout, Rect, RichText, Sense, Stroke, StrokeKind,
-    UiBuilder, pos2, vec2,
+    self, Align, Align2, Button, FontId, Label, Layout, Rect, RichText, ScrollArea, Sense, Stroke,
+    StrokeKind, UiBuilder, pos2, vec2,
 };
 
 use super::{
     ACCENT, GOLD, MUTED, Tab, View, augments_tab, badge, hints,
     odds_panel::percent,
-    start_tab::{check_mark, explain, item_row},
+    start_tab::{self, check_mark, explain, item_row},
     theme::{self, CARD, EMPTY, TEXT, bold, card_with_gap, glow, grade_badge},
 };
 use crate::{
@@ -22,15 +22,31 @@ use crate::{
 };
 
 const ICON: f32 = 28.0;
-/// Comps to choose from; the full list is one click away.
+/// Comps to choose from, and how many after asking for more.
 const CHOICES: usize = 3;
+const ALL_CHOICES: usize = 10;
+/// The longer list scrolls, so that the window stays off the board.
+const LIST_HEIGHT: f32 = 330.0;
+const REASON: f32 = 17.0;
 /// Lines of advice under the first one.
 const MORE: usize = 3;
 const LABEL: f32 = 54.0;
 
+/// What is unfolded while there is no plan. One thing at a time, or the window
+/// would cover the game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Unfolded {
+    #[default]
+    Nothing,
+    Held,
+    Encounters,
+    Comps,
+}
+
 /// What the last scan and the player's clicks say about the game.
 pub struct Game<'a> {
     pub opener: &'a mut Opener,
+    pub unfolded: &'a mut Unfolded,
     pub calculator: &'a Calculator,
     pub augments: &'a augments_tab::State,
     /// The last one that was read.
@@ -87,6 +103,34 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
     item_row(ui, view, game.opener, 32.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
     });
+    ui.add_space(2.0);
+    ui.horizontal(|ui| {
+        let held = tr("Postacie i itemy", "Champions and items");
+        unfold(ui, game.unfolded, Unfolded::Held, held, false);
+        let encounter = game.opener.encounter.as_ref();
+        let encounter = encounter.and_then(|id| store.encounter(id));
+        let name = encounter.map_or("Encounter", |encounter| encounter.name.as_str());
+        let picked = encounter.is_some();
+        unfold(ui, game.unfolded, Unfolded::Encounters, name, picked);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let clear = Button::new(tr("Wyczyść", "Clear"));
+            if ui.add_enabled(!game.opener.is_empty(), clear).clicked() {
+                *game.opener = Opener::default();
+            }
+        });
+    });
+    match *game.unfolded {
+        Unfolded::Held => {
+            start_tab::special_items(ui, view, game.opener);
+            start_tab::champions(ui, view, game.opener);
+        }
+        Unfolded::Encounters => {
+            if start_tab::encounters(ui, store, game.opener) {
+                *game.unfolded = Unfolded::Nothing;
+            }
+        }
+        Unfolded::Nothing | Unfolded::Comps => {}
+    }
     ui.add_space(6.0);
 
     let found = suggest(store, game.opener);
@@ -96,78 +140,121 @@ fn choosing(ui: &mut egui::Ui, view: &View, game: Game) -> Output {
         tr("Najlepiej pasują", "Your best options")
     };
     ui.label(RichText::new(title).font(bold(14.5)));
-    if found.is_empty() {
-        for index in store.comp_order().into_iter().take(CHOICES) {
-            let Some(comp) = store.comps.get(index) else {
-                continue;
-            };
-            let average = store.comp_stat(index).map(|stat| {
-                let place = tr("średnie miejsce", "average placement");
-                format!("{place} {:.2}", stat.average)
+    let more = *game.unfolded == Unfolded::Comps;
+    let options = if found.is_empty() {
+        strongest(view)
+    } else {
+        found.iter().map(|found| option(view, found)).collect()
+    };
+    if more {
+        ScrollArea::vertical()
+            .max_height(LIST_HEIGHT)
+            .show(ui, |ui| {
+                for option in options.iter().take(ALL_CHOICES) {
+                    if choice(ui, view, option, true) {
+                        output.pick = Some(option.comp);
+                    }
+                }
             });
-            let units: Vec<&str> = comp.board.iter().map(|unit| unit.name.as_str()).collect();
-            let about = average.unwrap_or_else(|| comp.style.clone());
-            if choice(ui, view, index, &about, &units[..units.len().min(3)], &[]) {
-                output.pick = Some(index);
+    } else {
+        for option in options.iter().take(CHOICES) {
+            if choice(ui, view, option, false) {
+                output.pick = Some(option.comp);
             }
-        }
-    }
-    for suggestion in found.iter().take(CHOICES) {
-        let (have, buy) = (&suggestion.units, &suggestion.buy);
-        let ready = suggestion.craft.iter().chain(have).map(String::as_str);
-        let ready: Vec<&str> = ready.take(3 - buy.len().min(2)).collect();
-        let buy: Vec<&str> = buy.iter().take(2).map(String::as_str).collect();
-        if choice(
-            ui,
-            view,
-            suggestion.comp,
-            &why(view, suggestion),
-            &ready,
-            &buy,
-        ) {
-            output.pick = Some(suggestion.comp);
         }
     }
     ui.add_space(2.0);
     ui.horizontal(|ui| {
+        if options.len() > CHOICES {
+            let text = if more {
+                tr("Pokaż mniej", "Show fewer")
+            } else {
+                tr("Więcej i dlaczego", "More, and why")
+            };
+            if ui.button(text).clicked() {
+                *game.unfolded = if more { Unfolded::Nothing } else { Unfolded::Comps };
+            }
+        }
         if ui.button(tr("Wszystkie kompozycje", "All comps")).clicked() {
             output.open = Some(Tab::Comps);
-        }
-        let more = tr("Dodaj postacie i itemy", "Add champions and items");
-        if ui.button(more).clicked() {
-            output.open = Some(Tab::Held);
         }
     });
     output
 }
 
-/// The strongest reason for a comp in a few words.
-fn why(view: &View, suggestion: &Suggestion) -> String {
-    if let Some(reason) = suggestion.reasons.first() {
-        return short(view, reason);
+/// A button that unfolds a part of the screen, or folds it again.
+fn unfold(ui: &mut egui::Ui, state: &mut Unfolded, part: Unfolded, text: &str, picked: bool) {
+    let open = *state == part;
+    let color = if open || picked { GOLD } else { TEXT };
+    if ui.button(RichText::new(text).color(color)).clicked() {
+        *state = if open { Unfolded::Nothing } else { part };
     }
-    let count = |number: usize, text: &str| (number > 0).then(|| format!("{text}: {number}"));
-    let parts = [
-        count(
-            suggestion.craft.len(),
-            tr("itemy do złożenia", "items ready"),
-        ),
-        count(
-            suggestion.units.len(),
-            tr("masz postaci", "champions you have"),
-        ),
-        count(suggestion.buy.len(), tr("w sklepie", "in the shop")),
+}
+
+/// A comp on offer.
+struct Choice {
+    comp: usize,
+    /// Why, the strongest reason first.
+    reasons: Vec<String>,
+    /// Champions the player has and items that can be made now.
+    ready: Vec<String>,
+    /// Champions in the shop.
+    buy: Vec<String>,
+}
+
+/// The best rated comps, for a game that has not started yet.
+fn strongest(view: &View) -> Vec<Choice> {
+    let store = view.store;
+    let comps = store.comp_order().into_iter().take(ALL_CHOICES);
+    comps
+        .filter_map(|index| {
+            let comp = store.comps.get(index)?;
+            let average = store.comp_stat(index).map(|stat| {
+                let place = tr("średnie miejsce", "average placement");
+                format!("{place} {:.2}", stat.average)
+            });
+            Some(Choice {
+                comp: index,
+                reasons: vec![average.unwrap_or_else(|| comp.style.clone())],
+                ready: comp.board.iter().map(|unit| unit.name.clone()).collect(),
+                buy: Vec::new(),
+            })
+        })
+        .collect()
+}
+
+fn option(view: &View, found: &Suggestion) -> Choice {
+    Choice {
+        comp: found.comp,
+        reasons: why(view, found),
+        ready: found.craft.iter().chain(&found.units).cloned().collect(),
+        buy: found.buy.clone(),
+    }
+}
+
+/// All reasons for a comp in a few words each, the strongest first.
+fn why(view: &View, suggestion: &Suggestion) -> Vec<String> {
+    let reasons = suggestion.reasons.iter();
+    let mut lines: Vec<String> = reasons.map(|reason| short(view, reason)).collect();
+    let store = view.store;
+    let named = |text: &str, names: &[String]| {
+        let names: Vec<&str> = names.iter().map(|name| store.local(name)).collect();
+        (!names.is_empty()).then(|| format!("{text}: {}", names.join(", ")))
+    };
+    let counted = [
+        named(tr("złożysz", "you can build"), &suggestion.craft),
+        named(tr("masz", "you have"), &suggestion.units),
+        named(tr("w sklepie", "in the shop"), &suggestion.buy),
     ];
-    let parts: Vec<String> = parts.into_iter().flatten().collect();
-    if parts.is_empty() {
-        tr(
+    lines.extend(counted.into_iter().flatten());
+    if lines.is_empty() {
+        let text = tr(
             "dobry początek z tych komponentów",
             "a good start from these components",
-        )
-        .into()
-    } else {
-        parts.join(", ")
+        );
+        lines.push(text.into());
     }
+    lines
 }
 
 /// Like `explain`, for a line that has little room.
@@ -185,51 +272,66 @@ fn short(view: &View, reason: &Reason) -> String {
     format!("{} {to} {}", store.local(&reason.item), store.local(target))
 }
 
-/// A comp to choose: who carries it, why, and what is already there.
-fn choice(
-    ui: &mut egui::Ui,
-    view: &View,
-    index: usize,
-    about: &str,
-    ready: &[&str],
-    buy: &[&str],
-) -> bool {
+/// A comp to choose: who carries it, why, and what is already there. `all`
+/// lists every reason; otherwise the rest is in the tooltip.
+fn choice(ui: &mut egui::Ui, view: &View, option: &Choice, all: bool) -> bool {
     let store = view.store;
-    let Some(comp) = store.comps.get(index) else {
+    let Some(comp) = store.comps.get(option.comp) else {
         return false;
     };
-    let row = card_with_gap(ui, 54.0, false, 0.0);
+    let below = if all { option.reasons.get(1..).unwrap_or_default() } else { &[] };
+    let gap = if all { 10.0 } else { 0.0 }; // for the scroll bar
+    let height = 54.0 + below.len() as f32 * REASON;
+    let row = card_with_gap(ui, height, false, gap);
     let mut clicked = row.clicked();
-    let rect = row.rect.shrink2(vec2(9.0, 7.0));
+    let mut rect = row.rect.shrink2(vec2(9.0, 7.0));
+    for (line, reason) in below.iter().enumerate() {
+        let at = pos2(
+            rect.left() + 74.0,
+            rect.top() + 45.0 + line as f32 * REASON,
+        );
+        let font = FontId::proportional(11.0);
+        ui.painter()
+            .with_clip_rect(rect.intersect(ui.clip_rect()))
+            .text(at, Align2::LEFT_CENTER, reason, font, MUTED);
+    }
+    rect.set_height(40.0);
     let content = UiBuilder::new()
         .max_rect(rect)
         .layout(Layout::right_to_left(Align::Center));
-    let ui = &mut ui.new_child(content);
-    ui.spacing_mut().item_spacing.x = 3.0;
-    for name in buy {
-        let icon = view.icon(ui, name, 26.0, false);
-        frame(ui, icon.rect, GOLD);
-        clicked |= icon.clicked();
-    }
-    for name in ready.iter().rev() {
-        clicked |= view.icon(ui, name, 26.0, false).clicked();
-    }
-    ui.add_space(4.0);
-    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
-        if let Some(carry) = &comp.carry {
-            clicked |= view.icon(ui, carry, 38.0, false).clicked();
+    {
+        let ui = &mut ui.new_child(content);
+        ui.spacing_mut().item_spacing.x = 3.0;
+        let buy = option.buy.len().min(2);
+        for name in &option.buy[..buy] {
+            let icon = view.icon(ui, name, 26.0, false);
+            frame(ui, icon.rect, GOLD);
+            clicked |= icon.clicked();
         }
-        badge(ui, 20.0, comp.tier);
-        ui.vertical(|ui| {
-            ui.add_space(3.0);
-            ui.spacing_mut().item_spacing.y = 1.0;
-            let name = RichText::new(store.comp_name(index)).font(bold(13.5));
-            ui.add(Label::new(name).truncate());
-            ui.add(Label::new(small(about)).truncate())
-                .on_hover_text(about);
+        for name in option.ready.iter().take(3 - buy).rev() {
+            clicked |= view.icon(ui, name, 26.0, false).clicked();
+        }
+        ui.add_space(4.0);
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            if let Some(carry) = &comp.carry {
+                clicked |= view.icon(ui, carry, 38.0, false).clicked();
+            }
+            badge(ui, 20.0, comp.tier);
+            ui.vertical(|ui| {
+                ui.add_space(3.0);
+                ui.spacing_mut().item_spacing.y = 1.0;
+                let name = RichText::new(store.comp_name(option.comp)).font(bold(13.5));
+                ui.add(Label::new(name).truncate());
+                if let Some(first) = option.reasons.first() {
+                    ui.add(Label::new(small(first)).truncate());
+                }
+            });
         });
-    });
+    }
+    if !all {
+        row.on_hover_text(option.reasons.join("\n"));
+    }
     clicked
 }
 

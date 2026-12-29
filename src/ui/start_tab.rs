@@ -55,46 +55,8 @@ pub fn show(
     item_row(ui, &view, opener, 34.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
     });
-    egui::CollapsingHeader::new(tr(
-        "Gotowe itemy, artefakty, radianty, emblematy, duplikatory",
-        "Finished items, artifacts, radiants, emblems, duplicators",
-    ))
-    .id_salt("special items")
-    .show(ui, |ui| {
-        for kind in [
-            ItemKind::Finished,
-            ItemKind::Duplicator,
-            ItemKind::Artifact,
-            ItemKind::Radiant,
-            ItemKind::Emblem,
-        ] {
-            item_row(ui, &view, opener, 26.0, |item, _| item.kind() == Some(kind));
-            ui.add_space(2.0);
-        }
-    });
-
-    let any = !opener.units.is_empty() || !opener.board.is_empty();
-    for cost in 1..=3 {
-        ui.add_space(5.0);
-        ui.label(
-            RichText::new(format!("{} {cost}", tr("Koszt", "Cost")))
-                .font(bold(11.5))
-                .color(cost_color(cost)),
-        );
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
-            for champion in store.data.champions.iter().filter(|c| c.cost == cost) {
-                let held = opener.has(&champion.name);
-                let response = view.pick(ui, &champion.name, 28.0, held, any);
-                if held {
-                    check_mark(ui.painter(), response.rect);
-                }
-                if response.clicked() {
-                    opener.toggle(&champion.name);
-                }
-            }
-        });
-    }
+    special_items(ui, &view, opener);
+    champions(ui, &view, opener);
     ui.add_space(4.0);
     if !opener.traits.is_empty() {
         let mut names: Vec<&str> = opener.traits.iter().map(|name| store.local(name)).collect();
@@ -119,6 +81,80 @@ pub fn show(
         );
     }
     done
+}
+
+/// Everything that is not a component, folded away until asked for.
+pub fn special_items(ui: &mut egui::Ui, view: &View, opener: &mut Opener) {
+    egui::CollapsingHeader::new(tr(
+        "Gotowe itemy, artefakty, radianty, emblematy, duplikatory",
+        "Finished items, artifacts, radiants, emblems, duplicators",
+    ))
+    .id_salt("special items")
+    .show(ui, |ui| {
+        for kind in [
+            ItemKind::Finished,
+            ItemKind::Duplicator,
+            ItemKind::Artifact,
+            ItemKind::Radiant,
+            ItemKind::Emblem,
+        ] {
+            item_row(ui, view, opener, 26.0, |item, _| item.kind() == Some(kind));
+            ui.add_space(2.0);
+        }
+    });
+}
+
+/// Champions of the first three costs to click.
+pub fn champions(ui: &mut egui::Ui, view: &View, opener: &mut Opener) {
+    let any = !opener.units.is_empty() || !opener.board.is_empty();
+    for cost in 1..=3 {
+        ui.add_space(5.0);
+        ui.label(
+            RichText::new(format!("{} {cost}", tr("Koszt", "Cost")))
+                .font(bold(11.5))
+                .color(cost_color(cost)),
+        );
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
+            for champion in view.store.data.champions.iter().filter(|c| c.cost == cost) {
+                let held = opener.has(&champion.name);
+                let response = view.pick(ui, &champion.name, 28.0, held, any);
+                if held {
+                    check_mark(ui.painter(), response.rect);
+                }
+                if response.clicked() {
+                    opener.toggle(&champion.name);
+                }
+            }
+        });
+    }
+}
+
+/// All encounters side by side. Returns true once one was picked.
+pub fn encounters(ui: &mut egui::Ui, store: &Store, opener: &mut Opener) -> bool {
+    let before = opener.encounter.clone();
+    let mut clicked = false;
+    let all = &store.data.encounters;
+    let useful = tr("Zmieniają wybór kompozycji", "They change which comp is best");
+    let neutral = tr("Bez wpływu na wybór kompozycji", "No effect on the comp");
+    for (title, matters) in [(useful, true), (neutral, false)] {
+        ui.label(RichText::new(title).small().color(MUTED));
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+            for encounter in all.iter().filter(|e| e.favours.is_some() == matters) {
+                let chosen = before.as_ref() == Some(&encounter.id);
+                let color = if chosen { GOLD } else { theme::TEXT };
+                let name = RichText::new(&encounter.name).font(FontId::proportional(12.0));
+                let button = ui.button(name.color(color));
+                if button.on_hover_text(&encounter.about).clicked() {
+                    // A second click takes it back.
+                    opener.encounter = (!chosen).then(|| encounter.id.clone());
+                    clicked = true;
+                }
+            }
+        });
+    }
+    clicked
 }
 
 /// Icons of the chosen items: left click adds one, right click takes one away.
