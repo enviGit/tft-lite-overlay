@@ -34,6 +34,7 @@ use crate::{
     lang::{Lang, tr},
     model::{Comp, Key, KeyOf, Keys, Placement, Round, Tier, UserSettings},
     odds::Calculator,
+    planner,
     preview::Preview,
     sources::{self, Lookup},
     store::Store,
@@ -563,6 +564,32 @@ impl App {
         }
     }
 
+    /// The game has no other way in for a comp than a code from the clipboard.
+    fn copy_for_planner(&mut self, confirm: bool) {
+        let comp = self.store.comps.get(self.comp);
+        let Some(code) = comp.and_then(|comp| planner::code(&self.store.data, comp)) else {
+            let text = tr(
+                "Brak numerów postaci do kodu. Zaktualizuj dane w Opcjach.",
+                "The champion numbers for the code are missing. Update the data in Options.",
+            );
+            self.status = Some(text.into());
+            return;
+        };
+        self.status = match planner::copy(&code) {
+            Ok(()) => confirm.then(|| {
+                let text = tr(
+                    "Kod skopiowany. W grze otwórz Team Planner i wybierz Paste Team.",
+                    "Code copied. In the game open Team Planner and choose Paste Team.",
+                );
+                text.into()
+            }),
+            Err(e) => {
+                let text = tr("Nie skopiowano kodu", "The code was not copied");
+                Some(format!("{text}: {e}"))
+            }
+        };
+    }
+
     fn status_line(&mut self, ui: &mut egui::Ui) {
         let Some(status) = &self.status else {
             return;
@@ -701,6 +728,20 @@ impl App {
             let name = tr("Rozmiar i miejsce okna", "Window size and place");
             theme::row(ui, false, name, "", |ui| {
                 reset_window = ui.button(tr("Przywróć", "Reset")).clicked();
+            });
+        });
+
+        theme::group(ui, "Team Planner", |ui| {
+            let name = tr(
+                "Kopiuj kod przy przypinaniu paska",
+                "Copy the code when pinning to the bar",
+            );
+            let note = tr(
+                "Zastępuje to, co jest w schowku",
+                "Replaces what is in the clipboard",
+            );
+            theme::row(ui, true, name, note, |ui| {
+                self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.planner_on_pin);
             });
         });
 
@@ -860,6 +901,7 @@ impl eframe::App for App {
         let compact = self.compact;
         let mut pin = false;
         let mut star = false;
+        let mut planner = false;
         let rarity = self
             .opener
             .encounter
@@ -939,6 +981,7 @@ impl eframe::App for App {
                                             );
                                             pin |= header.pin;
                                             star |= header.star;
+                                            planner |= header.planner;
                                         }
                                         Tab::Tempo => {
                                             let view = View {
@@ -954,6 +997,7 @@ impl eframe::App for App {
                                             );
                                             pin |= header.pin;
                                             star |= header.star;
+                                            planner |= header.planner;
                                         }
                                         Tab::Extras => {
                                             let view = View {
@@ -977,6 +1021,9 @@ impl eframe::App for App {
             self.settings_dirty = true;
         } else if self.comp != before {
             self.calculator.forget_target();
+        }
+        if planner || pin && self.store.settings.planner_on_pin {
+            self.copy_for_planner(planner);
         }
         if pin {
             self.set_compact(true, &ui.ctx().clone());
@@ -1099,6 +1146,8 @@ struct Header {
     pin: bool,
     /// Mark the comp as a favourite, or no longer.
     star: bool,
+    /// Copy the comp's code for the game's Team Planner.
+    planner: bool,
 }
 
 /// Chooses between guides to the same comp, if there is more than one.
@@ -1142,7 +1191,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
         let star = theme::star_button(ui, store.is_favourite(*selected));
         header.star = star.on_hover_text(hint).clicked();
         egui::ComboBox::from_id_salt("comp")
-            .width((ui.available_width() - 8.0).min(310.0))
+            .width((ui.available_width() - 8.0).min(240.0))
             .height(420.0)
             .selected_text(store.comp_name(store.lead(*selected)))
             .show_ui(ui, |ui| {
@@ -1172,6 +1221,11 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
             .button(tr("Przypnij pasek", "Pin to bar"))
             .on_hover_text(hint)
             .clicked();
+        let hint = tr(
+            "Kopiuje kompozycję jako kod. W grze otwórz Team Planner i wybierz Paste Team.",
+            "Copies the comp as a code. In the game open Team Planner and choose Paste Team.",
+        );
+        header.planner = ui.button("Planner").on_hover_text(hint).clicked();
     });
     variant_switch(ui, store, selected);
     let trend = store.comp_trend(*selected).map(|(_, before)| before);

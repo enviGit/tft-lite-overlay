@@ -24,6 +24,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Hints** - after a scan: a paying Twisted Fate hand in your shop, or one champion missing to unlock another
 - **Patch arrows** - what got better or worse since the last patch
 - **Bar** - pin a comp and the window shrinks to a small bar: who to buy, what to build, when to level
+- **Team Planner** - copy a comp as a code and paste it in the game's own Team Planner
 - **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
 - **Variants** - two guides to the same comp share one place on the list, with a switch between them
 - **Plan B** - other comps that keep most of your items and units

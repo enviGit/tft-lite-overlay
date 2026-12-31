@@ -454,6 +454,13 @@ def main():
     for champion in champions:
         found = [item_names[i] for i in wanted.get(champion["id"], []) if i in item_names]
         champion["good_items"] = list(dict.fromkeys(found))
+    # A new set can be out before its numbers are; then the known ones stay.
+    known = {c["id"]: c["planner"] for c in data["champions"] if "planner" in c}
+    listed = get(f"{GAME_FILES}/cdragon/tft/teamplanner.json").get(f"TFTSet{data['set']}", [])
+    numbers = known | {c["character_id"]: c["team_planner_code"] for c in listed}
+    for champion in champions:
+        if champion["id"] in numbers:
+            champion["planner"] = numbers[champion["id"]]
     loot = Loot(champions, items)
     # Riot numbers the client apart from the set, and leaves out the hotfix letter.
     named = re.search(rf"Patch ({data['set']}\.\d+[a-z]?)\b", download("https://tftacademy.com/tierlist/comps"))

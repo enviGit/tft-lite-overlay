@@ -298,6 +298,8 @@ pub struct Champion {
     /// English names of the items that suit it, artifacts and radiants too.
     #[serde(default)]
     pub good_items: Vec<String>,
+    /// Its number in the codes of the game's Team Planner.
+    pub planner: Option<u16>,
     /// None for champions that are in the shop from the start.
     pub unlock: Option<Unlock>,
 }
@@ -575,6 +577,8 @@ pub struct UserSettings {
     pub window: Placement,
     /// Short animations when something opens or changes.
     pub effects: bool,
+    /// Pinning a comp also copies its code for the game's Team Planner.
+    pub planner_on_pin: bool,
 }
 
 impl Default for UserSettings {
@@ -592,6 +596,7 @@ impl Default for UserSettings {
             favourites: BTreeSet::new(),
             window: Placement::default(),
             effects: true,
+            planner_on_pin: false,
         }
     }
 }

@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-31T10:27Z",
+ "updated": "2026-12-31T11:09Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -2320,7 +2320,8 @@
     "Radiant Hextech Gunblade",
     "Radiant Adaptive Helm",
     "Blighting Jewel"
-   ]
+   ],
+   "planner": 1001
   },
   {
    "id": "DA_AkaliKDA19",
@@ -2334,6 +2335,7 @@
     "Sterak's Gage",
     "Edge of Night"
    ],
+   "planner": 1004,
    "unlock": {
     "text": "12 unique star levels of K/DA without True Damage Akali unlocked.",
     "text_pl": "12 różnych poziomów gwiazdek postaci K/DA, o ile Akali z True Damage nie jest odblokowana."
@@ -2354,6 +2356,7 @@
     "Slayer Emblem",
     "Radiant Bloodthirster"
    ],
+   "planner": 1002,
    "unlock": {
     "text": "Earn 320 True Damage Bling without K/DA Akali unlocked.",
     "text_pl": "320 Blingu z True Damage, o ile Akali z K/DA nie jest odblokowana."
@@ -2372,6 +2375,7 @@
     "Horizon Focus",
     "Aegis of Dusk"
    ],
+   "planner": 1005,
    "unlock": {
     "text": "A Chain Vest equipped to a Caster or Marksman.",
     "text_pl": "Kamizelka Kolcza na postaci z rolą Caster lub Marksman.",
@@ -2392,6 +2396,7 @@
     "Void Staff",
     "Adaptive Helm"
    ],
+   "planner": 1006,
    "unlock": {
     "text": "4 unique Heartsteel or Prodigy champions.",
     "text_pl": "4 różne postacie z cechą Heartsteel lub Geniusz.",
@@ -2425,7 +2430,8 @@
     "Horizon Focus",
     "Mogul's Mail",
     "Radiant Crownguard"
-   ]
+   ],
+   "planner": 1007
   },
   {
    "id": "DA_Annie19",
@@ -2440,7 +2446,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Crownguard"
-   ]
+   ],
+   "planner": 1008
   },
   {
    "id": "DA_Aphelios19",
@@ -2456,6 +2463,7 @@
     "Slayer Emblem",
     "Radiant Last Whisper"
    ],
+   "planner": 1009,
    "unlock": {
     "text": "2-star Alune or Yone.",
     "text_pl": "Alune lub Yone na 2*."
@@ -2477,6 +2485,7 @@
     "Radiant Kraken's Fury",
     "Flickerblades"
    ],
+   "planner": 1010,
    "unlock": {
     "text": "A Beach Pop champion with 2 items.",
     "text_pl": "Postać z cechą Plażowy Pop z 2 itemami."
@@ -2501,7 +2510,8 @@
     "Radiant Morellonomicon",
     "Radiant Nashor's Tooth",
     "Manazane"
-   ]
+   ],
+   "planner": 1011
   },
   {
    "id": "DA_Bard19",
@@ -2520,7 +2530,8 @@
     "Void Staff",
     "Arcanist Emblem",
     "Radiant Nashor's Tooth"
-   ]
+   ],
+   "planner": 1012
   },
   {
    "id": "DA_BaronNashor19",
@@ -2535,6 +2546,7 @@
     "Striker's Flail",
     "Prodigy Emblem"
    ],
+   "planner": 1013,
    "unlock": {
     "text": "Collect all 5 members of Baron's ensemble. / Deal 60000 damage with your strongest Malzahar.",
     "text_pl": "Zbierz cały 5-osobowy zespół Barona. / 60000 obrażeń najsilniejszego Malzahara."
@@ -2559,7 +2571,8 @@
     "Horizon Focus",
     "Mogul's Mail",
     "Radiant Crownguard"
-   ]
+   ],
+   "planner": 1014
   },
   {
    "id": "DA_Briar19",
@@ -2576,7 +2589,8 @@
     "Quicksilver",
     "Radiant Sterak's Gage",
     "Radiant Bloodthirster"
-   ]
+   ],
+   "planner": 1015
   },
   {
    "id": "DA_Camille19",
@@ -2590,7 +2604,8 @@
     "Infinity Edge",
     "Bloodthirster",
     "Titan's Resolve"
-   ]
+   ],
+   "planner": 1016
   },
   {
    "id": "DA_DrMundo19",
@@ -2608,7 +2623,8 @@
     "Heartsteel Emblem",
     "Radiant Spirit Visage",
     "Radiant Protector's Vow"
-   ]
+   ],
+   "planner": 1019
   },
   {
    "id": "DA_Draven19",
@@ -2629,7 +2645,8 @@
     "Silvermere Dawn",
     "Radiant Deathblade",
     "Radiant Spear of Shojin"
-   ]
+   ],
+   "planner": 1018
   },
   {
    "id": "DA_Ekko19",
@@ -2644,7 +2661,8 @@
     "Crownguard",
     "Gargoyle Stoneplate",
     "Spirit Visage"
-   ]
+   ],
+   "planner": 1020
   },
   {
    "id": "DA_Elise19",
@@ -2658,7 +2676,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Protector's Vow"
-   ]
+   ],
+   "planner": 1021
   },
   {
    "id": "DA_Evelynn19",
@@ -2680,6 +2699,7 @@
     "Radiant Thief's Gloves",
     "Dawncore"
    ],
+   "planner": 1022,
    "unlock": {
     "text": "3 unique K/DA or Renegade champions.",
     "text_pl": "3 różne postacie z cechą K/DA lub Renegat.",
@@ -2707,7 +2727,8 @@
     "Striker's Flail",
     "Blue Buff",
     "Silvermere Dawn"
-   ]
+   ],
+   "planner": 1023
   },
   {
    "id": "DA_Galio19",
@@ -2723,7 +2744,8 @@
     "Warmog's Armor",
     "Ionic Spark",
     "Rock Emblem"
-   ]
+   ],
+   "planner": 1024
   },
   {
    "id": "DA_Garen19",
@@ -2743,7 +2765,8 @@
     "Titan's Resolve",
     "Bramble Vest",
     "Dragon's Claw"
-   ]
+   ],
+   "planner": 1025
   },
   {
    "id": "DA_Gnar19",
@@ -2758,7 +2781,8 @@
     "Kraken's Fury",
     "Giant Slayer",
     "Gambler's Blade"
-   ]
+   ],
+   "planner": 1026
   },
   {
    "id": "DA_Gragas19",
@@ -2776,7 +2800,8 @@
     "The Indomitable",
     "Void Gauntlet",
     "Radiant Gargoyle Stoneplate"
-   ]
+   ],
+   "planner": 1027
   },
   {
    "id": "DA_Graves19",
@@ -2797,7 +2822,8 @@
     "Juggernaut Emblem",
     "Swiftstriker Emblem",
     "True Damage Emblem"
-   ]
+   ],
+   "planner": 1097
   },
   {
    "id": "DA_Gwen19",
@@ -2817,6 +2843,7 @@
     "Seeker's Armguard",
     "Zhonya's Paradox"
    ],
+   "planner": 1028,
    "unlock": {
     "text": "Ionic Spark fans cheer 250 times.",
     "text_pl": "Fani Ionic Spark wiwatują 250 razy."
@@ -2835,7 +2862,8 @@
     "Protector's Vow",
     "Spirit Visage",
     "Rock Emblem"
-   ]
+   ],
+   "planner": 1029
   },
   {
    "id": "DA_Janna19",
@@ -2851,6 +2879,7 @@
     "Morellonomicon",
     "Void Staff"
    ],
+   "planner": 1030,
    "unlock": {
     "text": "Earn 25 interest while fielding Xayah.",
     "text_pl": "25 golda z odsetek, gdy Xayah jest na planszy."
@@ -2875,7 +2904,8 @@
     "Talisman of Ascension",
     "Radiant Spear of Shojin",
     "Rapid Firecannon"
-   ]
+   ],
+   "planner": 1031
   },
   {
    "id": "DA_Jhin19",
@@ -2896,7 +2926,8 @@
     "Radiant Deathblade",
     "Radiant Red Buff",
     "Fishbones"
-   ]
+   ],
+   "planner": 1032
   },
   {
    "id": "DA_Jinx19",
@@ -2918,6 +2949,7 @@
     "Gambler's Blade",
     "Talisman of Ascension"
    ],
+   "planner": 1033,
    "unlock": {
     "text": "An Ionic Spark or Hitmaker champion with 3 items.",
     "text_pl": "Postać z cechą Ionic Spark lub Hitmaker z 3 itemami.",
@@ -2939,7 +2971,8 @@
     "Crownguard",
     "K/DA Emblem",
     "Slayer Emblem"
-   ]
+   ],
+   "planner": 1041
   },
   {
    "id": "DA_Kaisa19",
@@ -2960,7 +2993,8 @@
     "Titanic Hydra",
     "Gambler's Blade",
     "Wit's End"
-   ]
+   ],
+   "planner": 1034
   },
   {
    "id": "DA_Karthus19",
@@ -2976,7 +3010,8 @@
     "Spear of Shojin",
     "Radiant Jeweled Gauntlet",
     "Luden's Tempest"
-   ]
+   ],
+   "planner": 1035
   },
   {
    "id": "DA_Katarina19",
@@ -2990,7 +3025,8 @@
     "Jeweled Gauntlet",
     "Hand Of Justice",
     "Edge of Night"
-   ]
+   ],
+   "planner": 1036
   },
   {
    "id": "DA_Kayle19",
@@ -3010,6 +3046,7 @@
     "Cappa Juice",
     "Flickerblades"
    ],
+   "planner": 1037,
    "unlock": {
     "text": "4 unique Pentakill or Swiftstriker champions.",
     "text_pl": "4 różne postacie z cechą Pentakill lub Napastnik.",
@@ -3037,7 +3074,8 @@
     "Infinity Edge",
     "Hand Of Justice",
     "Sterak's Gage"
-   ]
+   ],
+   "planner": 1038
   },
   {
    "id": "DA_Kennen19",
@@ -3051,7 +3089,8 @@
     "Warmog's Armor",
     "Spirit Visage",
     "Steadfast Heart"
-   ]
+   ],
+   "planner": 1039
   },
   {
    "id": "DA_Kobuko19",
@@ -3072,6 +3111,7 @@
     "Radiant Dragon's Claw",
     "Radiant Gargoyle Stoneplate"
    ],
+   "planner": 1040,
    "unlock": {
     "text": "2-Star Ziggs with 1 item.",
     "text_pl": "Ziggs na 2* z 1 itemem."
@@ -3095,6 +3135,7 @@
     "Radiant Bloodthirster",
     "Death's Defiance"
    ],
+   "planner": 1103,
    "unlock": {
     "text": "Deal 40 player damage while fielding Xayah.",
     "text_pl": "40 obrażeń zadanych graczom, gdy Xayah jest na planszy."
@@ -3117,7 +3158,8 @@
     "Steadfast Heart",
     "Lightshield Crest",
     "Radiant Ionic Spark"
-   ]
+   ],
+   "planner": 1042
   },
   {
    "id": "DA_Lillia19",
@@ -3131,7 +3173,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Crownguard"
-   ]
+   ],
+   "planner": 1043
   },
   {
    "id": "DA_Locke19",
@@ -3152,7 +3195,8 @@
     "Radiant Ionic Spark",
     "Seeker's Armguard",
     "Zhonya's Paradox"
-   ]
+   ],
+   "planner": 1044
   },
   {
    "id": "DA_Lucian19",
@@ -3167,7 +3211,8 @@
     "Infinity Edge",
     "Striker's Flail",
     "Spear of Shojin"
-   ]
+   ],
+   "planner": 1045
   },
   {
    "id": "DA_Lulu19",
@@ -3184,6 +3229,7 @@
     "Arcanist Emblem",
     "Dawncore"
    ],
+   "planner": 1046,
    "unlock": {
     "text": "Have your Hyperpop champions cast 10 times with the trait active.",
     "text_pl": "Postacie z cechą Hiperpop rzucają umiejętności 10 razy, gdy cecha jest aktywna."
@@ -3201,7 +3247,8 @@
     "Jeweled Gauntlet",
     "Striker's Flail",
     "Rabadon's Deathcap"
-   ]
+   ],
+   "planner": 1047
   },
   {
    "id": "DA_Malzahar19",
@@ -3219,7 +3266,8 @@
     "Radiant Hextech Gunblade",
     "Radiant Jeweled Gauntlet",
     "Radiant Striker's Flail"
-   ]
+   ],
+   "planner": 1048
   },
   {
    "id": "DA_Mel19",
@@ -3240,7 +3288,8 @@
     "Beach Pop Emblem",
     "Ionic Spark Emblem",
     "K/DA Emblem"
-   ]
+   ],
+   "planner": 1049
   },
   {
    "id": "DA_MissFortune19",
@@ -3260,7 +3309,8 @@
     "Classical Emblem",
     "Radiant Infinity Edge",
     "Fishbones"
-   ]
+   ],
+   "planner": 1050
   },
   {
    "id": "DA_Mordekaiser19",
@@ -3280,6 +3330,7 @@
     "Rapid Firecannon",
     "Zhonya's Paradox"
    ],
+   "planner": 1099,
    "unlock": {
     "text": "9 unique star levels of Pentakill.",
     "text_pl": "9 różnych poziomów gwiazdek postaci z cechą Pentakill."
@@ -3298,7 +3349,8 @@
     "Spirit Visage",
     "Titan's Resolve",
     "Lightshield Crest"
-   ]
+   ],
+   "planner": 1098
   },
   {
    "id": "DA_Neeko19",
@@ -3317,7 +3369,8 @@
     "Radiant Archangel's Staff",
     "Radiant Nashor's Tooth",
     "Radiant Rabadon's Deathcap"
-   ]
+   ],
+   "planner": 1052
   },
   {
    "id": "DA_Nidalee19",
@@ -3334,7 +3387,8 @@
     "Thief's Gloves",
     "Pentakill Emblem",
     "Slayer Emblem"
-   ]
+   ],
+   "planner": 1053
   },
   {
    "id": "DA_Nunu19",
@@ -3355,7 +3409,8 @@
     "Heartsteel Emblem",
     "Ionic Spark Emblem",
     "Zhonya's Paradox"
-   ]
+   ],
+   "planner": 1054
   },
   {
    "id": "DA_Olaf19",
@@ -3370,7 +3425,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Spirit Visage"
-   ]
+   ],
+   "planner": 1095
   },
   {
    "id": "DA_Pyke19",
@@ -3391,6 +3447,7 @@
     "Infinity Force",
     "Radiant Quicksilver"
    ],
+   "planner": 1056,
    "unlock": {
     "text": "Have 85 gold or more at the end of combat.",
     "text_pl": "Co najmniej 85 golda na koniec walki.",
@@ -3418,7 +3475,8 @@
     "K/DA Emblem",
     "Gold Collector",
     "Radiant Hand of Justice"
-   ]
+   ],
+   "planner": 1057
   },
   {
    "id": "DA_Rakan19",
@@ -3434,6 +3492,7 @@
     "Ionic Spark",
     "Radiant Ionic Spark"
    ],
+   "planner": 1096,
    "unlock": {
     "text": "Win 4 combats in a row at Level 8+ / Lose 3 combats in a row at Level 8+",
     "text_pl": "4 wygrane walki z rzędu na poziomie 8+ / 3 przegrane walki z rzędu na poziomie 8+"
@@ -3455,7 +3514,8 @@
     "Juggernaut Emblem",
     "Heartsteel Emblem",
     "Forbidden Idol"
-   ]
+   ],
+   "planner": 1058
   },
   {
    "id": "DA_RenataGlasc19",
@@ -3473,7 +3533,8 @@
     "Radiant Hextech Gunblade",
     "Radiant Archangel's Staff",
     "Blighting Jewel"
-   ]
+   ],
+   "planner": 1059
   },
   {
    "id": "DA_Renekton19",
@@ -3487,7 +3548,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Crownguard"
-   ]
+   ],
+   "planner": 1060
   },
   {
    "id": "DA_Samira19",
@@ -3503,6 +3565,7 @@
     "Striker's Flail",
     "Deathblade"
    ],
+   "planner": 1061,
    "unlock": {
     "text": "A Classical, Renegade, or Trickshot champion with 2 items.",
     "text_pl": "Postać z cechą Klasyczny, Renegat lub Giwera z 2 itemami."
@@ -3523,7 +3586,8 @@
     "Radiant Infinity Edge",
     "Silvermere Dawn",
     "Radiant Deathblade"
-   ]
+   ],
+   "planner": 1062
   },
   {
    "id": "DA_Seraphine19_Indie",
@@ -3543,6 +3607,7 @@
     "K/DA Emblem",
     "Eternal Pact"
    ],
+   "planner": 1063,
    "unlock": {
     "text": "Reroll 4 times before Stage 2 Carousel.",
     "text_pl": "4 rerolle przed karuzelą w etapie 2."
@@ -3560,7 +3625,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Spirit Visage"
-   ]
+   ],
+   "planner": 1064
   },
   {
    "id": "DA_Shyvana19",
@@ -3581,7 +3647,8 @@
     "Dragon's Claw",
     "Evenshroud",
     "Ionic Spark"
-   ]
+   ],
+   "planner": 1065
   },
   {
    "id": "DA_Smeech19",
@@ -3597,6 +3664,7 @@
     "Deathblade",
     "Classical Emblem"
    ],
+   "planner": 1066,
    "unlock": {
     "text": "9 or more non-unique traits.",
     "text_pl": "Co najmniej 9 aktywnych cech, nie licząc unikalnych.",
@@ -3618,6 +3686,7 @@
     "Radiant Blue Buff",
     "Radiant Adaptive Helm"
    ],
+   "planner": 1068,
    "unlock": {
     "text": "Collab champions are inspired 20 times during player combat.",
     "text_pl": "Postacie z cechą Współpraca dostają inspirację 20 razy w walkach z graczami.",
@@ -3638,7 +3707,8 @@
     "Warmog's Armor",
     "Protector's Vow",
     "Jazz Emblem"
-   ]
+   ],
+   "planner": 1069
   },
   {
    "id": "DA_Syndra19",
@@ -3652,7 +3722,8 @@
     "Blue Buff",
     "Rabadon's Deathcap",
     "Jeweled Gauntlet"
-   ]
+   ],
+   "planner": 1070
   },
   {
    "id": "DA_Taliyah19",
@@ -3668,6 +3739,7 @@
     "Rabadon's Deathcap",
     "Horizon Focus"
    ],
+   "planner": 1071,
    "unlock": {
     "text": "A champion of each cost starts in a Beach Pop hex.",
     "text_pl": "Postać każdego kosztu zaczyna walkę na polu Plażowego Popu."
@@ -3685,7 +3757,8 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor",
     "Crownguard"
-   ]
+   ],
+   "planner": 1072
   },
   {
    "id": "DA_Teemo19",
@@ -3700,6 +3773,7 @@
     "Jeweled Gauntlet",
     "Striker's Flail"
    ],
+   "planner": 1073,
    "unlock": {
     "text": "Collect 900 Hyperpop Hype.",
     "text_pl": "900 punktów Hype z cechy Hiperpop."
@@ -3725,6 +3799,7 @@
     "Radiant Protector's Vow",
     "Radiant Sunfire Cape"
    ],
+   "planner": 1074,
    "unlock": {
     "text": "Enemies spend 275 seconds Captivated by Classical.",
     "text_pl": "Przeciwnicy są zauroczeni przez cechę Klasyczny łącznie przez 275 sekund."
@@ -3743,6 +3818,7 @@
     "Gargoyle Stoneplate",
     "Warmog's Armor"
    ],
+   "planner": 1075,
    "unlock": {
     "text": "2-star Annie holding 1 item.",
     "text_pl": "Annie na 2* z 1 itemem."
@@ -3761,6 +3837,7 @@
     "Deathblade",
     "Infinity Edge"
    ],
+   "planner": 1076,
    "unlock": {
     "text": "Get 5 kills with Hyperpop active.",
     "text_pl": "5 zabójstw z aktywną cechą Hiperpop."
@@ -3784,7 +3861,8 @@
     "Classical Emblem",
     "Rock Emblem",
     "Statikk Shiv"
-   ]
+   ],
+   "planner": 1077
   },
   {
    "id": "DA_Varus19",
@@ -3798,7 +3876,8 @@
     "Infinity Edge",
     "Striker's Flail",
     "Spear of Shojin"
-   ]
+   ],
+   "planner": 1078
   },
   {
    "id": "DA_Vayne19",
@@ -3819,6 +3898,7 @@
     "Swiftstriker Emblem",
     "Gold Collector"
    ],
+   "planner": 1079,
    "unlock": {
     "text": "5 unique star levels of Rock or Trickshot.",
     "text_pl": "5 różnych poziomów gwiazdek postaci z cechą Rock lub Giwera.",
@@ -3840,7 +3920,8 @@
     "Bodyguard Emblem",
     "Swiftstriker Emblem",
     "Hitmaker Emblem"
-   ]
+   ],
+   "planner": 1080
   },
   {
    "id": "DA_Viego19",
@@ -3862,7 +3943,8 @@
     "Radiant Edge of Night",
     "Fishbones",
     "Death's Defiance"
-   ]
+   ],
+   "planner": 1081
   },
   {
    "id": "DA_Vladimir19",
@@ -3884,6 +3966,7 @@
     "Statikk Shiv",
     "Radiant Morellonomicon"
    ],
+   "planner": 1082,
    "unlock": {
     "text": "Only 1 champion in the 2 front rows of the battlefield.",
     "text_pl": "Tylko 1 postać w dwóch przednich rzędach.",
@@ -3905,6 +3988,7 @@
     "Ionic Spark Emblem",
     "Lightshield Crest"
    ],
+   "planner": 1083,
    "unlock": {
     "text": "Allies deal 25000 damage while fielding Xayah.",
     "text_pl": "Drużyna zadaje 25000 obrażeń, gdy Xayah jest na planszy."
@@ -3923,7 +4007,8 @@
     "Infinity Edge",
     "Striker's Flail",
     "Radiant Red Buff"
-   ]
+   ],
+   "planner": 1084
   },
   {
    "id": "DA_Yasuo19",
@@ -3945,6 +4030,7 @@
     "Radiant Titan's Resolve",
     "Radiant Bloodthirster"
    ],
+   "planner": 1085,
    "unlock": {
     "text": "6 unique star levels of True Damage or Slayer champions.",
     "text_pl": "6 różnych poziomów gwiazdek postaci z cechą True Damage lub Pogromca.",
@@ -3967,7 +4053,8 @@
     "Hellfire Hatchet",
     "Radiant Sterak's Gage",
     "Radiant Thief's Gloves"
-   ]
+   ],
+   "planner": 1086
   },
   {
    "id": "DA_Yorick19",
@@ -3988,7 +4075,8 @@
     "Rock Emblem",
     "Lightshield Crest",
     "Mogul's Mail"
-   ]
+   ],
+   "planner": 1087
   },
   {
    "id": "DA_Yunara19",
@@ -4003,7 +4091,8 @@
     "Kraken's Fury",
     "Infinity Edge",
     "Radiant Guinsoo's Rageblade"
-   ]
+   ],
+   "planner": 1088
   },
   {
    "id": "DA_Yuumi19",
@@ -4024,7 +4113,8 @@
     "Eternal Pact",
     "Lich Bane",
     "Radiant Jeweled Gauntlet"
-   ]
+   ],
+   "planner": 1089
   },
   {
    "id": "DA_Zac19",
@@ -4046,6 +4136,7 @@
     "Radiant Crownguard",
     "Radiant Ionic Spark"
    ],
+   "planner": 1090,
    "unlock": {
     "text": "5 unique Beach Pop or Juggernaut champions.",
     "text_pl": "5 różnych postaci z cechą Plażowy Pop lub Moloch.",
@@ -4074,7 +4165,8 @@
     "Infinity Edge",
     "Striker's Flail",
     "Radiant Kraken's Fury"
-   ]
+   ],
+   "planner": 1091
   },
   {
    "id": "DA_Ziggs19",
@@ -4092,7 +4184,8 @@
     "Radiant Guinsoo's Rageblade",
     "Statikk Shiv",
     "Radiant Rabadon's Deathcap"
-   ]
+   ],
+   "planner": 1092
   },
   {
    "id": "DA_Zoe19",
@@ -4106,7 +4199,8 @@
     "Jeweled Gauntlet",
     "Striker's Flail",
     "Spear of Shojin"
-   ]
+   ],
+   "planner": 1093
   }
  ],
  "traits": [

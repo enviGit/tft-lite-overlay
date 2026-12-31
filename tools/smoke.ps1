@@ -234,6 +234,11 @@ foreach ($shot in @(
     if ($shot.Name -eq "variants") {
         Send-Click 200 62; Save-Screen "variants-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "variants-1"
         Send-Click 146 92; Send-Click 5 200; Save-Screen "variants-2"
+        Set-Clipboard "before"
+        Send-Click 425 62; Save-Screen "planner"
+        $code = Get-Clipboard
+        "Team Planner code: $code"
+        if ($code -notmatch '^02([0-9a-f]{3}){10}TFTSet19$') { throw "The Planner button copied no code" }
     }
     if ($shot.Name -eq "extras") {
         Send-Click 192 60; Send-Click 5 200; Save-Screen "extras-payouts"
