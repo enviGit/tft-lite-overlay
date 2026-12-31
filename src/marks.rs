@@ -723,8 +723,9 @@ mod tests {
         }
 
         fn is_premultiplied(&self) -> bool {
-            self.pixels
-                .chunks_exact(4)
+            let (pixels, _) = self.pixels.as_chunks::<4>();
+            pixels
+                .iter()
                 .all(|p| p[..3].iter().all(|channel| *channel <= p[3]))
         }
     }

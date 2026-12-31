@@ -76,6 +76,11 @@ jobs:
   smoke:
     needs: build
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, game, rest]
+    name: smoke (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -91,11 +96,11 @@ jobs:
           7z x mesa.7z -omesa | Out-Null
           Copy-Item mesa/x64/*.dll dist/
       - name: Run
-        run: ./tools/smoke.ps1 -Exe dist/tft-lite-overlay.exe -Out screenshots
+        run: ./tools/smoke.ps1 -Exe dist/tft-lite-overlay.exe -Out screenshots -Part ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: screenshots/
 
   release:

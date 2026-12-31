@@ -90,11 +90,11 @@ mod tests {
             icons,
             art: &art,
         };
-        for index in 0..store.comps.len() {
+        for (index, comp) in store.comps.iter().enumerate() {
             let Drawing::Board { units, caption, .. } = board(&view, Some(index)) else {
                 panic!("not a board");
             };
-            assert_eq!(units.len(), store.comps[index].board.len());
+            assert_eq!(units.len(), comp.board.len());
             assert!(units.iter().all(|unit| unit.id.is_some()), "{caption}");
             assert!(caption.contains("F11"));
         }

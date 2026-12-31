@@ -1,35 +1,26 @@
 # <img src="assets/icon.png" width="40" align="top" alt=""> TFT Lite Overlay
 
-A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: no Overwolf, no browser engine, and 0% CPU while it sits idle.
+A small, fast coach for Teamfight Tactics. One native `.exe` written in Rust: no Overwolf, no browser engine, and 0% CPU while it sits idle.
 
-<p>
-  <img src="docs/start.png" width="49%" alt="Comp suggestions from the first drops">
-  <img src="docs/board.png" width="49%" alt="Board with positioning and items">
+<p align="center">
+  <img src="docs/plan.png" width="49%" alt="What to do right now, with the comp of the game">
+  <img src="docs/choose.png" width="49%" alt="Comps that fit the first drops">
 </p>
-<p>
-  <img src="docs/calculator.png" width="49%" alt="Roll calculator">
-  <img src="docs/extras.png" width="49%" alt="What loot orbs drop and how likely">
-</p>
-<p>
-  <img src="docs/bar.png" width="49%" alt="Small bar with a pinned comp">
-  <img src="docs/hints.png" width="49%" alt="Hints after a scan">
+<p align="center">
+  <img src="docs/practice.png" width="49%" alt="The roll-down trainer">
+  <img src="docs/guide.png" width="49%" alt="The guide to a comp">
 </p>
 
-## Features
+## What it does
 
-- **Start** - click what the first rounds dropped and see which comps fit and why: items to craft, artifacts, radiants, emblems, duplicators
-- **Augments** - press one key to see one overall grade (S to D, with plus and minus) for the three offered augments and the best pick for your comp; rerolls update on their own
-- **Board** - positioning, who to play on stage 2, carousel priority, first items, best in slot, 3-star targets and late game swaps
-- **Encounters** - pick the one your game opened with and comps that suit it move up
-- **Hints** - after a scan: a paying Twisted Fate hand in your shop, or one champion missing to unlock another
-- **Patch arrows** - what got better or worse since the last patch
-- **Bar** - pin a comp and the window shrinks to a small bar: who to buy, what to build, when to level
-- **Roll calculator** - the chance to hit your champion with the gold you have, and whether to level first; level and gold are read from the screen and can be overridden
-- **Variants** - two guides to the same comp share one place on the list, with a switch between them
-- **Plan B** - other comps that keep most of your items and units
-- **Tempo** - when to level and when to roll
-- **Extras** - how to unlock champions, what payouts, loot orbs and the Golden Egg give and how likely, champion pool and shop odds, hidden tricks
-- Ranked and Double Up, switched with one icon; English and Polish
+- **One screen during the game.** The first thing to do is large enough to read at a glance: buy, build, level, roll or save. Below it are your champions, the next items and a plan B.
+- **The plan on the board of the game.** One key draws where each champion stands and which items it holds, right on the hexes. Clicks go through, and it goes away on its own.
+- **Grades on the augment cards.** Press the scan key during the choice: each card gets its grade and the best one for your comp a gold frame. Rerolls update on their own.
+- **A roll-down trainer.** Shops with the real odds and pool, 30 seconds, two keys. Afterwards you see what you rolled past and how likely the hit was.
+- **Comps from the first drops.** Click or scan what fell and see which comps fit and why: items, artifacts, radiants, emblems, duplicators, encounters.
+- **Guides.** Positioning, stage 2 boards, carousel, best in slot, levels and rolls, and a calculator for the chance to hit.
+- **Library.** All augments with grades, unlock conditions, payouts and loot odds, champion pool, hidden tricks.
+- Ranked and Double Up, English and Polish.
 
 ## Getting started
 
@@ -37,17 +28,18 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 2. Set the game to **Borderless**.
 3. Run `tft-lite-overlay.exe`.
 
-Later versions are one click away in Options (the gear). Needs 64-bit Windows 10 or 11. Data and icons are downloaded on the first start.
+Needs 64-bit Windows 10 or 11. Data and pictures are downloaded on the first start, new versions are one click away in Options (the gear).
 
 | Key | Action |
 |---|---|
-| F8 | Show / hide the overlay |
-| F9 | Read the offered augments and follow rerolls |
-| F10 | Read traits, shop, round and items (on the bench and on your champions), work out the board from the traits, suggest comps and say why |
+| F8 | Show / hide everything |
+| F9 | Read the offered augments only |
+| F10 | Read the game: board, shop, items, level and gold, or the augments when they are on offer |
+| F11 | Draw the plan on the board of the game, or remove it |
 
-The keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
+All keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
 
-It can lie over anything: scans read the game behind it. That needs Windows 10 version 2004 or newer; on older ones keep it off the augment names and the item bench. If a scan still misses, adjust its region in Options: **Show on screen** draws the regions over the game and **Adjust** changes them. Reading items can be switched off there too.
+Scans read the game behind the overlay, so it can lie over anything. That needs Windows 10 version 2004 or newer; on older ones keep it off the augment names and the item bench. If a scan misses, adjust its region in Options.
 
 ## Building
 

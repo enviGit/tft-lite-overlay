@@ -1,5 +1,10 @@
 # Starts the overlay, exercises tabs and hotkeys, and measures idle cost.
-param([Parameter(Mandatory)][string]$Exe, [string]$Out = "screenshots")
+# CI runs the three parts at the same time, each on a machine of its own.
+param(
+    [Parameter(Mandatory)][string]$Exe,
+    [string]$Out = "screenshots",
+    [ValidateSet("all", "pages", "game", "rest")][string]$Part = "all"
+)
 $ErrorActionPreference = "Stop"
 $Exe = (Resolve-Path $Exe).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -16,6 +21,16 @@ public static class Native {
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string type, string title);
+  [DllImport("user32.dll")] static extern int ChangeDisplaySettingsW(byte[] mode, uint flags);
+  // DEVMODEW: its size, which fields count, width and height.
+  public static int SetResolution(int width, int height) {
+    var mode = new byte[220];
+    BitConverter.GetBytes((ushort)220).CopyTo(mode, 68);
+    BitConverter.GetBytes(0x180000u).CopyTo(mode, 72);
+    BitConverter.GetBytes(width).CopyTo(mode, 172);
+    BitConverter.GetBytes(height).CopyTo(mode, 176);
+    return ChangeDisplaySettingsW(mode, 0);
+  }
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int ht, uint flags);
 }
 "@
@@ -81,6 +96,8 @@ function Send-Click([int]$X, [int]$Y) {
     Start-Sleep -Milliseconds 300
 }
 
+function Get-Marks { [Native]::FindWindowW([NullString]::Value, "TFT Lite Overlay marks") }
+
 [Drawing.Icon]::ExtractAssociatedIcon($Exe).ToBitmap().Save((Join-Path $Out "exe-icon.png"))
 
 function Start-Overlay([string]$Tab) {
@@ -117,8 +134,10 @@ else {
 if (Test-Path $icons) { "Icons: $((Get-Content $icons -Raw | ConvertFrom-Json).ids.Count)" }
 else { Write-Warning "Icons were not downloaded" }
 
-# Pick the first key on the list for show / hide; it has to work right away.
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
+
+if ($Part -in "all", "pages") {
+# Pick the first key on the list for show / hide; it has to work right away.
 # Tall enough for all of Options.
 Set-Content $settings '{"lang":"en","opacity":1.0,"window":{"full":[20,10],"size":[530,730]}}'
 $process = Start-Overlay "settings"
@@ -183,7 +202,6 @@ if (Test-Path $cache) {
 }
 
 # Two B.F. Swords and a unit on the start tab, drawn with real clicks.
-$settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
 Set-Content $settings '{"lang":"en","opacity":1.0}'
 $process = Start-Overlay "now"
 Save-Screen "now-empty"
@@ -262,7 +280,10 @@ foreach ($shot in @(
     Stop-Process $process
     $process.WaitForExit()
 }
+Remove-Item $settings
+}
 
+if ($Part -in "all", "rest") {
 # A roll-down outside the game: D starts it and rolls, a press buys.
 Set-Content $settings '{"lang":"en","opacity":1.0}'
 $process = Start-Overlay "practice"
@@ -287,9 +308,12 @@ Save-Screen "practice-result"
 Stop-Process $process
 $process.WaitForExit()
 Remove-Item $settings
+}
 
-function Get-Marks { [Native]::FindWindowW([NullString]::Value, "TFT Lite Overlay marks") }
-
+if ($Part -in "all", "game") {
+# The usual screen of a player, if the machine has it.
+"Resolution change: $([Native]::SetResolution(1920, 1080)) (0 = done)"
+Start-Sleep 2
 $process = Start-Overlay "augments"
 # By title: MainWindowHandle may pick a helper window of the same process.
 $window = [Native]::FindWindowW([NullString]::Value, "TFT Lite Overlay")
@@ -305,13 +329,15 @@ try {
     $form.FormBorderStyle = "None"; $form.WindowState = "Maximized"
     $form.BackColor = [System.Drawing.Color]::FromArgb(24, 32, 48)
     $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    "Screen: $($area.Width) x $($area.Height)"
+    $points = $area.Height / 768 # font sizes grow with the screen
     $slot = 0
     foreach ($name in "Latent Forge", "Branching Out", "Portable Forge") {
         $label = New-Object System.Windows.Forms.Label
         $label.Text = $name; $label.TextAlign = "MiddleCenter"
         $label.ForeColor = [System.Drawing.Color]::White
-        $label.Font = New-Object System.Drawing.Font "Segoe UI", 14
-        $label.SetBounds($area.Width * (0.18 + 0.2133 * $slot), $area.Height * 0.67, $area.Width * 0.2133, 40)
+        $label.Font = New-Object System.Drawing.Font "Segoe UI", (14 * $points)
+        $label.SetBounds($area.Width * (0.18 + 0.2133 * $slot), $area.Height * 0.67, $area.Width * 0.2133, 40 * $points)
         $form.Controls.Add($label); $slot++
     }
     $form.Show(); $form.Activate()
@@ -346,7 +372,7 @@ try {
     "Following rerolls: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
     Save-Screen "f9-reroll"
     # The overlay lies over the cards: they are read from behind it.
-    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 250, 140, 0, 0, 0x15)
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, [int]($area.Width * 0.2), [int]($area.Height * 0.55), 0, 0, 0x15)
     Send-Key 0x78
     Wait-Pumping 2000
     Save-Screen "f9-covered"
@@ -367,7 +393,8 @@ try {
     # A champion on the board: a green health bar with two items under it.
     $bar = New-Object System.Windows.Forms.Panel
     $bar.BackColor = [System.Drawing.Color]::FromArgb(60, 215, 70)
-    $bar.SetBounds(560, 420, [int]($area.Height * 0.066), 5)
+    $barLeft = [int]($area.Width * 0.547); $barTop = [int]($area.Height * 0.547)
+    $bar.SetBounds($barLeft, $barTop, [int]($area.Height * 0.066), 5)
     $form.Controls.Add($bar)
     $side = [int]($area.Height * 0.0235); $slot = 0
     foreach ($id in "GuinsoosRageblade", "LastWhisper") {
@@ -375,7 +402,7 @@ try {
         Invoke-WebRequest "https://ddragon.leagueoflegends.com/cdn/$version/img/tft-item/DA_$id.png" -OutFile $file
         $box = New-Object System.Windows.Forms.PictureBox
         $box.SizeMode = "StretchImage"; $box.Image = [System.Drawing.Image]::FromFile($file)
-        $box.SetBounds(560 - [int]($area.Height * 0.0095) + $slot * $side, 420 + [int]($area.Height * 0.0095), $side, $side)
+        $box.SetBounds($barLeft - [int]($area.Height * 0.0095) + $slot * $side, $barTop + [int]($area.Height * 0.0095), $side, $side)
         $form.Controls.Add($box); $slot++
     }
     # The trait panel of a recorded game, plus three champions in the shop.
@@ -384,7 +411,7 @@ try {
         $label = New-Object System.Windows.Forms.Label
         $label.Text = $Text; $label.AutoSize = $true
         $label.ForeColor = [System.Drawing.Color]::White
-        $label.Font = New-Object System.Drawing.Font "Segoe UI", 10
+        $label.Font = New-Object System.Drawing.Font "Segoe UI", (10 * $points)
         $label.Location = New-Object System.Drawing.Point ([int]$X), ([int]$Y)
         $label.Padding = 0; $label.Margin = 0
         $form.Controls.Add($label)
@@ -445,7 +472,7 @@ try {
     Send-Key 0x7A # F11
     $process.Refresh()
     "Drawing the plan: {0:N0} ms of CPU time" -f ($process.TotalProcessorTime.TotalMilliseconds - $before)
-    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 620, 540, 0, 0, 0x15)
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, [int]($area.Width * 0.775), [int]($area.Height * 0.3), 0, 0, 0x15)
     Wait-Pumping 300
     Save-Screen "marks"
     $form.BackColor = [System.Drawing.Color]::FromArgb(24, 160, 48)
@@ -519,7 +546,9 @@ try {
 finally {
     if (-not $process.HasExited) { Stop-Process $process }
 }
+}
 
+if ($Part -in "all", "rest") {
 # An older version offers the latest release and replaces itself with it.
 $copy = Join-Path $env:TEMP "tft-lite-old"
 Remove-Item $copy -Recurse -Force -ErrorAction SilentlyContinue
@@ -540,3 +569,4 @@ Save-Screen "updated"
 "Updated to $((Get-Item $old).VersionInfo.FileVersion), leftovers: $((Get-ChildItem $copy).Name -join ', ')"
 Stop-Process $new
 if ((Get-FileHash $old).Hash -eq $before) { throw "The program was not replaced" }
+}
