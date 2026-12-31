@@ -553,19 +553,24 @@ fn suited_holder(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
     Some((Why::Suits { unit: unit.clone() }, worth))
 }
 
-/// Who in the comp wants an artifact or radiant item: the guide decides, then
-/// what suits the champions, then the plain version of a radiant item.
+/// Who in the comp wants an artifact or radiant item. A build in the guide
+/// decides; without one it is the holder of the plain version of a radiant
+/// item, or a champion that the item suits, whichever is worth more.
 fn special_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
     let carry = |unit: &str| comp.carry.as_deref() == Some(unit);
     if let Some(unit) = guide_holder(comp, item) {
         return Some((Why::Guide { unit }, GUIDE_ITEM));
     }
-    if let Some(found) = suited_holder(store, comp, item) {
-        return Some(found);
+    let plain = item.strip_prefix("Radiant ");
+    let plain = plain.and_then(|plain| guide_holder(comp, plain));
+    let plain = plain.map(|unit| {
+        let worth = if carry(&unit) { CARRY_ITEM } else { OTHER_ITEM };
+        (Why::Guide { unit }, worth)
+    });
+    match (plain, suited_holder(store, comp, item)) {
+        (Some(plain), Some(suited)) if suited.1 > plain.1 => Some(suited),
+        (plain, suited) => plain.or(suited),
     }
-    let unit = guide_holder(comp, item.strip_prefix("Radiant ")?)?;
-    let worth = if carry(&unit) { CARRY_ITEM } else { OTHER_ITEM };
-    Some((Why::Guide { unit }, worth))
 }
 
 /// The carry if it can hold the item, otherwise the first champion that does.
@@ -851,13 +856,25 @@ mod tests {
 
     #[test]
     fn a_radiant_item_follows_its_plain_version() {
-        let store = Store::for_tests();
-        let found = suggest(&store, &opener(&[("Radiant Deathblade", 1)], &[]));
+        let mut store = Store::for_tests();
+        for champion in &mut store.data.champions {
+            champion.good_items.clear();
+        }
+        let radiant = opener(&[("Radiant Deathblade", 1)], &[]);
+        let found = suggest(&store, &radiant);
         assert!(!found.is_empty());
         for suggestion in &found {
             let comp = &store.comps[suggestion.comp];
             assert!(guide_holder(comp, "Deathblade").is_some());
         }
+        // That it suits everybody does not outweigh the guide.
+        let comp = found[0].comp;
+        let unit = guide_holder(&store.comps[comp], "Deathblade").unwrap();
+        for champion in &mut store.data.champions {
+            champion.good_items.push("Radiant Deathblade".into());
+        }
+        let found = suggest(&store, &radiant);
+        assert_eq!(reason(&found, comp).unwrap().why, Why::Guide { unit });
     }
 
     #[test]
