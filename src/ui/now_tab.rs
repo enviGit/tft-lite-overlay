@@ -266,10 +266,9 @@ fn why(view: &View, suggestion: &Suggestion) -> Vec<String> {
 fn short(view: &View, reason: &Reason) -> String {
     let store = view.store;
     let target = match &reason.why {
-        Why::Guide { unit }
-        | Why::Suits { unit }
-        | Why::Copy { unit }
-        | Why::Reroll { unit } => unit,
+        Why::Guide { unit } | Why::Suits { unit } | Why::Copy { unit } | Why::Reroll { unit } => {
+            unit
+        }
         Why::Trait { name } => name,
         Why::Encounter { .. } => return explain(store, reason),
     };
