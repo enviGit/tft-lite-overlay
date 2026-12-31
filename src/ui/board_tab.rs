@@ -238,7 +238,8 @@ fn early_game(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
     });
 }
 
-/// Emblems to craft or pick, with the reason. Those in hand are marked.
+/// Emblems to craft or pick, the strongest first, with the reason and the
+/// champion to wear it. Those in hand are marked.
 fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
     let store = view.store;
     let found = suggest::good_emblems(store, comp);
@@ -246,30 +247,38 @@ fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
         return;
     }
     theme::list(ui, tr("Dobre emblematy", "Good emblems"), |ui| {
-        for (index, reason) in found.iter().enumerate() {
-            let mut holder = None;
-            let note = match &reason.why {
-                Why::Guide { unit } => {
-                    holder = Some(unit);
-                    tr("Z poradnika", "From the guide").to_owned()
-                }
+        for (index, emblem) in found.iter().enumerate() {
+            let step = match &emblem.why {
                 Why::Step { name, to } => format!(
                     "{} {} {} > {to}",
                     tr("Z traitów:", "From the traits:"),
                     store.local(name),
                     to - 1
                 ),
-                _ => tr("Kompozycja jest na nim oparta", "The comp is built around it").to_owned(),
+                _ => String::new(),
             };
-            let title = store.local(&reason.item);
-            theme::row(ui, index == 0, title, &note, |ui| {
+            let note = match &emblem.why {
+                Why::Core => tr("Kompozycja jest na nim oparta", "The comp is built around it"),
+                Why::Guide { .. } => tr("Z poradnika", "From the guide"),
+                Why::Step { .. } => step.as_str(),
+                _ => tr("Kompozycja gra tym traitem", "The comp plays this trait"),
+            };
+            theme::row(ui, index == 0, store.local(&emblem.item), note, |ui| {
                 // Rows are filled from the right edge.
-                view.icon(ui, &reason.item, 26.0, false);
-                if let Some(unit) = holder {
-                    view.icon(ui, unit, 26.0, false);
+                view.icon(ui, &emblem.item, 26.0, false);
+                if let Some(holder) = &emblem.holder {
+                    ui.label(RichText::new(tr("na", "on")).small().color(MUTED));
+                    view.icon(ui, holder, 26.0, false);
                 }
-                if opener.items.contains_key(&reason.item) {
+                if opener.items.contains_key(&emblem.item) {
                     ui.label(RichText::new(tr("masz", "you have it")).color(ACCENT));
+                }
+                if index == 0 {
+                    let label = RichText::new(tr("mój typ", "top pick")).color(STAR);
+                    ui.label(label).on_hover_text(tr(
+                        "Najpierw wybór poradnika. Potem liczy się próg traitu, zalecany nosiciel na planszy i liczba postaci z tym traitem.",
+                        "The guide's choice comes first. Then the next step of a trait, a recommended wearer on the board and how many champions share the trait.",
+                    ));
                 }
             });
         }

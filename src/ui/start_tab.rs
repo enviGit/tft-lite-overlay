@@ -377,7 +377,10 @@ fn explain(store: &Store, reason: &Reason) -> String {
         ),
         Why::Core => format!(
             "{item} - {}",
-            tr("kompozycja jest na nim oparta", "the comp is built around it")
+            tr(
+                "kompozycja jest na nim oparta",
+                "the comp is built around it"
+            )
         ),
         Why::Step { name, to } => format!("{item} - {} {to}", store.local(name)),
         Why::Encounter { favour, augments } => {
