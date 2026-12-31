@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.7
+
+**The roll calculator no longer sells you short.**
+
+- Champions you have not unlocked are not in your shop, but the calculator counted them, so every chance came out too low. The gap was largest for 4- and 5-costs: a first 4-cost at level 8 with 30 gold showed 59% where about 78% is right.
+- Champions of your comp and those you already have count as unlocked. If you unlocked others on the way, the real chance is a little lower.
+- The advice whether to level or roll uses the corrected chances too.
+
 ## 0.3.6
 
 **One comp, one place on the list.**

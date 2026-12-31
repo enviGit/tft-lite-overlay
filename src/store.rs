@@ -546,6 +546,17 @@ impl Store {
             .find(|c| c.name == name)
             .map(|c| c.cost)
     }
+
+    /// How many champions share the slots of a cost in the player's shop. The
+    /// locked ones are not on sale; those of the comp count as unlocked.
+    pub fn on_sale(&self, cost: u8, unlocked: impl Fn(&str) -> bool) -> u32 {
+        let champions = self.data.champions.iter();
+        champions
+            // The few above 5 gold take the slots of 5-costs.
+            .filter(|c| c.cost.min(5) == cost)
+            .filter(|c| c.unlock.is_none() || unlocked(&c.name))
+            .count() as u32
+    }
 }
 
 /// The built-in comps share one address, so the name belongs to it.
