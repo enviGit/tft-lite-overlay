@@ -1,6 +1,6 @@
 //! Plain data types mirrored by `data/set19.json` and the user settings file.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
@@ -112,18 +112,13 @@ impl std::fmt::Display for Round {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Mode {
-    #[default]
-    Ranked,
-    DoubleUp,
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct DataSet {
     pub schema: u32,
     pub set: u32,
+    /// Patch of the game with the letter of a hotfix: 19.2b.
+    #[serde(default)]
+    pub patch: String,
     pub data_version: String,
     pub updated: String,
     pub augments: Vec<Augment>,
@@ -140,15 +135,6 @@ pub struct DataSet {
     /// Loot orbs and augments, in the same form.
     #[serde(default)]
     pub rewards: Vec<Payout>,
-}
-
-impl DataSet {
-    /// Riot's number of the patch: 16.24 of 16.24.1.
-    pub fn riot_patch(&self) -> String {
-        let mut parts = self.data_version.split('.');
-        let (major, minor) = (parts.next(), parts.next());
-        [major, minor].map(Option::unwrap_or_default).join(".")
-    }
 }
 
 /// Rewards of a trait or champion that collects something.
@@ -298,18 +284,6 @@ impl ItemKind {
     }
 }
 
-/// How a champion does with one item.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ItemFit {
-    pub unit: String,
-    pub games: u32,
-    /// Average placement with the item, lower is better.
-    pub average: f32,
-    /// How much better that is than the champion's usual placement. Small
-    /// samples are pulled towards zero.
-    pub gain: f32,
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct Champion {
     pub id: String,
@@ -317,6 +291,9 @@ pub struct Champion {
     pub name_pl: Option<String>,
     pub cost: u8,
     pub traits: Vec<String>,
+    /// English names of the items that suit it, artifacts and radiants too.
+    #[serde(default)]
+    pub good_items: Vec<String>,
     /// None for champions that are in the shop from the start.
     pub unlock: Option<Unlock>,
 }
@@ -390,9 +367,6 @@ pub struct Comp {
     /// Ids of others that also go well with the comp.
     #[serde(default)]
     pub good_augments: Vec<String>,
-    /// Id to weight, from the tier list of a second guide to the same comp.
-    #[serde(default)]
-    pub pro_augments: BTreeMap<String, f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -400,15 +374,6 @@ pub struct UnitItems {
     pub name: String,
     #[serde(default)]
     pub items: Vec<String>,
-}
-
-/// Results of a comp in one queue.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CompStat {
-    pub units: Vec<String>,
-    pub games: u32,
-    /// Average placement, lower is better.
-    pub average: f32,
 }
 
 /// Row 0 is the front line, row 3 the back line; columns run left to right.
@@ -612,7 +577,6 @@ pub struct Placement {
 #[serde(default)]
 pub struct UserSettings {
     pub lang: Lang,
-    pub mode: Mode,
     /// Background opacity, 0.3 - 1.0.
     pub opacity: f32,
     pub roi_augments: Roi,
@@ -635,7 +599,6 @@ impl Default for UserSettings {
     fn default() -> Self {
         Self {
             lang: Lang::default(),
-            mode: Mode::default(),
             opacity: 0.9,
             roi_augments: Roi::new(0.18, 0.25, 0.64, 0.50),
             roi_traits: Roi::new(0.0, 0.18, 0.16, 0.62),

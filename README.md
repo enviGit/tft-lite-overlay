@@ -23,7 +23,7 @@ A small, fast coach for Teamfight Tactics. One native `.exe` written in Rust: no
 - **Comps from the first drops.** Click or scan what fell and see which comps fit and why: items, artifacts, radiants, emblems, duplicators, encounters.
 - **Guides.** Positioning, stage 2 boards, carousel, best in slot, levels and rolls, and a calculator for the chance to hit.
 - **Library.** All augments with grades, unlock conditions, payouts and loot odds, champion pool, hidden tricks.
-- Ranked and Double Up, English and Polish.
+- English and Polish.
 
 ## Getting started
 

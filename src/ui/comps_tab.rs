@@ -77,11 +77,6 @@ fn row(ui: &mut egui::Ui, view: &View, opener: &Opener, index: usize, current: b
         clicked |= view.icon(ui, &unit.name, 24.0, have).clicked();
     }
     ui.add_space(6.0);
-    if let Some(stat) = store.comp_stat(index) {
-        let text = RichText::new(format!("{:.2}", stat.average));
-        let place = tr("Średnie miejsce", "Average placement");
-        ui.label(text.small().color(MUTED)).on_hover_text(place);
-    }
     if let Some((better, text)) = store.comp_trend(index) {
         let (rect, response) = ui.allocate_exact_size(vec2(10.0, 12.0), Sense::hover());
         paint_trend(ui.painter(), rect.center(), better);

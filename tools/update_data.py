@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Refresh names in data/set19.json (stdlib only). Comps and tempo are preserved.
 
-Names come from Riot Data Dragon. It lacks champion traits and a few augments,
-and tier list sites use some other ids, so TFTAcademy and MetaTFT fill the gaps.
-CommunityDragon has the Polish names and icons of augments missing there.
+Names come from Riot Data Dragon. CommunityDragon, which holds the files of the
+game, has what is missing there: rarity, trait steps, recipes, some Polish names
+and icons. TFTAcademy lists traits of champions, encounters, shop odds and
+payouts, and the League of Legends Wiki (CC BY-SA 3.0) how champions are unlocked.
 Usage: python tools/update_data.py [--version 16.24.1]
 """
 import argparse
 import datetime
+import functools
+import html
 import json
 import pathlib
 import re
@@ -15,9 +18,7 @@ import urllib.request
 
 BASE = "https://ddragon.leagueoflegends.com"
 ACADEMY = "https://tftacademy.com/api/assets"
-METATFT_TIERS = "https://api-hc.metatft.com/tft-stat-api/augments_tiers"
-METATFT_NAMES = "https://data.metatft.com/lookups/TFTSet19_latest_{}.json"
-TABLES = "https://data.metatft.com/lookups/latest_TFTSet19_tables.json"
+WIKI_UNLOCKS = "https://wiki.leagueoflegends.com/en-us/TFT:Unlockables"
 GAME_FILES = "https://raw.communitydragon.org/latest"
 # The panel counts stars here, or the step is not a number of champions.
 UNCOUNTED = {"K/DA", "Beach Pop", "Mystical Instrument"}
@@ -50,10 +51,18 @@ FAVOURS = {
 FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "set19.json"
 
 
-def get(url):
+def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "data-updater"})
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+        return response.read().decode("utf-8")
+
+
+def get(url):
+    return json.loads(download(url))
+
+
+def table(name, set_number):
+    return get(f"https://tftacademy.com/api/tables/{name}?set={set_number}")["data"]
 
 
 def names(version, locale, kind):
@@ -97,12 +106,8 @@ def add_other_ids(augments, extra):
     augments.sort(key=lambda a: (a["name"], a["id"]))
 
 
-def fill_gaps(augments, official):
+def fill_gaps(augments, official, files):
     """Polish names and icon addresses of augments that Data Dragon lacks."""
-    files = {
-        locale: {i["apiName"]: i for i in get(f"{GAME_FILES}/cdragon/tft/{locale}.json")["items"]}
-        for locale in ("en_us", "pl_pl")
-    }
     for augment in augments:
         if augment["id"] in official:
             continue
@@ -123,220 +128,179 @@ def fill_gaps(augments, official):
         augment["icon"] = f"{GAME_FILES}/game/" + re.sub(r"\.\w+$", ".png", english["icon"].lower())
 
 
+def add_rarity(augments, files, academy, known):
+    """From the game files, or from the tier list where they say nothing."""
+    before = {a["id"]: a.get("rarity") for a in known}
+    listed = {a["apiName"]: {1: "Silver", 2: "Gold", 3: "Prismatic"}.get(a["tier"]) for a in academy}
+    for augment in augments:
+        ids = [augment["id"], *augment.get("aliases", [])]
+        in_game = [files["en_us"].get(i, {}).get("tier") for i in ids]
+        found = next((r for r in [*in_game, *map(listed.get, ids), before.get(augment["id"])] if r), None)
+        if found:
+            augment["rarity"] = found
+
+
 # Loot that is a kind of thing rather than one item.
 KINDS = {
-    "DA_GoldCoin": "gold",
-    "DA_GoldCoinPayload": "gold",
-    "DA_GoldCoin_SpawnNearSource": "gold",
-    "DA_GoldTable": "gold",
     "DA_AnvilComponent": "component_anvil",
     "DA_AnvilCompletedItems": "item_anvil",
     "DA_AnvilArtifact": "artifact_anvil",
-    "DA_CompletedItems": "item",
-    "DA_Radiants": "radiant",
+    "DA_Glitterbomb19_UpgradeAllToRadiant": "all_radiant",
     "Component": "component",
     "Craftable": "item",
     "Emblem": "emblem",
     "Radiant": "radiant",
     "Artifact": "artifact",
-    "SpatOrPan": "spatula_or_pan",
     "Tacticians": "tactician",
-    "DA_OneShopRerollPayloadAbility": "reroll",
-    "DA_Glitterbomb19_UpgradeAllToRadiant": "all_radiant",
 }
-COST_TABLES = {
-    "DT_19_OneCostTable": 1,
-    "DT_19_TwoCostTable": 2,
-    "DT_19_ThreeCostTable": 3,
-    "DT_19_FourCostTable": 4,
-    "DT_19_FiveCostTable": 5,
-}
-# Orbs that hold everything listed, not one of it.
-WHOLE = {"DA_Glitterbomb19_RadiantFinaleOrb"}
-SAME_ITEM = {"DA_Consumable_TinyChampionDuplicator": "TFT_Consumable_ChampionDuplicator_I"}
 
 
 class Loot:
-    """Turns nested loot tables into plain lists of what drops."""
+    """Turns rewards of the TFTAcademy tables into drops of the data file."""
 
-    def __init__(self, tables, champions, items):
-        self.tables = tables["lootTables"]
-        self.mechanics = tables["mechanics"]
-        self.cost = {c["id"]: c["cost"] for c in champions}
-        self.by_name = {c["name"]: c["id"] for c in champions}
+    def __init__(self, champions, items):
+        self.champions = {c["id"]: c for c in champions}
         self.items = {i["id"] for i in items}
+        self.ids = {thing["name"]: thing["id"] for thing in [*champions, *items]}
 
-    def children(self, node):
-        shared = self.tables["shared"].get(node["apiName"], [])
-        shared = shared.get("contents", []) if isinstance(shared, dict) else shared
-        return node.get("contents") or shared
+    def drop(self, reward):
+        kind, asset, count = reward["kind"], reward.get("asset"), reward["count"]
+        if kind in ("gold", "reroll", "xp"):
+            return {"kind": kind, "count": count}
+        if kind == "random_champion":
+            return {"kind": "champion", "cost": reward["costs"][0], "count": count}
+        if kind == "random_item":
+            kind = KINDS[reward["requiredTags"][0].split(".")[-1]]
+            return {"kind": kind, "count": count}
+        if asset in KINDS:
+            return {"kind": KINDS[asset], "count": count}
+        if asset in self.items or asset in self.champions:
+            return {"id": asset, "count": count}
+        if kind == "choice":
+            # Several of a long list of champions, which all cost the same.
+            first = reward["label"].split(": ")[1].split(" | ")[0]
+            return {"kind": "champion", "cost": self.champions[self.ids[first]]["cost"], "count": count}
+        # Something with a name of its own, such as another augment.
+        return {"kind": reward["label"], "count": count}
 
-    def champion(self, name):
-        # Some tables write DA_Ahri19 for DA_19_Ahri.
-        other = re.sub(r"^DA_(\w+?)19$", r"DA_19_\1", name)
-        return next((i for i in (name, other) if i in self.cost), None)
+    def one_of(self, reward):
+        """The things that a random reward names, if there are only a few."""
+        label = reward["label"]
+        if label.startswith("one of: "):
+            named = [re.fullmatch(r"(\d+)x (.+)", part).groups() for part in label[8:].split(" | ")]
+            return [{"id": self.ids[name], "count": int(count)} for count, name in named]
+        emblems = re.fullmatch(r"random emblem \((.+)\)", label)
+        if emblems:
+            return [{"id": self.ids[f"{name} Emblem"], "count": 1} for name in emblems[1].split(", ")]
+        return None
 
-    def drops(self, node, times=1):
-        """Everything that this node gives, as a list of entries."""
-        repeated = node.get("type") == "table" and node.get("strategy") == "All"
-        count = times * ((None if repeated else node.get("pickCount")) or node.get("count") or 1)
-        name = node["apiName"]
-        tags = [t.split(".")[-1] for f in node.get("filters", []) for t in f.get("requiredTags", [])]
-        costs = node.get("costs") or [c for f in node.get("filters", []) for c in f.get("costs", [])]
-        if "FiveCosts" in name:
-            costs = [5]
-        if name in COST_TABLES:
-            costs = [COST_TABLES[name]]
-        if costs:
-            return [{"kind": "champion", "cost": costs[0], "count": count}]
-        for key in (*tags[:1], name):
-            if key in KINDS:
-                return [{"kind": KINDS[key], "count": count}]
-        item = SAME_ITEM.get(name, name)
-        if item in self.items:
-            return [{"id": item, "count": count}]
-        if self.champion(name):
-            return [{"id": self.champion(name), "count": count}]
-        inside = self.children(node)
-        if not inside:
-            raise ValueError(name)
-        if node.get("strategy") == "All" or name in WHOLE or len(inside) == 1:
-            return [drop for child in inside for drop in self.drops(child, count)]
-        if all(self.champion(child["apiName"]) for child in inside):
-            costs = {self.cost[self.champion(child["apiName"])] for child in inside}
-            if len(costs) == 1:
-                return [{"kind": "champion", "cost": costs.pop(), "count": count}]
-        if len(inside) > 40:
-            return [{"kind": "champion", "count": count}]
-        raise ValueError(f"{name}: a choice inside a reward")
-
-    def options(self, nodes):
+    def options(self, outcomes):
         """Equally likely rewards; the same one twice counts double."""
         found = []
-        for node in nodes:
-            drops = self.drops(node)
-            chance = node.get("chance") or 1 / len(nodes)
-            known = next((o for o in found if o["loot"] == drops), None)
-            if known:
-                known["chance"] += chance
-            else:
-                found.append({"chance": chance, "loot": drops})
-        return [{**o, "chance": round(o["chance"], 4)} for o in found]
-
-
-def payouts(tables, champions, items):
-    loot = Loot(tables, champions, items)
-    result = []
-    for key in ("trueDamage", "hyperpop", "eightBit"):
-        steps = []
-        for step in tables["mechanics"]["cashoutLadders"][key]["tiers"]:
-            if "lootTable" not in step:
-                continue
-            table = loot.tables[step["lootCategory"]][step["lootTable"]]
-            inside = loot.children(table)
-            try:
-                if key == "eightBit":
-                    options = [{"chance": 1, "loot": [d for node in inside for d in loot.drops(node)]}]
+        for outcome in outcomes:
+            # The game does not say how likely some of them are.
+            chance = 0 if outcome.get("chanceAssumed") else outcome["chance"] / 100
+            named = self.one_of(outcome["rewards"][0]) if len(outcome["rewards"]) == 1 else None
+            choices = [[drop] for drop in named or []] or [[self.drop(r) for r in outcome["rewards"]]]
+            for drops in choices:
+                known = next((o for o in found if o["loot"] == drops), None)
+                if known:
+                    known["chance"] += chance / len(choices)
                 else:
-                    # A single entry may hold the real choice, one or two levels
-                    # down, like "one random emblem".
-                    while len(inside) == 1 and loot.children(inside[0]):
-                        choices = loot.children(inside[0])
-                        if inside[0].get("strategy") == "All" and len(choices) > 1:
-                            break
-                        kinds = {loot.cost.get(loot.champion(c["apiName"])) for c in choices}
-                        if inside[0]["apiName"] in WHOLE or len(choices) > 40 or kinds in ({4}, {5}):
-                            break
-                        inside = choices
-                    options = loot.options(inside)
-            except ValueError as error:
-                print("left out:", key, step["from"], error)
-                continue
-            steps.append({"from": step["from"], "options": options})
-        result.append({"key": key, "steps": steps})
-    gifts = loot.tables["seraphineGifts"]
-    names = ("FirstReward", "SecondReward_ForReal")
-    result.append({"key": "seraphine", "steps": [
-        {"from": start, "options": [{"chance": 1, "loot": [
-            d for node in loot.children(gifts[f"DT_Seraphine19_SpecialLootTable_{name}"]) for d in loot.drops(node)
-        ]}]}
-        for start, name in zip((1, 4), names)
-    ]})
-    result.append({"key": "twistedFate", "steps": hands(loot)})
-    return result
+                    found.append({"chance": chance / len(choices), "loot": drops})
+        found = [{**o, "chance": round(o["chance"], 4)} for o in found]
+        return sorted(found, key=lambda o: -o["chance"])
 
 
-def together(drops):
-    """Two coins in a row become 2 gold."""
-    found = []
-    for drop in drops:
-        what = {k: v for k, v in drop.items() if k != "count"}
-        same = next((f for f in found if {k: v for k, v in f.items() if k != "count"} == what), None)
-        if same:
-            same["count"] += drop["count"]
-        else:
-            found.append(dict(drop))
-    return found
-
-
-def rewards(loot):
-    """What orbs and augments give. Apart from the payouts, because versions
-    before 0.3.4 would squeeze them all into one row."""
-    tables = loot.tables
-    whole = lambda table: [d for node in loot.children(table) for d in loot.drops(node)]
-    step = lambda place, hand, options: {"from": place, "hand": hand, "options": options}
-    sure = lambda table: [{"chance": 1, "loot": whole(table)}]
-    best_first = lambda options: sorted(options, key=lambda o: -o["chance"])
-
-    egg = loot.mechanics["goldenEgg"]
-    eggs = [{"chance": o["chance"], "loot": whole(o)} for o in egg["outcomes"].values()]
-    # The game does not say how likely each of these is.
-    chaos = [{"chance": 0, "loot": whole(tables["callToChaos"][f"DT_CallToChaosLoot{x}"])} for x in "ABCDE"]
-    orbs = ("SilverOrb_Stage12", "SilverOrb_Stage3+", "BlueOrb_Stage123", "BlueOrb_Stage4+", "GoldOrb_Stage23", "GoldOrb_Stage4+")
-    result = [
-        {"key": "orbs", "steps": [
-            step(place, name, best_first(loot.options(loot.children(tables["orbs"][f"DA_{name}"]))))
-            for place, name in enumerate(orbs, 1)
-        ]},
-        {"key": "goldenEgg", "steps": [step(egg["hatchRounds"], "egg", best_first(eggs))]},
-        {"key": "augments", "steps": [
-            step(1, "chaos", chaos),
-            step(2, "expedition", sure(tables["expedition"]["DT_Expedition"])),
-            step(3, "warpath", sure(tables["warpath"]["DT_Warpath_FinalLoot"])),
-        ]},
-    ]
-    for option in (o for r in result for s in r["steps"] for o in s["options"]):
-        option["loot"] = together(option["loot"])
-    return result
-
-
-def hands(loot):
-    """What Twisted Fate pays for the champions in the shop. The app words the
-    conditions; the best hand goes last, as in the other payouts."""
-    tables = loot.tables["twistedFate"]
-    sure = lambda drops: [{"chance": 1, "loot": drops}]
-    rolled = lambda name: loot.options(loot.children(tables[f"DT_TwistedFate19_{name}"]))
-    special = lambda name: sure([
-        drop
-        for node in loot.children(tables[f"DA_TwistedFate19_HandLoot_{name}"])
-        for drop in loot.drops(node)
-    ])
-    steps = [
-        ("pair", sure([{"kind": "gold", "count": 1}])),
-        ("three", rolled("3OfAKindLoot")),
-        ("four", rolled("4OfAKindLoot")),
-        ("five", rolled("5OfAKindLoot")),
-        ("five_again", rolled("5OfAKindRepeatLoot")),
-        ("fire", special("FireStarted")),
-        ("royal", special("RoyalFlush")),
-        ("sevens", special("Lucky7s")),
-        ("jhins", special("Four")),
-        ("graves", special("Heart")),
-    ]
+def drops(*things):
+    """Written short: a kind or an id, and how many; a number is a champion of that cost."""
+    known = {"gold", "component", "component_anvil", "item_anvil"}
     return [
-        {"from": place, "hand": hand, "options": options}
-        for place, (hand, options) in enumerate(steps, 1)
+        {"kind": "champion", "cost": what, "count": count} if isinstance(what, int)
+        else {"kind" if what in known else "id": what, "count": count}
+        for what, count in things
     ]
+
+
+def equal(*rewards):
+    return [{"chance": round(1 / len(rewards), 4), "loot": drops(*reward)} for reward in rewards]
+
+
+# What no table lists, from the wiki and Riot's notes to patches 19.1 and 19.2.
+# To be checked by hand when a patch changes them.
+PLAIN_HANDS = {
+    "pair": equal([("gold", 1)]),
+    "three": [
+        {"chance": 0.75, "loot": drops((3, 1))},
+        {"chance": 0.2, "loot": drops((4, 1))},
+        {"chance": 0.05, "loot": drops((5, 1))},
+    ],
+    "four": equal([(4, 1), (3, 1)], [("gold", 6)], [("component", 1)]),
+    "five": equal(
+        [("item_anvil", 1), ("gold", 12)],
+        [("component_anvil", 1), ("DA_TwistedFate19", 1), ("gold", 12)],
+        [("DA_LuckyItemChest", 1), ("gold", 10)],
+    ),
+    "five_again": equal([(4, 1), (3, 1), (2, 1), (1, 1)], [("gold", 12)], [(5, 1), ("gold", 6)]),
+}
+SPECIAL_HANDS = {
+    "fire": "fire started",
+    "royal": "Royal Flush",
+    "sevens": "Lucky 7s",
+    "jhins": "FOUR!",
+    "graves": "Partner in Crime",
+}
+
+
+def payouts(tables, loot, known):
+    ladder = lambda name: [
+        {"from": step["min"], "options": loot.options(step["outcomes"])} for step in tables(name)
+    ]
+    # The best hand goes last, as in the other payouts. The app words the conditions.
+    named = {row["title"]: loot.options(row["outcomes"]) for row in tables("twisted-fate-hands")}
+    hands = {**PLAIN_HANDS, **{hand: named[title] for hand, title in SPECIAL_HANDS.items()}}
+    return replaced(known, {
+        "trueDamage": ladder("true-damage-cashouts"),
+        "hyperpop": ladder("hyperpop-rewards"),
+        "eightBit": ladder("8-bit-cashouts"),
+        "twistedFate": [
+            {"from": place, "hand": hand, "options": options}
+            for place, (hand, options) in enumerate(hands.items(), 1)
+        ],
+    })
+
+
+def rewards(tables, loot, known):
+    """What augments give that do not say it themselves."""
+    last = lambda name: loot.options(tables(name)[-1]["outcomes"])
+    step = lambda place, hand, options: {"from": place, "hand": hand, "options": options}
+    return replaced(known, {
+        "goldenEgg": [step(11, "egg", last("the-golden-egg"))],
+        "augments": [
+            step(1, "chaos", last("call-to-chaos")),
+            step(2, "expedition", last("expedition")),
+            step(3, "warpath", last("warpath")),
+        ],
+    })
+
+
+def replaced(known, fresh):
+    """Those that no table lists, loot orbs and the gifts of Seraphine, stay as
+    they are in the file. To be checked by hand when a patch changes them."""
+    return [{"key": p["key"], "steps": fresh.get(p["key"], p["steps"])} for p in known]
+
+
+def encounters(rows, known):
+    """What a game can open with. Ids stay, because the app remembers them."""
+    ids = {e["name"]: e["id"] for e in known}
+    result = []
+    for row in sorted(rows, key=lambda row: row["name"]):
+        name = row["name"]
+        entry = {"id": ids.get(name) or "DA_19_" + re.sub(r"\W", "", name), "name": name, "about": row["effect"]}
+        if entry["id"] in FAVOURS:
+            entry["favours"] = FAVOURS[entry["id"]]
+        result.append(entry)
+    return result
 
 
 def unlock_needs(text, traits):
@@ -348,48 +312,96 @@ def unlock_needs(text, traits):
         # "6 unique star levels of ..." is something else.
         if set(names) <= known:
             return {"champions": {"count": int(found[1]), "traits": names}}
-    found = re.match(r"Have (\d+) or more gold", text)
+    found = re.match(r"Have (\d+) gold or more", text)
     return {"gold": int(found[1])} if found else None
 
 
-def add_unlocks(champions, traits, english, polish):
+# The conditions in Polish. One that changes shows up in English until it is
+# translated here again.
+UNLOCKS_PL = {
+    "2-Star Ziggs with 1 item.": "Ziggs na 2* z 1 itemem.",
+    "A Beach Pop champion with 2 items.": "Postać z cechą Plażowy Pop z 2 itemami.",
+    "Have your Hyperpop champions cast 10 times with the trait active.": "Postacie z cechą Hiperpop rzucają umiejętności 10 razy, gdy cecha jest aktywna.",
+    "A Classical, Renegade, or Trickshot champion with 2 items.": "Postać z cechą Klasyczny, Renegat lub Giwera z 2 itemami.",
+    "Reroll 4 times before Stage 2 Carousel.": "4 rerolle przed karuzelą w etapie 2.",
+    "Get 5 kills with Hyperpop active.": "5 zabójstw z aktywną cechą Hiperpop.",
+    "3 unique K/DA or Renegade champions.": "3 różne postacie z cechą K/DA lub Renegat.",
+    "2-star Annie holding 1 item.": "Annie na 2* z 1 itemem.",
+    "A Chain Vest equipped to a Caster or Marksman.": "Kamizelka Kolcza na postaci z rolą Caster lub Marksman.",
+    "4 unique Heartsteel or Prodigy champions.": "4 różne postacie z cechą Heartsteel lub Geniusz.",
+    "An Ionic Spark or Hitmaker champion with 3 items.": "Postać z cechą Ionic Spark lub Hitmaker z 3 itemami.",
+    "4 unique Pentakill or Swiftstriker champions.": "4 różne postacie z cechą Pentakill lub Napastnik.",
+    "Enemies spend 275 seconds Captivated by Classical.": "Przeciwnicy są zauroczeni przez cechę Klasyczny łącznie przez 275 sekund.",
+    "5 unique star levels of Rock or Trickshot.": "5 różnych poziomów gwiazdek postaci z cechą Rock lub Giwera.",
+    "Allies deal 25000 damage while fielding Xayah.": "Drużyna zadaje 25000 obrażeń, gdy Xayah jest na planszy.",
+    "6 unique star levels of True Damage or Slayer champions.": "6 różnych poziomów gwiazdek postaci z cechą True Damage lub Pogromca.",
+    "5 unique Beach Pop or Juggernaut champions.": "5 różnych postaci z cechą Plażowy Pop lub Moloch.",
+    "12 unique star levels of K/DA without True Damage Akali unlocked.": "12 różnych poziomów gwiazdek postaci K/DA, o ile Akali z True Damage nie jest odblokowana.",
+    "Earn 320 True Damage Bling without K/DA Akali unlocked.": "320 Blingu z True Damage, o ile Akali z K/DA nie jest odblokowana.",
+    "2-star Alune or Yone.": "Alune lub Yone na 2*.",
+    "Ionic Spark fans cheer 250 times.": "Fani Ionic Spark wiwatują 250 razy.",
+    "Earn 25 interest while fielding Xayah.": "25 golda z odsetek, gdy Xayah jest na planszy.",
+    "Deal 40 player damage while fielding Xayah.": "40 obrażeń zadanych graczom, gdy Xayah jest na planszy.",
+    "9 unique star levels of Pentakill.": "9 różnych poziomów gwiazdek postaci z cechą Pentakill.",
+    "Have 85 gold or more at the end of combat.": "Co najmniej 85 golda na koniec walki.",
+    "A champion of each cost starts in a Beach Pop hex.": "Postać każdego kosztu zaczyna walkę na polu Plażowego Popu.",
+    "Collect 900 Hyperpop Hype.": "900 punktów Hype z cechy Hiperpop.",
+    "Only 1 champion in the 2 front rows of the battlefield.": "Tylko 1 postać w dwóch przednich rzędach.",
+    "Collect all 5 members of Baron's ensemble. / Deal 60000 damage with your strongest Malzahar.": "Zbierz cały 5-osobowy zespół Barona. / 60000 obrażeń najsilniejszego Malzahara.",
+    "Win 4 combats in a row at Level 8+ / Lose 3 combats in a row at Level 8+": "4 wygrane walki z rzędu na poziomie 8+ / 3 przegrane walki z rzędu na poziomie 8+",
+    "9 or more non-unique traits.": "Co najmniej 9 aktywnych cech, nie licząc unikalnych.",
+    "Collab champions are inspired 20 times during player combat.": "Postacie z cechą Współpraca dostają inspirację 20 razy w walkach z graczami.",
+}
+
+
+def add_unlocks(champions, traits, page):
     """What has to be done before a champion shows up in the shop."""
-    local = {u["apiName"]: u for u in polish["units"]}
-    clean = lambda text: re.sub(r"\s+", " ", re.sub(r"<[^>]*>|\(\s*\)", "", text or "")).replace(" )", ")").strip()
-    unlocks = {u["apiName"]: u["unlock"] for u in english["units"] if u.get("unlock")}
-    for champion in champions:
-        unlock = unlocks.get(champion["id"])
-        if not unlock:
+    known = {t["name"].lower(): t["name"] for t in traits}
+
+    def plain(cell):
+        # The amount of gold stands next to a picture of a coin.
+        cell = re.sub(r'<img alt="An icon representing Gold".*?</span>\s*</span>\s*<span[^>]*>(\d+)</span>', r"\1 gold", cell, flags=re.S)
+        cell = re.sub(r"<br ?/?>", " / ", cell)
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]*>", "", cell))).strip()
+        # Names of traits as everywhere else: HEARTSTEEL is Heartsteel.
+        return re.sub(r"\b[A-Z]{6,}\b", lambda m: known.get(m[0].lower(), m[0]), text)
+
+    # Tocker's Trials have conditions of their own further down.
+    usual = page.split('id="In_Tocker')[0]
+    for row in re.findall(r"<tr>(.*?)</tr>", usual, re.S):
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if len(cells) != 3 or 'data-set="19"' not in cells[0]:
             continue
-        other = local.get(champion["id"], {}).get("unlock", {})
-        champion["unlock"] = {
-            "text": clean(unlock["manual_conditions"]),
-            "text_pl": " / ".join(clean(c.get("text")) for c in other.get("conditions", [])) or None,
-        }
-        if unlock.get("levelRequired"):
-            champion["unlock"]["level"] = unlock["levelRequired"]
-        needs = unlock_needs(champion["unlock"]["text"], traits)
+        # Two champions with one name differ by the trait: Akali (K/DA).
+        name, trait = re.fullmatch(r"(.+?)(?: \((.+)\))?", plain(cells[0])).groups()
+        champion = next(
+            (c for c in champions if c["name"] == name and (not trait or trait in c["traits"])), None
+        )
+        if not champion:
+            print("no champion for the unlock of", name, trait)
+            continue
+        level, text = re.fullmatch(r"(?:Field in combat: )?(?:Level (\d+) \+ )?(.+)", plain(cells[2])).groups()
+        unlock = champion["unlock"] = {"text": text, "text_pl": UNLOCKS_PL.get(text)}
+        if not unlock["text_pl"]:
+            print("not translated:", name, "|", text)
+        if level:
+            unlock["level"] = int(level)
+        needs = unlock_needs(text, traits)
         if needs:
-            champion["unlock"]["needs"] = needs
+            unlock["needs"] = needs
 
 
-def shop_tables(data):
+def shop_tables(tables):
     """Odds per level, copies and champions per cost, and XP to the next level."""
-
-    def at(steps, level):
-        # A value holds until the next level that is listed.
-        return [value for start, value in steps if start <= level][-1]
-
-    costs = ["OneCostOdds", "TwoCostOdds", "ThreeCostOdds", "FourCostOdds", "FiveCostOdds"]
     # Level 11 takes a scroll of the Gu Feng trait; no XP leads there.
-    odds = [[at(data["shopOdds"][cost], level) for cost in costs] for level in range(1, 12)]
-    assert all(abs(sum(row) - 1) < 0.001 for row in odds), odds
-    pool = data["shopPool"]
+    odds = [[row["odds"][str(cost)] / 100 for cost in range(1, 6)] for row in tables("shop-odds")]
+    assert len(odds) == 11 and all(abs(sum(row) - 1) < 0.001 for row in odds), odds
+    pool = tables("champion-pool-size")[:5]
     return {
         "odds": odds,
-        "copies": [pool["copiesByCost"][str(cost)] for cost in range(1, 6)],
-        "champions": [pool["unitsByCost"][str(cost)] for cost in range(1, 6)],
-        "xp": [at(data["expPerLevel"]["ExpBreakpoints"], level) for level in range(1, 10)],
+        "copies": [row["copies"] for row in pool],
+        "champions": [row["champions"] for row in pool],
+        "xp": [row["xpToNext"] for row in tables("experience")[:9]],
     }
 
 
@@ -399,32 +411,23 @@ def main():
     version = parser.parse_args().version or get(f"{BASE}/api/versions.json")[0]
     data = json.loads(FILE.read_text(encoding="utf-8"))
 
+    tables = functools.cache(lambda name: table(name, data["set"]))
+    game = {locale: get(f"{GAME_FILES}/cdragon/tft/{locale}.json") for locale in ("en_us", "pl_pl")}
+    files = {locale: {i["apiName"]: i for i in content["items"]} for locale, content in game.items()}
+
     augments = merged(version, "tft-augments")
     official = {a["id"] for a in augments}
-    extra = {a["apiName"]: a["name"] for a in get(f"{ACADEMY}/augments")["augments"]}
-    metatft = get(METATFT_NAMES.format("en_us"))
-    lookup = {a["apiName"]: a["name"] for a in metatft["augments"]}
-    for tier in get(METATFT_TIERS)["content"]["content"]["tierList"]:
-        for entry in tier["content"]:
-            extra.setdefault(entry["id"], lookup.get(entry["id"]))
-    add_other_ids(augments, extra)
-    fill_gaps(augments, official)
-    rarity = {a["apiName"]: a.get("rarity") for a in metatft["augments"]}
-    for augment in augments:
-        found = next((rarity[i] for i in [augment["id"], *augment.get("aliases", [])] if rarity.get(i)), None)
-        if found:
-            augment["rarity"] = found
-    encounters = [
-        {"id": e["apiName"], "name": e["name"], "about": re.sub(r"<[^>]*>-?", "", e["desc"]).replace("On Stage ,", "Later").strip()}
-        for e in sorted(metatft["encounters"], key=lambda e: e["name"])
-    ]
-    for encounter in encounters:
-        if encounter["id"] in FAVOURS:
-            encounter["favours"] = FAVOURS[encounter["id"]]
+    academy = get(f"{ACADEMY}/augments")["augments"]
+    # One that is not listed any more stays, in case it is still offered.
+    listed = {a["id"]: a["name"] for a in data["augments"] if a["id"] in files["en_us"]}
+    add_other_ids(augments, listed | {a["apiName"]: a["name"] for a in academy})
+    fill_gaps(augments, official, files)
+    add_rarity(augments, files, academy, data["augments"])
 
     traits = merged(version, "tft-trait")
     trait_names = {t["id"]: t["name"] for t in traits}
-    steps = {t["apiName"]: [e["minUnits"] for e in t["effects"]] for t in metatft["traits"]}
+    in_game = game["en_us"]["sets"][str(data["set"])]["traits"]
+    steps = {t["apiName"]: [e["minUnits"] for e in t["effects"]] for t in in_game}
     for trait in traits:
         if trait["name"] in VARIES:
             trait["varies"] = True
@@ -432,35 +435,53 @@ def main():
             trait["upgrade_of"] = UPGRADES[trait["name"]]
         elif trait["name"] not in UNCOUNTED:
             trait["thresholds"] = sorted(set(steps.get(trait["id"], [])))
+    described = get(f"{ACADEMY}/champions")["champions"]
     champion_traits = {
         c["apiName"]: sorted(trait_names[t] for t in c["traitContributions"] or [] if t in trait_names)
-        for c in get(f"{ACADEMY}/champions")["champions"]
+        for c in described
     }
     champions = merged(version, "tft-champion")
     for champion in champions:
         champion["traits"] = champion_traits.get(champion["id"], [])
 
-    recipes = {i["apiName"]: i["composition"] for i in metatft["items"] if i.get("composition")}
     items = merged(version, "tft-item")
     for item in items:
-        if len(recipes.get(item["id"], [])) == 2:
-            item["recipe"] = recipes[item["id"]]
-    tables = get(TABLES)
-    shop, paid = shop_tables(tables), payouts(tables, champions, items)
-    gifts = rewards(Loot(tables, champions, items))
-    add_unlocks(champions, traits, metatft, get(METATFT_NAMES.format("pl_pl")))
-    fresh = {"augments": augments, "champions": champions, "traits": traits, "items": items, "encounters": encounters}
+        recipe = files["en_us"].get(item["id"], {}).get("composition") or []
+        if len(recipe) == 2:
+            item["recipe"] = recipe
+    item_names = {i["id"]: i["name"] for i in items}
+    wanted = {c["apiName"]: c["recommendedItems"] or [] for c in described}
+    for champion in champions:
+        found = [item_names[i] for i in wanted.get(champion["id"], []) if i in item_names]
+        champion["good_items"] = list(dict.fromkeys(found))
+    loot = Loot(champions, items)
+    # Riot numbers the client apart from the set, and leaves out the hotfix letter.
+    named = re.search(rf"Patch ({data['set']}\.\d+[a-z]?)\b", download("https://tftacademy.com/tierlist/comps"))
+    patch = named[1] if named else data["patch"]
+    shop = shop_tables(tables)
+    paid, gifts = payouts(tables, loot, data["payouts"]), rewards(tables, loot, data["rewards"])
+    add_unlocks(champions, traits, download(WIKI_UNLOCKS))
+    before = [c["id"] for c in data["champions"] if c.get("unlock")]
+    if sum("unlock" in c for c in champions) < 0.8 * len(before):
+        raise SystemExit("the list of unlocks is incomplete")
+    fresh = {
+        "augments": augments,
+        "champions": champions,
+        "traits": traits,
+        "items": items,
+        "encounters": encounters(tables("encounter-odds"), data["encounters"]),
+    }
     # A site that answers with half of its data must not empty the file.
     for kind, rows in fresh.items():
         before = len(data.get(kind, []))
         if len(rows) < 0.8 * before:
             raise SystemExit(f"only {len(rows)} {kind}, there were {before}")
-    if data["data_version"] == version and data.get("shop") == shop and data.get("payouts") == paid and data.get("rewards") == gifts and all(data.get(k) == rows for k, rows in fresh.items()):
+    if data["data_version"] == version and data["patch"] == patch and data.get("shop") == shop and data.get("payouts") == paid and data.get("rewards") == gifts and all(data.get(k) == rows for k, rows in fresh.items()):
         print(f"{version}: nothing new")
         return
     # With the time, so that a second change on one day also counts as newer.
     updated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    data.update(updated=updated, data_version=version, shop=shop, payouts=paid, rewards=gifts, **fresh)
+    data.update(updated=updated, patch=patch, data_version=version, shop=shop, payouts=paid, rewards=gifts, **fresh)
     FILE.write_text(
         json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
     )

@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     lang::{is_english, tr},
-    model::{Augment, Mode, Tier},
+    model::{Augment, Tier},
     store::{Store, normalize},
 };
 
@@ -108,13 +108,6 @@ pub fn show(
     rarity: Option<&str>,
 ) {
     let store = view.store;
-    if store.settings.mode == Mode::DoubleUp {
-        let text = tr(
-            "Tier listy pro są pod Ranked.",
-            "Pro tier lists are made for Ranked.",
-        );
-        ui.label(RichText::new(text).small().color(MUTED));
-    }
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         ui.add(

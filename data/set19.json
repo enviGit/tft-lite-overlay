@@ -3,7 +3,7 @@
  "set": 19,
  "patch": "19.2b",
  "data_version": "16.24.1",
- "updated": "2026-12-28T19:16Z",
+ "updated": "2026-12-31T10:27Z",
  "sources": [
   {
    "name": "Riot Data Dragon",
@@ -17,16 +17,24 @@
    "name": "TFTAcademy",
    "url": "https://tftacademy.com/tierlist/augments",
    "used_for": {
-    "pl": "augmenty, kompozycje, karuzela",
-    "en": "augments, comps, carousel"
+    "pl": "oceny, kompozycje, polecane itemy, encountery, nagrody",
+    "en": "ratings, comps, recommended items, encounters, rewards"
    }
   },
   {
-   "name": "MetaTFT",
-   "url": "https://www.metatft.com/augments",
+   "name": "CommunityDragon",
+   "url": "https://www.communitydragon.org",
    "used_for": {
-    "pl": "augmenty, statystyki Ranked i Double Up",
-    "en": "augments, Ranked and Double Up stats"
+    "pl": "brakujące nazwy i ikony",
+    "en": "missing names and icons"
+   }
+  },
+  {
+   "name": "League of Legends Wiki (CC BY-SA 3.0)",
+   "url": "https://wiki.leagueoflegends.com/en-us/TFT:Unlockables",
+   "used_for": {
+    "pl": "warunki odblokowania",
+    "en": "unlock conditions"
    }
   },
   {
@@ -371,7 +379,8 @@
    "id": "DA_BundleOShroomsSilver",
    "name": "Bundle o' Shrooms",
    "name_pl": "Paczka Grzybków",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/bundleoshrooms/t_augmenticon_bundle_o__shrooms.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/bundleoshrooms/t_augmenticon_bundle_o__shrooms.png",
+   "rarity": "Silver"
   },
   {
    "id": "DA_BundleOShrooms",
@@ -629,7 +638,8 @@
   },
   {
    "id": "DA_CountingStars",
-   "name": "Counting Stars"
+   "name": "Counting Stars",
+   "rarity": "Gold"
   },
   {
    "id": "DA_CraftedCrafting",
@@ -906,7 +916,8 @@
    "id": "DA_GainGoldPlus",
    "name": "Gain 28 Gold",
    "name_pl": "Zyskujesz 28 Szt. Złota",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/gaingold/t_augmenticon_gaingold.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/augment_shared/content/gaingold/t_augmenticon_gaingold.png",
+   "rarity": "Gold"
   },
   {
    "id": "DA_Pentakill19_GatheringStorm",
@@ -1009,7 +1020,8 @@
    "id": "DA_HardCommit",
    "name": "Hard Commit",
    "name_pl": "Wielkie Poświęcenie",
-   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/item_shared/content/augment/hardcommit/t_augmenticon_hard-commit_tft_set12.png"
+   "icon": "https://raw.communitydragon.org/latest/game/tft/plugins/gamefeatures/item_shared/content/augment/hardcommit/t_augmenticon_hard-commit_tft_set12.png",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_Kennen19_HeroAugment",
@@ -1415,7 +1427,8 @@
   },
   {
    "id": "DA_19_ManagerCirclet",
-   "name": "Manager Circlet"
+   "name": "Manager Circlet",
+   "rarity": "Prismatic"
   },
   {
    "id": "DA_MarksmanApprentice",
@@ -2295,6 +2308,18 @@
    "traits": [
     "Choreographer",
     "K/DA"
+   ],
+   "good_items": [
+    "Spear of Shojin",
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Nashor's Tooth",
+    "Rabadon's Deathcap",
+    "Eternal Pact",
+    "Radiant Blue Buff",
+    "Radiant Hextech Gunblade",
+    "Radiant Adaptive Helm",
+    "Blighting Jewel"
    ]
   },
   {
@@ -2304,9 +2329,14 @@
    "traits": [
     "K/DA"
    ],
+   "good_items": [
+    "Red Buff",
+    "Sterak's Gage",
+    "Edge of Night"
+   ],
    "unlock": {
     "text": "12 unique star levels of K/DA without True Damage Akali unlocked.",
-    "text_pl": "Unikalne poziomy gwiazdek K/DA bez odblokowania Akali z True Damage: 12"
+    "text_pl": "12 różnych poziomów gwiazdek postaci K/DA, o ile Akali z True Damage nie jest odblokowana."
    }
   },
   {
@@ -2317,9 +2347,16 @@
     "Freestyle",
     "True Damage"
    ],
+   "good_items": [
+    "Hand Of Justice",
+    "Jeweled Gauntlet",
+    "Edge of Night",
+    "Slayer Emblem",
+    "Radiant Bloodthirster"
+   ],
    "unlock": {
     "text": "Earn 320 True Damage Bling without K/DA Akali unlocked.",
-    "text_pl": "Zdobądź świecidełka True Damage (320) bez odblokowanej Akali z K/DA."
+    "text_pl": "320 Blingu z True Damage, o ile Akali z K/DA nie jest odblokowana."
    }
   },
   {
@@ -2329,9 +2366,15 @@
    "traits": [
     "Country"
    ],
+   "good_items": [
+    "Protector's Vow",
+    "Frontman Emblem",
+    "Horizon Focus",
+    "Aegis of Dusk"
+   ],
    "unlock": {
     "text": "A Chain Vest equipped to a Caster or Marksman.",
-    "text_pl": "Kamizelka Kolcza wyposażona przez czarodzieja lub strzelca.",
+    "text_pl": "Kamizelka Kolcza na postaci z rolą Caster lub Marksman.",
     "level": 7
    }
   },
@@ -2344,9 +2387,14 @@
     "Manager",
     "Prodigy"
    ],
+   "good_items": [
+    "Morellonomicon",
+    "Void Staff",
+    "Adaptive Helm"
+   ],
    "unlock": {
     "text": "4 unique Heartsteel or Prodigy champions.",
-    "text_pl": "4 unikalnych bohaterów z cechą Heartsteel lub geniusz.",
+    "text_pl": "4 różne postacie z cechą Heartsteel lub Geniusz.",
     "level": 7,
     "needs": {
      "champions": {
@@ -2365,6 +2413,18 @@
    "cost": 3,
    "traits": [
     "Emo"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Crownguard",
+    "Adaptive Helm",
+    "Steadfast Heart",
+    "Juggernaut Emblem",
+    "Prodigy Emblem",
+    "Horizon Focus",
+    "Mogul's Mail",
+    "Radiant Crownguard"
    ]
   },
   {
@@ -2375,6 +2435,11 @@
     "Arcanist",
     "Ionic Spark",
     "Juggernaut"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Crownguard"
    ]
   },
   {
@@ -2384,9 +2449,16 @@
    "traits": [
     "Heartsteel"
    ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Kraken's Fury",
+    "Giant Slayer",
+    "Slayer Emblem",
+    "Radiant Last Whisper"
+   ],
    "unlock": {
     "text": "2-star Alune or Yone.",
-    "text_pl": "2-gwiazdkowa Alune lub Yone."
+    "text_pl": "Alune lub Yone na 2*."
    }
   },
   {
@@ -2397,9 +2469,17 @@
     "Beach Pop",
     "Swiftstriker"
    ],
+   "good_items": [
+    "Kraken's Fury",
+    "Last Whisper",
+    "Infinity Edge",
+    "Titanic Hydra",
+    "Radiant Kraken's Fury",
+    "Flickerblades"
+   ],
    "unlock": {
     "text": "A Beach Pop champion with 2 items.",
-    "text_pl": "Bohater Plażowego Popu z 2 przedmiotami."
+    "text_pl": "Postać z cechą Plażowy Pop z 2 itemami."
    }
   },
   {
@@ -2409,6 +2489,18 @@
    "traits": [
     "Ionic Spark",
     "Renegade"
+   ],
+   "good_items": [
+    "Blue Buff",
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Nashor's Tooth",
+    "Rabadon's Deathcap",
+    "Radiant Adaptive Helm",
+    "Radiant Archangel's Staff",
+    "Radiant Morellonomicon",
+    "Radiant Nashor's Tooth",
+    "Manazane"
    ]
   },
   {
@@ -2418,6 +2510,16 @@
    "traits": [
     "Jazz",
     "Swiftstriker"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Nashor's Tooth",
+    "Striker's Flail",
+    "Morellonomicon",
+    "Red Buff",
+    "Void Staff",
+    "Arcanist Emblem",
+    "Radiant Nashor's Tooth"
    ]
   },
   {
@@ -2427,9 +2529,15 @@
    "traits": [
     "One Monster Band"
    ],
+   "good_items": [
+    "Infinity Edge",
+    "Blue Buff",
+    "Striker's Flail",
+    "Prodigy Emblem"
+   ],
    "unlock": {
     "text": "Collect all 5 members of Baron's ensemble. / Deal 60000 damage with your strongest Malzahar.",
-    "text_pl": "Zbierz wszystkich 5 członków świty Barona. / Zadajesz 60000 pkt. obrażeń swoim najsilniejszym Malzaharem."
+    "text_pl": "Zbierz cały 5-osobowy zespół Barona. / 60000 obrażeń najsilniejszego Malzahara."
    }
   },
   {
@@ -2439,6 +2547,18 @@
    "traits": [
     "Illbeats",
     "Juggernaut"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Crownguard",
+    "Warmog's Armor",
+    "Bodyguard Emblem",
+    "Choreographer Emblem",
+    "Frontman Emblem",
+    "Prodigy Emblem",
+    "Horizon Focus",
+    "Mogul's Mail",
+    "Radiant Crownguard"
    ]
   },
   {
@@ -2448,6 +2568,14 @@
    "traits": [
     "Ionic Spark",
     "Slayer"
+   ],
+   "good_items": [
+    "Sterak's Gage",
+    "Deathblade",
+    "Bloodthirster",
+    "Quicksilver",
+    "Radiant Sterak's Gage",
+    "Radiant Bloodthirster"
    ]
   },
   {
@@ -2457,6 +2585,11 @@
    "traits": [
     "Rock",
     "Slayer"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Bloodthirster",
+    "Titan's Resolve"
    ]
   },
   {
@@ -2467,6 +2600,14 @@
    "traits": [
     "Manager",
     "Record Mogul"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Warmog's Armor",
+    "Heartsteel Emblem",
+    "Radiant Spirit Visage",
+    "Radiant Protector's Vow"
    ]
   },
   {
@@ -2476,6 +2617,18 @@
    "traits": [
     "Illbeats",
     "Trickshot"
+   ],
+   "good_items": [
+    "Blue Buff",
+    "Infinity Edge",
+    "Striker's Flail",
+    "Gold Collector",
+    "Radiant Blue Buff",
+    "Radiant Last Whisper",
+    "Radiant Striker's Flail",
+    "Silvermere Dawn",
+    "Radiant Deathblade",
+    "Radiant Spear of Shojin"
    ]
   },
   {
@@ -2486,6 +2639,11 @@
     "Juggernaut",
     "Prodigy",
     "True Damage"
+   ],
+   "good_items": [
+    "Crownguard",
+    "Gargoyle Stoneplate",
+    "Spirit Visage"
    ]
   },
   {
@@ -2495,6 +2653,11 @@
    "traits": [
     "Frontman",
     "Ionic Spark"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Protector's Vow"
    ]
   },
   {
@@ -2505,9 +2668,21 @@
     "K/DA",
     "Renegade"
    ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Hand Of Justice",
+    "Striker's Flail",
+    "Nashor's Tooth",
+    "Rabadon's Deathcap",
+    "True Damage Emblem",
+    "Lich Bane",
+    "Radiant Hand of Justice",
+    "Radiant Thief's Gloves",
+    "Dawncore"
+   ],
    "unlock": {
     "text": "3 unique K/DA or Renegade champions.",
-    "text_pl": "3 unikalnych bohaterów z cechą K/DA lub renegat.",
+    "text_pl": "3 różne postacie z cechą K/DA lub Renegat.",
     "needs": {
      "champions": {
       "count": 3,
@@ -2526,6 +2701,12 @@
    "traits": [
     "Encore",
     "Heartsteel"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Striker's Flail",
+    "Blue Buff",
+    "Silvermere Dawn"
    ]
   },
   {
@@ -2535,6 +2716,13 @@
    "traits": [
     "Frontman",
     "Jazz"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Warmog's Armor",
+    "Ionic Spark",
+    "Rock Emblem"
    ]
   },
   {
@@ -2544,6 +2732,17 @@
    "traits": [
     "Choreographer",
     "Synthwave"
+   ],
+   "good_items": [
+    "Sterak's Gage",
+    "Crownguard",
+    "Gargoyle Stoneplate",
+    "Protector's Vow",
+    "Sunfire Cape",
+    "Thief's Gloves",
+    "Titan's Resolve",
+    "Bramble Vest",
+    "Dragon's Claw"
    ]
   },
   {
@@ -2553,6 +2752,12 @@
    "traits": [
     "Pentakill",
     "Trickshot"
+   ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Kraken's Fury",
+    "Giant Slayer",
+    "Gambler's Blade"
    ]
   },
   {
@@ -2562,6 +2767,15 @@
    "traits": [
     "Juggernaut",
     "K/DA"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Crownguard",
+    "Warmog's Armor",
+    "Radiant Warmog's Armor",
+    "The Indomitable",
+    "Void Gauntlet",
+    "Radiant Gargoyle Stoneplate"
    ]
   },
   {
@@ -2571,6 +2785,18 @@
    "traits": [
     "Beach Pop",
     "Renegade"
+   ],
+   "good_items": [
+    "Hand Of Justice",
+    "Sterak's Gage",
+    "Striker's Flail",
+    "Giant Slayer",
+    "Bloodthirster",
+    "Deathblade",
+    "Kraken's Fury",
+    "Juggernaut Emblem",
+    "Swiftstriker Emblem",
+    "True Damage Emblem"
    ]
   },
   {
@@ -2580,6 +2806,16 @@
    "traits": [
     "Ionic Spark",
     "Melodic Heart"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Hand Of Justice",
+    "Void Staff",
+    "Quicksilver",
+    "Frontman Emblem",
+    "Mittens",
+    "Seeker's Armguard",
+    "Zhonya's Paradox"
    ],
    "unlock": {
     "text": "Ionic Spark fans cheer 250 times.",
@@ -2593,6 +2829,12 @@
    "traits": [
     "Frontman",
     "Illbeats"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Protector's Vow",
+    "Spirit Visage",
+    "Rock Emblem"
    ]
   },
   {
@@ -2604,9 +2846,14 @@
     "Prodigy",
     "Windblessed"
    ],
+   "good_items": [
+    "Adaptive Helm",
+    "Morellonomicon",
+    "Void Staff"
+   ],
    "unlock": {
     "text": "Earn 25 interest while fielding Xayah.",
-    "text_pl": "Zdobądź odsetki wynoszące 25, wystawiając Xayah."
+    "text_pl": "25 golda z odsetek, gdy Xayah jest na planszy."
    }
   },
   {
@@ -2617,6 +2864,17 @@
     "Bodyguard",
     "EDM",
     "Swiftstriker"
+   ],
+   "good_items": [
+    "Bloodthirster",
+    "Spear of Shojin",
+    "Titan's Resolve",
+    "Lich Bane",
+    "Radiant Titan's Resolve",
+    "Dawncore",
+    "Talisman of Ascension",
+    "Radiant Spear of Shojin",
+    "Rapid Firecannon"
    ]
   },
   {
@@ -2626,6 +2884,18 @@
    "traits": [
     "Classical",
     "Encore"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Last Whisper",
+    "Deathblade",
+    "Hitmaker Emblem",
+    "Gold Collector",
+    "Radiant Infinity Edge",
+    "Radiant Striker's Flail",
+    "Radiant Deathblade",
+    "Radiant Red Buff",
+    "Fishbones"
    ]
   },
   {
@@ -2636,9 +2906,21 @@
     "Hitmaker",
     "Ionic Spark"
    ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Infinity Edge",
+    "Striker's Flail",
+    "Giant Slayer",
+    "Last Whisper",
+    "Red Buff",
+    "Radiant Guinsoo's Rageblade",
+    "Radiant Last Whisper",
+    "Gambler's Blade",
+    "Talisman of Ascension"
+   ],
    "unlock": {
-    "text": "3 items on an Ionic Spark or Hitmaker champion.",
-    "text_pl": "Przedmioty na bohaterze Ionic Spark w liczbie: 3 lub bohatera hitmakera.",
+    "text": "An Ionic Spark or Hitmaker champion with 3 items.",
+    "text_pl": "Postać z cechą Ionic Spark lub Hitmaker z 3 itemami.",
     "level": 7
    }
   },
@@ -2650,6 +2932,13 @@
    "traits": [
     "Bodyguard",
     "Heartsteel"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Crownguard",
+    "K/DA Emblem",
+    "Slayer Emblem"
    ]
   },
   {
@@ -2660,6 +2949,17 @@
    "traits": [
     "K/DA",
     "Trickshot"
+   ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Infinity Edge",
+    "Deathblade",
+    "Kraken's Fury",
+    "IllBeats Emblem",
+    "Hellfire Hatchet",
+    "Titanic Hydra",
+    "Gambler's Blade",
+    "Wit's End"
    ]
   },
   {
@@ -2669,6 +2969,13 @@
    "traits": [
     "Arcanist",
     "Pentakill"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Spear of Shojin",
+    "Radiant Jeweled Gauntlet",
+    "Luden's Tempest"
    ]
   },
   {
@@ -2678,6 +2985,11 @@
    "traits": [
     "Classical",
     "Slayer"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Hand Of Justice",
+    "Edge of Night"
    ]
   },
   {
@@ -2688,9 +3000,19 @@
     "Pentakill",
     "Swiftstriker"
    ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Red Buff",
+    "Radiant Giant Slayer",
+    "Statikk Shiv",
+    "Cappa Juice",
+    "Flickerblades"
+   ],
    "unlock": {
     "text": "4 unique Pentakill or Swiftstriker champions.",
-    "text_pl": "4 unikalnych bohaterów Pentakill lub napastników",
+    "text_pl": "4 różne postacie z cechą Pentakill lub Napastnik.",
     "level": 7,
     "needs": {
      "champions": {
@@ -2710,6 +3032,11 @@
    "traits": [
     "Heartsteel",
     "Slayer"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Hand Of Justice",
+    "Sterak's Gage"
    ]
   },
   {
@@ -2719,6 +3046,11 @@
    "traits": [
     "Bodyguard",
     "True Damage"
+   ],
+   "good_items": [
+    "Warmog's Armor",
+    "Spirit Visage",
+    "Steadfast Heart"
    ]
   },
   {
@@ -2729,9 +3061,20 @@
     "Frontman",
     "Hyperpop"
    ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Radiant Spirit Visage",
+    "Radiant Protector's Vow",
+    "Radiant Warmog's Armor",
+    "Void Gauntlet",
+    "Radiant Bramble Vest",
+    "Radiant Dragon's Claw",
+    "Radiant Gargoyle Stoneplate"
+   ],
    "unlock": {
-    "text": "2-star Ziggs with 1 item",
-    "text_pl": "2-gwiazdkowy Ziggs z 1 przedmiotem"
+    "text": "2-Star Ziggs with 1 item.",
+    "text_pl": "Ziggs na 2* z 1 itemem."
    }
   },
   {
@@ -2741,9 +3084,20 @@
    "traits": [
     "Gu Feng"
    ],
+   "good_items": [
+    "Bloodthirster",
+    "Edge of Night",
+    "Spear of Shojin",
+    "Quicksilver",
+    "Hitmaker Emblem",
+    "Hellfire Hatchet",
+    "Radiant Sterak's Gage",
+    "Radiant Bloodthirster",
+    "Death's Defiance"
+   ],
    "unlock": {
     "text": "Deal 40 player damage while fielding Xayah.",
-    "text_pl": "Zadaj 40 pkt. obrażeń graczom, mając w drużynie Xayah."
+    "text_pl": "40 obrażeń zadanych graczom, gdy Xayah jest na planszy."
    }
   },
   {
@@ -2754,6 +3108,15 @@
     "Bodyguard",
     "K/DA",
     "Manager"
+   ],
+   "good_items": [
+    "Warmog's Armor",
+    "Gargoyle Stoneplate",
+    "Crownguard",
+    "Ionic Spark",
+    "Steadfast Heart",
+    "Lightshield Crest",
+    "Radiant Ionic Spark"
    ]
   },
   {
@@ -2763,6 +3126,11 @@
    "traits": [
     "Bodyguard",
     "K/DA"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Crownguard"
    ]
   },
   {
@@ -2772,6 +3140,18 @@
    "traits": [
     "Rock",
     "Swiftstriker"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Hand Of Justice",
+    "Rabadon's Deathcap",
+    "Thief's Gloves",
+    "Renegade Emblem",
+    "Jazz Emblem",
+    "Lich Bane",
+    "Radiant Ionic Spark",
+    "Seeker's Armguard",
+    "Zhonya's Paradox"
    ]
   },
   {
@@ -2782,6 +3162,11 @@
     "Encore",
     "Hitmaker",
     "Jazz"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Striker's Flail",
+    "Spear of Shojin"
    ]
   },
   {
@@ -2792,9 +3177,16 @@
     "Choreographer",
     "Hyperpop"
    ],
+   "good_items": [
+    "Blue Buff",
+    "Archangel's Staff",
+    "Adaptive Helm",
+    "Arcanist Emblem",
+    "Dawncore"
+   ],
    "unlock": {
     "text": "Have your Hyperpop champions cast 10 times with the trait active.",
-    "text_pl": "Twoi bohaterowie hiperpopu muszą rzucić 10 razy z aktywną cechą."
+    "text_pl": "Postacie z cechą Hiperpop rzucają umiejętności 10 razy, gdy cecha jest aktywna."
    }
   },
   {
@@ -2804,6 +3196,11 @@
    "traits": [
     "Ionic Spark",
     "Prodigy"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Rabadon's Deathcap"
    ]
   },
   {
@@ -2813,6 +3210,15 @@
    "traits": [
     "Composer",
     "Prodigy"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Rabadon's Deathcap",
+    "Eternal Pact",
+    "Radiant Hextech Gunblade",
+    "Radiant Jeweled Gauntlet",
+    "Radiant Striker's Flail"
    ]
   },
   {
@@ -2822,6 +3228,18 @@
    "traits": [
     "Arcanist",
     "R&B"
+   ],
+   "good_items": [
+    "Void Staff",
+    "Morellonomicon",
+    "Adaptive Helm",
+    "Archangel's Staff",
+    "Blue Buff",
+    "Hextech Gunblade",
+    "Choreographer Emblem",
+    "Beach Pop Emblem",
+    "Ionic Spark Emblem",
+    "K/DA Emblem"
    ]
   },
   {
@@ -2831,6 +3249,17 @@
    "traits": [
     "8-Bit",
     "Hitmaker"
+   ],
+   "good_items": [
+    "Blue Buff",
+    "Infinity Edge",
+    "Striker's Flail",
+    "Hextech Gunblade",
+    "Ionic Spark Emblem",
+    "True Damage Emblem",
+    "Classical Emblem",
+    "Radiant Infinity Edge",
+    "Fishbones"
    ]
   },
   {
@@ -2840,9 +3269,20 @@
    "traits": [
     "Pentakill"
    ],
+   "good_items": [
+    "Edge of Night",
+    "Guinsoo's Rageblade",
+    "Bloodthirster",
+    "Mittens",
+    "Wit's End",
+    "Infinity Force",
+    "Seeker's Armguard",
+    "Rapid Firecannon",
+    "Zhonya's Paradox"
+   ],
    "unlock": {
     "text": "9 unique star levels of Pentakill.",
-    "text_pl": "Unikalne poziomy gwiazdek postaci z Pentakill: 9."
+    "text_pl": "9 różnych poziomów gwiazdek postaci z cechą Pentakill."
    }
   },
   {
@@ -2852,6 +3292,12 @@
    "traits": [
     "Bodyguard",
     "Classical"
+   ],
+   "good_items": [
+    "Crownguard",
+    "Spirit Visage",
+    "Titan's Resolve",
+    "Lightshield Crest"
    ]
   },
   {
@@ -2862,6 +3308,15 @@
     "Encore",
     "K/DA",
     "Prodigy"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Spear of Shojin",
+    "Radiant Striker's Flail",
+    "Radiant Archangel's Staff",
+    "Radiant Nashor's Tooth",
+    "Radiant Rabadon's Deathcap"
    ]
   },
   {
@@ -2871,6 +3326,14 @@
    "traits": [
     "Choreographer",
     "Mariachi"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Hand Of Justice",
+    "Rabadon's Deathcap",
+    "Thief's Gloves",
+    "Pentakill Emblem",
+    "Slayer Emblem"
    ]
   },
   {
@@ -2881,6 +3344,17 @@
    "traits": [
     "Disco",
     "Frontman"
+   ],
+   "good_items": [
+    "Void Staff",
+    "Morellonomicon",
+    "Adaptive Helm",
+    "Archangel's Staff",
+    "Thief's Gloves",
+    "Choreographer Emblem",
+    "Heartsteel Emblem",
+    "Ionic Spark Emblem",
+    "Zhonya's Paradox"
    ]
   },
   {
@@ -2891,6 +3365,11 @@
     "Juggernaut",
     "Pentakill",
     "Rock"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Spirit Visage"
    ]
   },
   {
@@ -2901,9 +3380,20 @@
     "Renegade",
     "Rock"
    ],
+   "good_items": [
+    "Hand Of Justice",
+    "Sterak's Gage",
+    "Edge of Night",
+    "Juggernaut Emblem",
+    "Beach Pop Emblem",
+    "Pentakill Emblem",
+    "Radiant Thief's Gloves",
+    "Infinity Force",
+    "Radiant Quicksilver"
+   ],
    "unlock": {
-    "text": "Have 85 or more gold at the end of combat.",
-    "text_pl": "Na koniec walki miej co najmniej 85 szt. złota.",
+    "text": "Have 85 gold or more at the end of combat.",
+    "text_pl": "Co najmniej 85 golda na koniec walki.",
     "level": 7,
     "needs": {
      "gold": 85
@@ -2917,6 +3407,17 @@
    "traits": [
     "Renegade",
     "True Damage"
+   ],
+   "good_items": [
+    "Hand Of Justice",
+    "Edge of Night",
+    "Striker's Flail",
+    "Deathblade",
+    "Quicksilver",
+    "Sterak's Gage",
+    "K/DA Emblem",
+    "Gold Collector",
+    "Radiant Hand of Justice"
    ]
   },
   {
@@ -2927,9 +3428,15 @@
     "Boy Band",
     "Choreographer"
    ],
+   "good_items": [
+    "Protector's Vow",
+    "Morellonomicon",
+    "Ionic Spark",
+    "Radiant Ionic Spark"
+   ],
    "unlock": {
     "text": "Win 4 combats in a row at Level 8+ / Lose 3 combats in a row at Level 8+",
-    "text_pl": "Wygraj na poziomie 8+ następującą liczbę walk z rzędu: 4 / Przegraj następującą liczbę walk z rzędu: 3 na poziomie 8+"
+    "text_pl": "4 wygrane walki z rzędu na poziomie 8+ / 3 przegrane walki z rzędu na poziomie 8+"
    }
   },
   {
@@ -2939,6 +3446,15 @@
    "traits": [
     "Beat Master",
     "R&B"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Protector's Vow",
+    "Steadfast Heart",
+    "Juggernaut Emblem",
+    "Heartsteel Emblem",
+    "Forbidden Idol"
    ]
   },
   {
@@ -2948,6 +3464,15 @@
    "traits": [
     "Choreographer",
     "Classical"
+   ],
+   "good_items": [
+    "Archangel's Staff",
+    "Blue Buff",
+    "Hextech Gunblade",
+    "Radiant Blue Buff",
+    "Radiant Hextech Gunblade",
+    "Radiant Archangel's Staff",
+    "Blighting Jewel"
    ]
   },
   {
@@ -2957,6 +3482,11 @@
    "traits": [
     "Beach Pop",
     "Frontman"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Crownguard"
    ]
   },
   {
@@ -2968,9 +3498,14 @@
     "Renegade",
     "Trickshot"
    ],
+   "good_items": [
+    "Spear of Shojin",
+    "Striker's Flail",
+    "Deathblade"
+   ],
    "unlock": {
-    "text": "2 items on a Classical, Renegade, or Trickshot champion.",
-    "text_pl": "Przedmioty (2) na klasycznym, renegacie lub giwerze."
+    "text": "A Classical, Renegade, or Trickshot champion with 2 items.",
+    "text_pl": "Postać z cechą Klasyczny, Renegat lub Giwera z 2 itemami."
    }
   },
   {
@@ -2980,6 +3515,14 @@
    "traits": [
     "Hitmaker",
     "True Damage"
+   ],
+   "good_items": [
+    "Spear of Shojin",
+    "Infinity Edge",
+    "Radiant Giant Slayer",
+    "Radiant Infinity Edge",
+    "Silvermere Dawn",
+    "Radiant Deathblade"
    ]
   },
   {
@@ -2989,9 +3532,20 @@
    "traits": [
     "Indie"
    ],
+   "good_items": [
+    "Void Staff",
+    "Morellonomicon",
+    "Spear of Shojin",
+    "Jeweled Gauntlet",
+    "Blue Buff",
+    "Hextech Gunblade",
+    "Rabadon's Deathcap",
+    "K/DA Emblem",
+    "Eternal Pact"
+   ],
    "unlock": {
     "text": "Reroll 4 times before Stage 2 Carousel.",
-    "text_pl": "Dokonaj wymiany przed etapem 2. karuzeli: 4."
+    "text_pl": "4 rerolle przed karuzelą w etapie 2."
    }
   },
   {
@@ -3001,6 +3555,11 @@
    "traits": [
     "Frontman",
     "Heartsteel"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Spirit Visage"
    ]
   },
   {
@@ -3009,6 +3568,18 @@
    "cost": 4,
    "traits": [
     "Frontman",
+    "Ionic Spark"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Crownguard",
+    "Protector's Vow",
+    "Sunfire Cape",
+    "Titan's Resolve",
+    "Bramble Vest",
+    "Dragon's Claw",
+    "Evenshroud",
     "Ionic Spark"
    ]
   },
@@ -3020,9 +3591,15 @@
     "Jazz",
     "Slayer"
    ],
+   "good_items": [
+    "Bloodthirster",
+    "Titan's Resolve",
+    "Deathblade",
+    "Classical Emblem"
+   ],
    "unlock": {
-    "text": "Activate 9 or more non-unique traits.",
-    "text_pl": "Aktywuj 9 lub więcej nieunikalnych cech.",
+    "text": "9 or more non-unique traits.",
+    "text_pl": "Co najmniej 9 aktywnych cech, nie licząc unikalnych.",
     "level": 9
    }
   },
@@ -3034,9 +3611,16 @@
     "Collab",
     "Producer"
    ],
+   "good_items": [
+    "Adaptive Helm",
+    "Blue Buff",
+    "Jeweled Gauntlet",
+    "Radiant Blue Buff",
+    "Radiant Adaptive Helm"
+   ],
    "unlock": {
     "text": "Collab champions are inspired 20 times during player combat.",
-    "text_pl": "Bohaterowie współpracy inspirują się 20 razy podczas walki z graczem.",
+    "text_pl": "Postacie z cechą Współpraca dostają inspirację 20 razy w walkach z graczami.",
     "level": 10
    }
   },
@@ -3048,6 +3632,12 @@
     "Arcanist",
     "Frontman",
     "Rock"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Protector's Vow",
+    "Jazz Emblem"
    ]
   },
   {
@@ -3057,6 +3647,11 @@
    "traits": [
     "Beach Pop",
     "Choreographer"
+   ],
+   "good_items": [
+    "Blue Buff",
+    "Rabadon's Deathcap",
+    "Jeweled Gauntlet"
    ]
   },
   {
@@ -3067,9 +3662,15 @@
     "Beach Pop",
     "Encore"
    ],
+   "good_items": [
+    "Blue Buff",
+    "Jeweled Gauntlet",
+    "Rabadon's Deathcap",
+    "Horizon Focus"
+   ],
    "unlock": {
     "text": "A champion of each cost starts in a Beach Pop hex.",
-    "text_pl": "Bohater każdej kategorii rozpoczyna grę na polu Plażowego Popu."
+    "text_pl": "Postać każdego kosztu zaczyna walkę na polu Plażowego Popu."
    }
   },
   {
@@ -3079,6 +3680,11 @@
    "traits": [
     "Beach Pop",
     "Juggernaut"
+   ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Warmog's Armor",
+    "Crownguard"
    ]
   },
   {
@@ -3089,9 +3695,14 @@
     "Hype Man",
     "Hyperpop"
    ],
+   "good_items": [
+    "Spear of Shojin",
+    "Jeweled Gauntlet",
+    "Striker's Flail"
+   ],
    "unlock": {
     "text": "Collect 900 Hyperpop Hype.",
-    "text_pl": "Zgromadź 900 Hiperpopowego Hitu"
+    "text_pl": "900 punktów Hype z cechy Hiperpop."
    }
   },
   {
@@ -3102,9 +3713,21 @@
     "Classical",
     "Frontman"
    ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Crownguard",
+    "Protector's Vow",
+    "Bramble Vest",
+    "Dragon's Claw",
+    "Radiant Spirit Visage",
+    "Radiant Crownguard",
+    "Radiant Protector's Vow",
+    "Radiant Sunfire Cape"
+   ],
    "unlock": {
     "text": "Enemies spend 275 seconds Captivated by Classical.",
-    "text_pl": "Wrogowie mają spędzić 275 sek. zauroczeni klasyką."
+    "text_pl": "Przeciwnicy są zauroczeni przez cechę Klasyczny łącznie przez 275 sekund."
    }
   },
   {
@@ -3115,9 +3738,14 @@
     "Bodyguard",
     "Ionic Spark"
    ],
+   "good_items": [
+    "Crownguard",
+    "Gargoyle Stoneplate",
+    "Warmog's Armor"
+   ],
    "unlock": {
     "text": "2-star Annie holding 1 item.",
-    "text_pl": "2-gwiazdkowa Annie z 1 przedmiotem."
+    "text_pl": "Annie na 2* z 1 itemem."
    }
   },
   {
@@ -3128,9 +3756,14 @@
     "Hitmaker",
     "Hyperpop"
    ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Deathblade",
+    "Infinity Edge"
+   ],
    "unlock": {
     "text": "Get 5 kills with Hyperpop active.",
-    "text_pl": "Zdobądź następującą liczbę zabójstw: 5 za pomocą efektu użycia hiperpopu"
+    "text_pl": "5 zabójstw z aktywną cechą Hiperpop."
    }
   },
   {
@@ -3140,6 +3773,17 @@
    "traits": [
     "Tango",
     "Trickshot"
+   ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Void Staff",
+    "Rabadon's Deathcap",
+    "Renegade Emblem",
+    "Swiftstriker Emblem",
+    "Pentakill Emblem",
+    "Classical Emblem",
+    "Rock Emblem",
+    "Statikk Shiv"
    ]
   },
   {
@@ -3149,6 +3793,11 @@
    "traits": [
     "Encore",
     "Rock"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Striker's Flail",
+    "Spear of Shojin"
    ]
   },
   {
@@ -3159,9 +3808,20 @@
     "Rock",
     "Trickshot"
    ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Kraken's Fury",
+    "Giant Slayer",
+    "Last Whisper",
+    "Deathblade",
+    "IllBeats Emblem",
+    "Renegade Emblem",
+    "Swiftstriker Emblem",
+    "Gold Collector"
+   ],
    "unlock": {
     "text": "5 unique star levels of Rock or Trickshot.",
-    "text_pl": "5 unikalnych poziomów gwiazdek bohaterów rocka lub giwer.",
+    "text_pl": "5 różnych poziomów gwiazdek postaci z cechą Rock lub Giwera.",
     "level": 7
    }
   },
@@ -3172,6 +3832,14 @@
    "traits": [
     "EDM",
     "Juggernaut"
+   ],
+   "good_items": [
+    "Sterak's Gage",
+    "Edge of Night",
+    "Titan's Resolve",
+    "Bodyguard Emblem",
+    "Swiftstriker Emblem",
+    "Hitmaker Emblem"
    ]
   },
   {
@@ -3182,6 +3850,18 @@
     "Choreographer",
     "Pentakill",
     "Slayer"
+   ],
+   "good_items": [
+    "Infinity Edge",
+    "Hand Of Justice",
+    "Striker's Flail",
+    "IllBeats Emblem",
+    "Radiant Giant Slayer",
+    "Radiant Hand of Justice",
+    "Mittens",
+    "Radiant Edge of Night",
+    "Fishbones",
+    "Death's Defiance"
    ]
   },
   {
@@ -3192,9 +3872,21 @@
     "Arcanist",
     "Classical"
    ],
+   "good_items": [
+    "Morellonomicon",
+    "Adaptive Helm",
+    "Void Staff",
+    "Archangel's Staff",
+    "Red Buff",
+    "Spear of Shojin",
+    "Blue Buff",
+    "Radiant Adaptive Helm",
+    "Statikk Shiv",
+    "Radiant Morellonomicon"
+   ],
    "unlock": {
     "text": "Only 1 champion in the 2 front rows of the battlefield.",
-    "text_pl": "Tylko 1 bohater w pierwszych 2 rzędach pola bitwy.",
+    "text_pl": "Tylko 1 postać w dwóch przednich rzędach.",
     "level": 8
    }
   },
@@ -3205,9 +3897,17 @@
    "traits": [
     "Gu Feng"
    ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Crownguard",
+    "Prodigy Emblem",
+    "Ionic Spark Emblem",
+    "Lightshield Crest"
+   ],
    "unlock": {
     "text": "Allies deal 25000 damage while fielding Xayah.",
-    "text_pl": "Sojusznicy zadają 25000 pkt. obrażeń, gdy wystawiają Xayah."
+    "text_pl": "Drużyna zadaje 25000 obrażeń, gdy Xayah jest na planszy."
    }
   },
   {
@@ -3217,6 +3917,12 @@
    "traits": [
     "Gu Feng",
     "Hitmaker"
+   ],
+   "good_items": [
+    "Blue Buff",
+    "Infinity Edge",
+    "Striker's Flail",
+    "Radiant Red Buff"
    ]
   },
   {
@@ -3227,9 +3933,21 @@
     "Slayer",
     "True Damage"
    ],
+   "good_items": [
+    "Edge of Night",
+    "Infinity Edge",
+    "Spear of Shojin",
+    "Renegade Emblem",
+    "Heartsteel Emblem",
+    "Hitmaker Emblem",
+    "Radiant Infinity Edge",
+    "Radiant Sterak's Gage",
+    "Radiant Titan's Resolve",
+    "Radiant Bloodthirster"
+   ],
    "unlock": {
     "text": "6 unique star levels of True Damage or Slayer champions.",
-    "text_pl": "Unikalne poziomy gwiazdek bohaterów z cechą True Damage lub pogromca: 6.",
+    "text_pl": "6 różnych poziomów gwiazdek postaci z cechą True Damage lub Pogromca.",
     "level": 7
    }
   },
@@ -3240,6 +3958,15 @@
    "traits": [
     "Heartsteel",
     "Slayer"
+   ],
+   "good_items": [
+    "Bloodthirster",
+    "Sterak's Gage",
+    "Titan's Resolve",
+    "Choreographer Emblem",
+    "Hellfire Hatchet",
+    "Radiant Sterak's Gage",
+    "Radiant Thief's Gloves"
    ]
   },
   {
@@ -3249,6 +3976,18 @@
    "traits": [
     "Juggernaut",
     "Pentakill"
+   ],
+   "good_items": [
+    "Protector's Vow",
+    "Gargoyle Stoneplate",
+    "Crownguard",
+    "Sunfire Cape",
+    "Bramble Vest",
+    "Evenshroud",
+    "IllBeats Emblem",
+    "Rock Emblem",
+    "Lightshield Crest",
+    "Mogul's Mail"
    ]
   },
   {
@@ -3258,6 +3997,12 @@
    "traits": [
     "Ionic Spark",
     "Swiftstriker"
+   ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Kraken's Fury",
+    "Infinity Edge",
+    "Radiant Guinsoo's Rageblade"
    ]
   },
   {
@@ -3267,6 +4012,18 @@
    "traits": [
     "Encore",
     "Illbeats"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Blue Buff",
+    "Rabadon's Deathcap",
+    "Giant Slayer",
+    "Hextech Gunblade",
+    "Beach Pop Emblem",
+    "Jazz Emblem",
+    "Eternal Pact",
+    "Lich Bane",
+    "Radiant Jeweled Gauntlet"
    ]
   },
   {
@@ -3277,9 +4034,21 @@
     "Beach Pop",
     "Juggernaut"
    ],
+   "good_items": [
+    "Gargoyle Stoneplate",
+    "Spirit Visage",
+    "Crownguard",
+    "Sunfire Cape",
+    "Dragon's Claw",
+    "Evenshroud",
+    "Warmog's Armor",
+    "Mogul's Mail",
+    "Radiant Crownguard",
+    "Radiant Ionic Spark"
+   ],
    "unlock": {
     "text": "5 unique Beach Pop or Juggernaut champions.",
-    "text_pl": "5 unikalnych bohaterów z cechą Plażowy Pop lub moloch.",
+    "text_pl": "5 różnych postaci z cechą Plażowy Pop lub Moloch.",
     "level": 7,
     "needs": {
      "champions": {
@@ -3299,6 +4068,12 @@
    "traits": [
     "Goth",
     "Swiftstriker"
+   ],
+   "good_items": [
+    "Spear of Shojin",
+    "Infinity Edge",
+    "Striker's Flail",
+    "Radiant Kraken's Fury"
    ]
   },
   {
@@ -3309,6 +4084,14 @@
     "Arcanist",
     "Hyperpop",
     "Swiftstriker"
+   ],
+   "good_items": [
+    "Guinsoo's Rageblade",
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Radiant Guinsoo's Rageblade",
+    "Statikk Shiv",
+    "Radiant Rabadon's Deathcap"
    ]
   },
   {
@@ -3318,6 +4101,11 @@
    "traits": [
     "Arcanist",
     "Beach Pop"
+   ],
+   "good_items": [
+    "Jeweled Gauntlet",
+    "Striker's Flail",
+    "Spear of Shojin"
    ]
   }
  ],
@@ -5620,103 +6408,103 @@
   {
    "id": "DA_19_CrescendoEncounter",
    "name": "Augment Crescendo",
-   "about": "Malzahar changes augments this game to be silver, gold, then prismatic tier."
+   "about": "Augments this game will be silver, gold, then prismatic tier."
   },
   {
    "id": "DA_19_StimmyEncounter",
    "name": "Beat Drop",
-   "about": "Braum drops you powerful loot at 40 player health."
+   "about": "Get an orb of powerful loot at 40 player health."
   },
   {
    "id": "DA_19_CheaperLevels",
    "name": "Cheaper Levels",
-   "about": "Janna modifies each level to cost 2 XP less.",
+   "about": "Each level costs 2 XP less.",
    "favours": "levels"
   },
   {
    "id": "DA_19_Encounter_CompletedAnvil",
    "name": "Completed Item Anvil",
-   "about": "Ekko grants you a completed item anvil.",
+   "about": "Start with a completed item anvil.",
    "favours": "items"
   },
   {
    "id": "DA_19_AnvilComponents",
    "name": "Component Anvils",
-   "about": "Jinx gives you two component anvils.",
+   "about": "Start with 2 component anvils.",
    "favours": "items"
   },
   {
    "id": "DA_19_EmblemEnsemble",
    "name": "Emblem Ensemble",
-   "about": "Smeech begins your journey with 3 random emblems.",
+   "about": "Start with 3 random emblems.",
    "favours": "emblems"
   },
   {
    "id": "DA_19_GoldSubscription",
    "name": "Gold Subscription",
-   "about": "Illaoi grants you gold at the start of every stage.",
+   "about": "Every stage, gain a random amount of gold. All players gain the same amount.",
    "favours": "levels"
   },
   {
    "id": "DA_19_GoldenFinale",
    "name": "Golden Finale",
-   "about": "Rell turns the last augment to gold this game."
+   "about": "The last augment offered this game will be gold tier."
   },
   {
    "id": "DA_19_GoldenGala",
    "name": "Golden Gala",
-   "about": "Mel changes all augments to gold tier this game.",
+   "about": "All augments offered this game will be gold tier.",
    "favours": "gold_augments"
   },
   {
    "id": "DA_19_GoldenPrelude",
    "name": "Golden Prelude",
-   "about": "Ahri changes the first augment to be gold this game."
+   "about": "The first augment offered this game will be gold tier."
   },
   {
    "id": "DA_19_SalvagerEncounter",
    "name": "Gwen's Gifts",
-   "about": "After the first 2 carousels, Gwen gifts players a component and a special pair of scissors.",
+   "about": "After the first 2 carousels, get a component and a consumable that breaks apart items.",
    "favours": "items"
   },
   {
    "id": "DA_19_ItemForge",
    "name": "Item Forge",
-   "about": "Later all players gain 2 random completed items and 2 Reforgers.",
+   "about": "On Stage 3-3, all players gain 2 random completed items and 2 Reforgers.",
    "favours": "items"
   },
   {
    "id": "DA_19_RadiantItemEncounter",
    "name": "Lucky Treasure",
-   "about": "Later all players gain a Radiant Lucky Item Chest.",
+   "about": "On Stage 3-5, all players gain a Radiant Lucky Item Chest.",
    "favours": "items"
   },
   {
    "id": "DA_19_LastAugmentPrismatic",
    "name": "Prismatic Finale",
-   "about": "Nunu & Willump make the final augment round prismatic!"
+   "about": "The last augment round will be prismatic tier."
   },
   {
    "id": "DA_19_PrismaticOpener",
    "name": "Prismatic Opener",
-   "about": "Akali changes the first augment to prismatic this game."
+   "about": "The first augment offered this game will be prismatic tier."
   },
   {
    "id": "DA_19_PrismaticParty",
    "name": "Prismatic Party",
-   "about": "Rakan changes all augments to prismatic tier this game.",
+   "about": "All augments offered this game will be prismatic tier.",
    "favours": "prismatic_augments"
   },
   {
    "id": "DA_19_PrismaticTour",
    "name": "Prismatic Tour",
-   "about": "All augments offered this game will be prismatic tier. Gain 3 different 1-cost Prismatic Tour members.",
+   "about": "All augments offered this game will be prismatic tier. Start with 3 different 1-cost Prismatic Tour members.",
    "favours": "prismatic_augments"
   },
   {
    "id": "DA_19_RerollSubscription",
    "name": "Reroll Subscription",
-   "about": "Teemo grants you free Shop rerolls every stage.",
+   "about": "At the start of every stage, gain free Shop rerolls.",
    "favours": "reroll"
   },
   {
@@ -5727,7 +6515,7 @@
   {
    "id": "DA_19_ScuttleParty",
    "name": "Scuttle Party",
-   "about": "The stage is overrun with crabs that drop bonus loot!",
+   "about": "Non-player combat rounds are replaced with crabs that drop bonus loot.",
    "favours": "levels"
   },
   {
@@ -5739,59 +6527,59 @@
   {
    "id": "DA_19_SuperstarEncounter",
    "name": "Superstar",
-   "about": "Gain another copy of your starting champion every 3 combats.",
+   "about": "Gain another copy of your starting champion every 2 combats.",
    "favours": "reroll1"
   },
   {
    "id": "DA_19_UpgradedStart",
    "name": "Upgraded Start",
-   "about": "Kobuko upgrades your starting champion to 2-star.",
+   "about": "Start with a 2-star champion this game.",
    "favours": "reroll1"
   }
  ],
  "shop": {
   "odds": [
    [
-    1,
-    0,
-    0,
-    0,
-    0
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
    ],
    [
-    1,
-    0,
-    0,
-    0,
-    0
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
    ],
    [
     0.75,
     0.25,
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0
    ],
    [
     0.55,
     0.3,
     0.15,
-    0,
-    0
+    0.0,
+    0.0
    ],
    [
     0.45,
     0.33,
     0.2,
     0.02,
-    0
+    0.0
    ],
    [
     0.3,
     0.4,
     0.25,
     0.05,
-    0
+    0.0
    ],
    [
     0.16,
@@ -5841,7 +6629,7 @@
    18,
    16,
    22,
-   23
+   19
   ],
   "xp": [
    2,
@@ -6146,7 +6934,7 @@
         },
         {
          "kind": "gold",
-         "count": 7
+         "count": 1
         },
         {
          "kind": "component",
@@ -6644,7 +7432,7 @@
        "loot": [
         {
          "kind": "gold",
-         "count": 1
+         "count": 2
         }
        ]
       }
@@ -6658,7 +7446,7 @@
        "loot": [
         {
          "kind": "gold",
-         "count": 1
+         "count": 3
         }
        ]
       }
@@ -6766,8 +7554,12 @@
        "chance": 1.0,
        "loot": [
         {
-         "kind": "component",
-         "count": 1
+         "kind": "gold",
+         "count": 2
+        },
+        {
+         "id": "DA_Consumable_ItemRemover",
+         "count": 2
         }
        ]
       }
@@ -6780,7 +7572,7 @@
        "chance": 1.0,
        "loot": [
         {
-         "kind": "gold",
+         "id": "DA_Consumable_LesserChampionDuplicator",
          "count": 1
         }
        ]
@@ -6794,8 +7586,7 @@
        "chance": 1.0,
        "loot": [
         {
-         "kind": "champion",
-         "cost": 4,
+         "kind": "component",
          "count": 1
         }
        ]
@@ -6810,11 +7601,7 @@
        "loot": [
         {
          "kind": "gold",
-         "count": 3
-        },
-        {
-         "kind": "component_anvil",
-         "count": 1
+         "count": 9
         }
        ]
       }
@@ -6822,6 +7609,39 @@
     },
     {
      "from": 1050,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "champion",
+         "cost": 4,
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1300,
+     "options": [
+      {
+       "chance": 1.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 9
+        },
+        {
+         "kind": "component_anvil",
+         "count": 3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": 1600,
      "options": [
       {
        "chance": 1.0,
@@ -6841,7 +7661,7 @@
      ]
     },
     {
-     "from": 1300,
+     "from": 2050,
      "options": [
       {
        "chance": 1.0,
@@ -6855,7 +7675,7 @@
      ]
     },
     {
-     "from": 1600,
+     "from": 2400,
      "options": [
       {
        "chance": 0.2,
@@ -6905,7 +7725,7 @@
      ]
     },
     {
-     "from": 2050,
+     "from": 2650,
      "options": [
       {
        "chance": 1.0,
@@ -6925,7 +7745,7 @@
      ]
     },
     {
-     "from": 2400,
+     "from": 2900,
      "options": [
       {
        "chance": 1.0,
@@ -6939,14 +7759,14 @@
      ]
     },
     {
-     "from": 2650,
+     "from": 3300,
      "options": [
       {
        "chance": 1.0,
        "loot": [
         {
          "kind": "gold",
-         "count": 1
+         "count": 50
         }
        ]
       }
@@ -6983,7 +7803,7 @@
      "from": 50000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "gold",
@@ -6997,7 +7817,7 @@
      "from": 80000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_Consumable_LesserChampionDuplicator",
@@ -7015,7 +7835,7 @@
      "from": 125000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "champion",
@@ -7035,7 +7855,7 @@
      "from": 175000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_ThiefsGloves",
@@ -7049,7 +7869,7 @@
      "from": 275000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "item",
@@ -7067,7 +7887,7 @@
      "from": 500000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "artifact_anvil",
@@ -7081,7 +7901,7 @@
      "from": 700000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_SpearOfShojinRadiant",
@@ -7107,7 +7927,7 @@
      "from": 1000000,
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_Consumable_ChampionDuplicator",
@@ -7164,7 +7984,7 @@
      "hand": "pair",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "gold",
@@ -7220,7 +8040,12 @@
         {
          "kind": "champion",
          "cost": 4,
-         "count": 2
+         "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 3,
+         "count": 1
         }
        ]
       },
@@ -7352,7 +8177,7 @@
      "hand": "fire",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_Artifact_HellfireHatchet",
@@ -7371,7 +8196,7 @@
      "hand": "royal",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_TacticiansCrown",
@@ -7386,7 +8211,7 @@
      "hand": "sevens",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "gold",
@@ -7401,7 +8226,7 @@
      "hand": "jhins",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_Component_BFSword",
@@ -7424,7 +8249,7 @@
      "hand": "graves",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "id": "DA_Graves19",
@@ -8173,7 +8998,16 @@
      "hand": "chaos",
      "options": [
       {
-       "chance": 0,
+       "chance": 0.0,
+       "loot": [
+        {
+         "kind": "gold",
+         "count": 58
+        }
+       ]
+      },
+      {
+       "chance": 0.0,
        "loot": [
         {
          "id": "DA_ThiefsGloves",
@@ -8186,11 +9020,11 @@
        ]
       },
       {
-       "chance": 0,
+       "chance": 0.0,
        "loot": [
         {
          "id": "DA_RadiantLuckyItemChest",
-         "count": 3
+         "count": 1
         },
         {
          "kind": "gold",
@@ -8203,7 +9037,7 @@
        ]
       },
       {
-       "chance": 0,
+       "chance": 0.0,
        "loot": [
         {
          "id": "DA_LuckyItemChest",
@@ -8216,7 +9050,7 @@
        ]
       },
       {
-       "chance": 0,
+       "chance": 0.0,
        "loot": [
         {
          "kind": "component",
@@ -8225,7 +9059,7 @@
        ]
       },
       {
-       "chance": 0,
+       "chance": 0.0,
        "loot": [
         {
          "id": "DA_Component_Spatula",
@@ -8240,6 +9074,46 @@
          "count": 2
         }
        ]
+      },
+      {
+       "chance": 0.0,
+       "loot": [
+        {
+         "kind": "The Golden Egg",
+         "count": 1
+        },
+        {
+         "kind": "item_anvil",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.0,
+       "loot": [
+        {
+         "kind": "RNGolem",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "chance": 0.0,
+       "loot": [
+        {
+         "kind": "reroll",
+         "count": 40
+        }
+       ]
+      },
+      {
+       "chance": 0.0,
+       "loot": [
+        {
+         "kind": "xp",
+         "count": 64
+        }
+       ]
       }
      ]
     },
@@ -8248,7 +9122,7 @@
      "hand": "expedition",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "gold",
@@ -8261,6 +9135,11 @@
         {
          "id": "DA_MasterworkUpgrade",
          "count": 1
+        },
+        {
+         "kind": "champion",
+         "cost": 5,
+         "count": 2
         }
        ]
       }
@@ -8271,7 +9150,7 @@
      "hand": "warpath",
      "options": [
       {
-       "chance": 1,
+       "chance": 1.0,
        "loot": [
         {
          "kind": "champion",

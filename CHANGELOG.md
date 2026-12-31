@@ -20,6 +20,18 @@
 - Champions of your comp and those you already have count as unlocked. If you unlocked others on the way, the real chance is a little lower.
 - The advice whether to level or roll uses the corrected chances too.
 
+**One source of ratings instead of an average of two.**
+
+- Grades, comps and tips now come from one tier list. A plus or minus next to a grade means the augment is better or worse at some stages of the game.
+- Average placements are gone, and with them the Ranked / Double Up switch, which changed nothing else.
+- Artifacts, radiants and finished items still point to comps, now by the items recommended for each champion.
+- Patch arrows on comps compare tiers instead of placements.
+
+**Corrected payouts in Extras.**
+
+- Hyperpop lists all 19 steps with the gold, Call To Chaos all 10 outcomes, and the four-card Twisted Fate hand follows the latest change.
+- The champion pool for 5-costs no longer counts the 7-costs.
+
 ## 0.3.6
 
 **One comp, one place on the list.**

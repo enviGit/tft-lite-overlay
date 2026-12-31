@@ -218,13 +218,9 @@ fn strongest(view: &View) -> Vec<Choice> {
     comps
         .filter_map(|index| {
             let comp = store.comps.get(index)?;
-            let average = store.comp_stat(index).map(|stat| {
-                let place = tr("średnie miejsce", "average placement");
-                format!("{place} {:.2}", stat.average)
-            });
             Some(Choice {
                 comp: index,
-                reasons: vec![average.unwrap_or_else(|| comp.style.clone())],
+                reasons: vec![comp.style.clone()],
                 ready: comp.board.iter().map(|unit| unit.name.clone()).collect(),
                 buy: Vec::new(),
             })
@@ -271,7 +267,7 @@ fn short(view: &View, reason: &Reason) -> String {
     let store = view.store;
     let target = match &reason.why {
         Why::Guide { unit }
-        | Why::Stats { unit, .. }
+        | Why::Suits { unit }
         | Why::Copy { unit }
         | Why::Reroll { unit } => unit,
         Why::Trait { name } => name,

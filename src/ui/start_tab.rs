@@ -285,11 +285,10 @@ pub fn explain(store: &Store, reason: &Reason) -> String {
             tr("polecany na:", "recommended on"),
             store.local(unit)
         ),
-        Why::Stats { unit, average } => format!(
-            "{item} - {} {} ({} {average:.2})",
+        Why::Suits { unit } => format!(
+            "{item} - {} {}",
             tr("dobry na:", "good on"),
-            store.local(unit),
-            tr("śr. miejsce", "avg. place")
+            store.local(unit)
         ),
         Why::Trait { name } => format!(
             "{item} - {} {}",

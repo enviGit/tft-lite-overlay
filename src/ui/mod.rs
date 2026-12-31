@@ -38,7 +38,7 @@ use crate::{
     hud::ROUND,
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
-    model::{Comp, Key, KeyOf, Keys, Mode, Placement, Round, Tier, UserSettings},
+    model::{Comp, Key, KeyOf, Keys, Placement, Round, Tier, UserSettings},
     odds::Calculator,
     preview::Preview,
     sources::{self, Lookup},
@@ -940,9 +940,6 @@ impl App {
                 if gear.on_hover_text(tr("Opcje", "Options")).clicked() && !open {
                     self.open_tab(Tab::Settings);
                 }
-                ui.add_space(4.0);
-                // Applies to every tab, so it lives next to them.
-                self.settings_dirty |= mode_switch(ui, &mut self.store);
                 if self.tab == Tab::Now && self.chosen && !self.augments.live {
                     ui.add_space(4.0);
                     let hint = if self.folded {
@@ -1354,34 +1351,6 @@ fn tier_text(tier: Option<Tier>) -> RichText {
     }
 }
 
-fn mode_label(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Ranked => "Ranked",
-        Mode::DoubleUp => "Double Up",
-    }
-}
-
-/// Returns true when the mode changed.
-fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
-    let mode = store.settings.mode;
-    let other = match mode {
-        Mode::Ranked => Mode::DoubleUp,
-        Mode::DoubleUp => Mode::Ranked,
-    };
-    let hint = format!(
-        "{}\n{} {}",
-        mode_label(mode),
-        tr("Kliknij, aby przełączyć na", "Click to switch to"),
-        mode_label(other)
-    );
-    let button = theme::mode_button(ui, mode == Mode::DoubleUp);
-    let clicked = button.on_hover_text(hint).clicked();
-    if clicked {
-        store.settings.mode = other;
-    }
-    clicked
-}
-
 /// Clicks in the header of a guide.
 #[derive(Default)]
 struct Header {
@@ -1469,17 +1438,7 @@ fn comp_header(
             });
         });
     }
-    let mode = mode_label(store.settings.mode);
-    let text = match store.comp_stat(*selected) {
-        Some(stat) => format!(
-            "{mode}: {} {:.2} ({} {})",
-            tr("średnie miejsce", "average placement"),
-            stat.average,
-            stat.games,
-            tr("gier, najbliższa plansza", "games, closest board"),
-        ),
-        None => current.style.clone(),
-    };
+    let text = current.style.clone();
     let trend = store.comp_trend(*selected);
     let text = trend.map_or(text.clone(), |(_, before)| format!("{text} | {before}"));
     let parts = [Some(text).filter(|text| !text.is_empty()), store.patch()];

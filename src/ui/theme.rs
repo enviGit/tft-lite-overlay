@@ -399,33 +399,6 @@ pub fn gear_button(ui: &mut egui::Ui, on: bool) -> Response {
     response
 }
 
-/// One person for Ranked, two for Double Up. A click changes the mode.
-pub fn mode_button(ui: &mut egui::Ui, double: bool) -> Response {
-    let (response, _) = icon_button(ui, 32.0, false);
-    let center = response.rect.center();
-    let person = |x: f32, color: Color32| {
-        let painter = ui.painter();
-        painter.circle_filled(center + vec2(x, -4.0), 3.2, color);
-        // Shoulders: the upper half of a circle.
-        let shoulders = (0..=8_u8).map(|step| {
-            let angle = std::f32::consts::PI * (1.0 + f32::from(step) / 8.0);
-            center + vec2(x, 7.0) + vec2(angle.cos() * 5.6, angle.sin() * 6.4)
-        });
-        painter.add(Shape::convex_polygon(
-            shoulders.collect(),
-            color,
-            Stroke::NONE,
-        ));
-    };
-    if double {
-        person(-5.5, ACCENT);
-        person(5.5, GOLD);
-    } else {
-        person(0.0, GOLD);
-    }
-    response
-}
-
 /// Three hexes: the board of the game.
 pub fn board_button(ui: &mut egui::Ui) -> Response {
     let (response, color) = icon_button(ui, 26.0, false);
