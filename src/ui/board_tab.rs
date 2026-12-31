@@ -266,6 +266,9 @@ fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
             theme::row(ui, index == 0, store.local(&emblem.item), note, |ui| {
                 // Rows are filled from the right edge.
                 view.icon(ui, &emblem.item, 26.0, false);
+                if let Some(tier) = store.emblem_tier(&emblem.item) {
+                    badge(ui, 18.0, Some(tier));
+                }
                 if let Some(holder) = &emblem.holder {
                     ui.label(RichText::new(tr("na", "on")).small().color(MUTED));
                     view.icon(ui, holder, 26.0, false);
@@ -276,8 +279,8 @@ fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
                 if index == 0 {
                     let label = RichText::new(tr("mój typ", "top pick")).color(STAR);
                     ui.label(label).on_hover_text(tr(
-                        "Najpierw wybór poradnika. Potem liczy się próg traitu, zalecany nosiciel na planszy i liczba postaci z tym traitem.",
-                        "The guide's choice comes first. Then the next step of a trait, a recommended wearer on the board and how many champions share the trait.",
+                        "Najpierw wybór poradnika. Potem liczy się próg traitu, zalecany nosiciel na planszy, liczba postaci z tym traitem i ogólny tier emblematu.",
+                        "The guide's choice comes first. Then the next step of a trait, a recommended wearer on the board, how many champions share the trait and the general tier of the emblem.",
                     ));
                 }
             });

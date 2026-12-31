@@ -25,6 +25,7 @@ use crate::{
 };
 
 const ACADEMY_AUGMENTS: &str = "https://tftacademy.com/api/tierlist/augments";
+const ACADEMY_ITEMS: &str = "https://tftacademy.com/api/tierlist/items";
 const ACADEMY_COMPS: &str = "https://tftacademy.com/api/tierlist/comps";
 /// The data file of this project, so names can change without a new release.
 const GAME_DATA: &str =
@@ -45,6 +46,8 @@ pub struct Synced {
     /// Unix time of the last attempt that brought anything.
     pub fetched: u64,
     pub academy: Scores,
+    /// Name of an emblem to its score.
+    pub emblems: Scores,
     pub comps: Vec<Comp>,
     /// Patch at the time of the download, see [`DataSet::patch`].
     pub patch: String,
@@ -78,6 +81,7 @@ pub fn now() -> u64 {
 
 pub struct SyncResult {
     pub academy: Result<Scores, String>,
+    pub emblems: Result<Scores, String>,
     pub comps: Result<Vec<Comp>, String>,
     /// Text of the data file, not checked yet.
     pub game_data: Result<String, String>,
@@ -138,6 +142,7 @@ pub fn download(lookup: &Lookup) -> SyncResult {
     let get = |url: &str| http.as_ref().map_err(Clone::clone)?.get(url);
     SyncResult {
         academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
+        emblems: get(ACADEMY_ITEMS).and_then(|raw| academy_emblems(&raw, lookup)),
         game_data: get(GAME_DATA).and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
         comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, lookup)),
     }
@@ -233,6 +238,35 @@ fn academy_augments(raw: &[u8], lookup: &Lookup) -> Result<Scores, String> {
         if let Some(stages) = stages.get(id.as_str()) {
             let mean = stages.iter().sum::<f32>() / stages.len() as f32;
             *score += (mean - *score).clamp(-1.0, 1.0) / 3.0;
+        }
+    }
+    non_empty(scores)
+}
+
+/// The site keeps older lists of a set too, so the last one changed counts.
+fn academy_emblems(raw: &[u8], lookup: &Lookup) -> Result<Scores, String> {
+    #[derive(Deserialize)]
+    struct Response {
+        items_tierlists: Vec<List>,
+    }
+    #[derive(Deserialize)]
+    struct List {
+        set: u32,
+        #[serde(rename = "type")]
+        kind: String,
+        updated: String,
+        tier: BTreeMap<String, Vec<String>>,
+    }
+    let response: Response = decode(raw)?;
+    let lists = response.items_tierlists.into_iter();
+    let latest = lists
+        .filter(|list| list.set == lookup.set && list.kind == "emblems")
+        .max_by(|a, b| a.updated.cmp(&b.updated));
+    let mut scores = Scores::new();
+    for (label, ids) in latest.iter().flat_map(|list| &list.tier) {
+        if let Some(tier) = Tier::from_label(label) {
+            let names = ids.iter().filter_map(|id| lookup.items.get(id));
+            scores.extend(names.map(|name| (name.clone(), tier.score())));
         }
     }
     non_empty(scores)
@@ -435,6 +469,17 @@ mod tests {
             scores,
             expected.map(|(id, score)| (id.to_owned(), score)).into()
         );
+    }
+
+    #[test]
+    fn reads_the_latest_emblem_list() {
+        let raw = br#"{"items_tierlists":[
+            {"set":19,"type":"emblems","updated":"2026-11-21","tier":{"S":["DA_KDA19_Emblem"]}},
+            {"set":19,"type":"emblems","updated":"2026-12-30","tier":{"B":["DA_KDA19_Emblem","DA_Nope"]}},
+            {"set":19,"type":"ornns","updated":"2026-12-31","tier":{"S":["DA_Artifact_Dawncore"]}},
+            {"set":18,"type":"emblems","updated":"2026-12-31","tier":{"C":["DA_KDA19_Emblem"]}}]}"#;
+        let scores = academy_emblems(raw, &Lookup::new(&embedded())).unwrap();
+        assert_eq!(scores, [("K/DA Emblem".to_owned(), Tier::B.score())].into());
     }
 
     #[test]

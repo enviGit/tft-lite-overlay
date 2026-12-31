@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     lang::tr,
-    model::{BoardUnit, Comp, Encounter, Favour, Item, ItemKind, Round, Trait, UnitItems},
+    model::{BoardUnit, Comp, Encounter, Favour, Item, ItemKind, Round, Tier, Trait, UnitItems},
     store::Store,
 };
 
@@ -667,11 +667,11 @@ pub struct GoodEmblem {
 
 /// Emblems worth having in a comp, the strongest first. The guide has the
 /// first word. After it counts whether the emblem takes a trait to its next
-/// step, whether somebody on the board is known to wear it well and how many
-/// champions already have the trait.
+/// step, whether somebody on the board is known to wear it well, how many
+/// champions already have the trait and how good the emblem is in general.
 pub fn good_emblems(store: &Store, comp: &Comp) -> Vec<GoodEmblem> {
     let items = store.data.items.iter();
-    let mut found: Vec<(usize, GoodEmblem)> = items
+    let mut found: Vec<(i32, GoodEmblem)> = items
         .filter(|item| item.kind() == Some(ItemKind::Emblem))
         .filter_map(|item| {
             let (why, _) = emblem(store, comp, &item.name)?;
@@ -689,7 +689,16 @@ pub fn good_emblems(store: &Store, comp: &Comp) -> Vec<GoodEmblem> {
                 _ if holder.is_none() => return None,
                 _ => 0,
             };
-            let worth = worth + 8 * usize::from(holder.is_some()) + 3 * count.min(4);
+            // A weak emblem stays behind the others even when it fits.
+            let general = match store.emblem_tier(&item.name) {
+                Some(Tier::S) => 6,
+                Some(Tier::A) => 4,
+                Some(Tier::B) => 2,
+                Some(Tier::C | Tier::D) => -8,
+                None => 0,
+            };
+            let fit = 8 * i32::from(holder.is_some()) + 3 * count.min(4) as i32;
+            let worth = worth + fit + general;
             let item = item.name.clone();
             Some((worth, GoodEmblem { item, why, holder }))
         })
@@ -1200,8 +1209,15 @@ mod tests {
         assert_eq!(found[0].item, "Renegade Emblem");
         let name = "Renegade".to_owned();
         assert_eq!(found[0].why, Why::Step { name, to: 5 });
-        // A step without a known wearer loses to the same step with one, and
-        // nobody wears an emblem of a trait they have.
+        // A weak emblem goes behind the others.
+        store
+            .synced
+            .emblems
+            .insert("Renegade Emblem".into(), Tier::C.score());
+        assert_ne!(names(&store)[0], "Renegade Emblem");
+        store.synced.emblems.clear();
+
+        // Nobody wears an emblem of a trait they have.
         for champion in &mut store.data.champions {
             champion.good_items = vec!["Prodigy Emblem".into(), "Bodyguard Emblem".into()];
         }
@@ -1244,13 +1260,16 @@ mod tests {
         // Evelynn is a 3-star target too, but has to be unlocked first.
         assert_eq!(
             collect_early(&store, &store.comps[comp]),
-            ["Qiyana", "Gragas"]
+            ["Qiyana", "Gragas", "Kennen"]
         );
         store.comps[comp].early = vec![UnitItems {
             name: "Qiyana".into(),
             items: Vec::new(),
         }];
-        assert_eq!(collect_early(&store, &store.comps[comp]), ["Gragas"]);
+        assert_eq!(
+            collect_early(&store, &store.comps[comp]),
+            ["Gragas", "Kennen"]
+        );
     }
 
     #[test]

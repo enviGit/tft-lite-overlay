@@ -227,6 +227,10 @@ impl Store {
             result.academy.map(|scores| synced.academy = scores),
         );
         keep(
+            tr("TFTAcademy (emblematy)", "TFTAcademy (emblems)"),
+            result.emblems.map(|scores| synced.emblems = scores),
+        );
+        keep(
             tr("TFTAcademy (kompozycje)", "TFTAcademy (comps)"),
             result.comps.map(|comps| synced.comps = comps),
         );
@@ -285,6 +289,12 @@ impl Store {
             tier: Tier::from_score(score),
             score,
         })
+    }
+
+    /// How good an emblem is in general.
+    pub fn emblem_tier(&self, name: &str) -> Option<Tier> {
+        let score = self.synced.emblems.get(name)?;
+        Some(Tier::from_score(*score))
     }
 
     /// Ratings as they are now, to compare the next patch with.
@@ -880,6 +890,7 @@ mod tests {
         let today = store.data.updated.clone();
         let sync = |text: String| SyncResult {
             academy: Ok(Default::default()),
+            emblems: Ok(Default::default()),
             comps: Ok(Vec::new()),
             game_data: Ok(text),
         };
@@ -1036,6 +1047,7 @@ mod tests {
         better.tier = Some(Tier::S);
         let sync = |score: f32, comp: &Comp, patch: Option<&str>| SyncResult {
             academy: Ok([(id.clone(), score)].into()),
+            emblems: Ok([("K/DA Emblem".to_owned(), 5.0)].into()),
             comps: Ok(vec![comp.clone()]),
             game_data: Ok(file(patch)),
         };
@@ -1054,10 +1066,12 @@ mod tests {
         // A failed refresh keeps the old copy and is reported.
         let failed = store.apply_sync(SyncResult {
             academy: Err("offline".into()),
+            emblems: Err("offline".into()),
             comps: Err("offline".into()),
             game_data: Err("offline".into()),
         });
         assert!(failed.is_err());
+        assert_eq!(store.emblem_tier("K/DA Emblem"), Some(Tier::S));
         assert_eq!(store.synced.patch, old);
         assert_eq!(tier(&store), Some(Tier::A));
         assert!(store.synced.before.is_none());
