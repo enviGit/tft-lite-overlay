@@ -731,20 +731,6 @@ impl App {
             });
         });
 
-        theme::group(ui, "Team Planner", |ui| {
-            let name = tr(
-                "Kopiuj kod przy przypinaniu paska",
-                "Copy the code when pinning to the bar",
-            );
-            let note = tr(
-                "Zastępuje to, co jest w schowku",
-                "Replaces what is in the clipboard",
-            );
-            theme::row(ui, true, name, note, |ui| {
-                self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.planner_on_pin);
-            });
-        });
-
         theme::group(ui, tr("Klawisze", "Keys"), |ui| {
             self.settings_dirty |= key_picker(ui, &mut self.store.settings.keys);
         });
@@ -758,6 +744,20 @@ impl App {
                 self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.read_items);
             });
             self.region_rows(ui);
+        });
+
+        theme::group(ui, "Team Planner", |ui| {
+            let name = tr(
+                "Kopiuj kod przy przypinaniu paska",
+                "Copy the code when pinning to the bar",
+            );
+            let note = tr(
+                "Zastępuje to, co jest w schowku",
+                "Replaces what is in the clipboard",
+            );
+            theme::row(ui, true, name, note, |ui| {
+                self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.planner_on_pin);
+            });
         });
         if reset_window {
             self.reset_window(&ui.ctx().clone());

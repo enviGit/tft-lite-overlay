@@ -127,9 +127,10 @@ mod tests {
             let mut comp = store.comps[0].clone();
             comp.board.truncate(1);
             comp.board[0].name = "Akali".into();
-            let friends = store.data.champions.iter().filter(|c| {
-                c.name != "Akali" && c.traits.iter().any(|name| name == trait_name)
-            });
+            let friends =
+                store.data.champions.iter().filter(|c| {
+                    c.name != "Akali" && c.traits.iter().any(|name| name == trait_name)
+                });
             for friend in friends.take(3) {
                 let mut unit = comp.board[0].clone();
                 unit.name.clone_from(&friend.name);
