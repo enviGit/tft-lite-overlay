@@ -171,14 +171,6 @@ pub fn show(
                 let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                 paint_star(ui.painter(), rect.center(), 6.0, GOLD);
             }
-            if let Some(stat) = store.comp_stat(suggestion.comp) {
-                ui.label(
-                    RichText::new(format!("{:.2}", stat.average))
-                        .small()
-                        .color(MUTED),
-                )
-                .on_hover_text(tr("Średnie miejsce", "Average placement"));
-            }
             if let Some((better, text)) = store.comp_trend(suggestion.comp) {
                 let (rect, response) = ui.allocate_exact_size(vec2(10.0, 12.0), Sense::hover());
                 paint_trend(ui.painter(), rect.center(), better);
@@ -373,11 +365,10 @@ fn explain(store: &Store, reason: &Reason) -> String {
             tr("polecany na:", "recommended on"),
             store.local(unit)
         ),
-        Why::Stats { unit, average } => format!(
-            "{item} - {} {} ({} {average:.2})",
+        Why::Suits { unit } => format!(
+            "{item} - {} {}",
             tr("dobry na:", "good on"),
-            store.local(unit),
-            tr("śr. miejsce", "avg. place")
+            store.local(unit)
         ),
         Why::Trait { name } => format!(
             "{item} - {} {}",

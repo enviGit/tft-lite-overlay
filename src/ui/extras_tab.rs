@@ -358,6 +358,7 @@ fn loot(ui: &mut egui::Ui, view: &View, drop: &Drop) {
     let cost = drop.cost.unwrap_or(0);
     let (text, color) = match drop.kind.as_deref().unwrap_or_default() {
         "gold" => (format!("{count} g"), GOLD),
+        "xp" => (format!("{count} XP"), TEXT),
         "champion" if cost > 0 => {
             let what = tr("losowa postać za", "random champion, cost");
             (format!("{} {what} {cost}", times(count)), cost_color(cost))

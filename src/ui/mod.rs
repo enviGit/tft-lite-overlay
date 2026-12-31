@@ -32,7 +32,7 @@ use crate::{
     hud::ROUND,
     icons::{Icons, Jobs, Pack},
     lang::{Lang, tr},
-    model::{Comp, Key, KeyOf, Keys, Mode, Placement, Round, Tier, UserSettings},
+    model::{Comp, Key, KeyOf, Keys, Placement, Round, Tier, UserSettings},
     odds::Calculator,
     preview::Preview,
     sources::{self, Lookup},
@@ -663,9 +663,6 @@ impl App {
                 if gear.on_hover_text(tr("Opcje", "Options")).clicked() && !open {
                     self.open_tab(Tab::Settings);
                 }
-                ui.add_space(4.0);
-                // Applies to every tab, so it lives next to them.
-                self.settings_dirty |= mode_switch(ui, &mut self.store);
             });
         });
     }
@@ -1095,43 +1092,6 @@ fn tier_text(tier: Option<Tier>) -> RichText {
     }
 }
 
-fn mode_label(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Ranked => "Ranked",
-        Mode::DoubleUp => "Double Up",
-    }
-}
-
-/// Returns true when the mode changed.
-fn mode_switch(ui: &mut egui::Ui, store: &mut Store) -> bool {
-    let mode = store.settings.mode;
-    let other = match mode {
-        Mode::Ranked => Mode::DoubleUp,
-        Mode::DoubleUp => Mode::Ranked,
-    };
-    let hint = format!(
-        "{}\n{} {}",
-        mode_label(mode),
-        tr("Kliknij, aby przełączyć na", "Click to switch to"),
-        mode_label(other)
-    );
-    let button = theme::mode_button(ui, mode == Mode::DoubleUp);
-    let clicked = button.on_hover_text(hint).clicked();
-    if clicked {
-        store.settings.mode = other;
-    }
-    clicked
-}
-
-/// Name with the average placement in the selected mode.
-fn comp_title(store: &Store, index: usize) -> String {
-    let name = store.comp_name(index);
-    match store.comp_stat(index) {
-        Some(stat) => format!("{name} ({:.2})", stat.average),
-        None => name,
-    }
-}
-
 /// Clicks in the header of the board and tempo tabs.
 #[derive(Default)]
 struct Header {
@@ -1169,7 +1129,7 @@ fn variant_switch(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
     });
 }
 
-/// Comp picker and results, shared by the board and tempo tabs.
+/// Comp picker, shared by the board and tempo tabs.
 fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header {
     let mut header = Header::default();
     let Some(current) = store.comps.get(*selected) else {
@@ -1184,7 +1144,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
         egui::ComboBox::from_id_salt("comp")
             .width((ui.available_width() - 8.0).min(310.0))
             .height(420.0)
-            .selected_text(comp_title(store, store.lead(*selected)))
+            .selected_text(store.comp_name(store.lead(*selected)))
             .show_ui(ui, |ui| {
                 for index in store.comp_order() {
                     ui.horizontal(|ui| {
@@ -1195,7 +1155,7 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
                             theme::paint_star(ui.painter(), rect.center(), 6.0, GOLD);
                         }
                         let current = store.lead(*selected) == index;
-                        let title = ui.selectable_label(current, comp_title(store, index));
+                        let title = ui.selectable_label(current, store.comp_name(index));
                         let hint = store.comps[index].origin.label();
                         // Picking the open comp again keeps its variant.
                         if title.on_hover_text(hint).clicked() && !current {
@@ -1214,28 +1174,9 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
             .clicked();
     });
     variant_switch(ui, store, selected);
-    let mode = mode_label(store.settings.mode);
-    let text = match store.comp_stat(*selected) {
-        Some(stat) => format!(
-            "{mode}: {} {:.2} ({} {})",
-            tr("średnie miejsce", "average placement"),
-            stat.average,
-            stat.games,
-            tr("gier, najbliższa plansza", "games, closest board"),
-        ),
-        None => format!(
-            "{mode}: {}",
-            tr(
-                "brak statystyk dla tej kompozycji",
-                "no stats for this comp"
-            )
-        ),
-    };
-    let trend = store.comp_trend(*selected);
-    let text = trend.map_or(text.clone(), |(_, before)| format!("{text} | {before}"));
-    let age = store.patch().map(|age| format!(" | {age}"));
-    let text = text + &age.unwrap_or_default();
-    ui.label(RichText::new(text).small().color(MUTED));
+    let trend = store.comp_trend(*selected).map(|(_, before)| before);
+    let text: Vec<String> = store.patch().into_iter().chain(trend).collect();
+    ui.label(RichText::new(text.join(" | ")).small().color(MUTED));
     header
 }
 

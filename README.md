@@ -29,7 +29,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 - **Plan B** - other comps that keep most of your items and units
 - **Tempo** - when to level and when to roll
 - **Extras** - how to unlock champions, what payouts, loot orbs and the Golden Egg give and how likely, champion pool and shop odds, hidden tricks
-- Ranked and Double Up, switched with one icon; English and Polish
+- English and Polish
 
 ## Getting started
 

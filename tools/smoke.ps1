@@ -100,8 +100,7 @@ Stop-Process $process
 $process.WaitForExit()
 if (Test-Path $cache) {
     $synced = Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable
-    "Synced: TFTAcademy {0}, MetaTFT {1}, comps {2}, stats {3} / {4}" -f $synced.academy.Count, $synced.metatft.Count, $synced.comps.Count, $synced.ranked.Count, $synced.double_up.Count
-    "Patch: '{0}', pro guides: {1}" -f $synced.patch, $synced.pro.Count
+    "Synced: patch '{0}', augments {1}, comps {2}" -f $synced.patch, $synced.academy.Count, $synced.comps.Count
 }
 else {
     # Third-party sites may block CI, so this is not a failure of the app.
@@ -160,7 +159,13 @@ if (Test-Path $cache) {
     foreach ($id in @($old.academy.Keys)) {
         $old.academy[$id] = [Math]::Clamp($old.academy[$id] + @(-1, 0, 1)[$shift++ % 3], 1, 5)
     }
-    foreach ($stat in $old.ranked) { $stat.average += @(-0.3, 0, 0.3)[$shift++ % 3] }
+    $tiers = "S", "A", "B", "C", "D"
+    foreach ($comp in $old.comps) {
+        if ($comp.tier) {
+            $place = [Array]::IndexOf($tiers, $comp.tier) + @(-1, 0, 1)[$shift++ % 3]
+            $comp.tier = $tiers[[Math]::Clamp($place, 0, 4)]
+        }
+    }
     $old | ConvertTo-Json -Depth 20 | Set-Content $cache
     $process = Start-Overlay "augments"
     for ($i = 0; $i -lt 40 -and (Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable).fetched -eq 0; $i++) { Start-Sleep 1 }
@@ -172,7 +177,7 @@ if (Test-Path $cache) {
     Stop-Process $process
     $process.WaitForExit()
     $after = Get-Content $cache -Raw | ConvertFrom-Json -AsHashtable
-    "Compared with patch: '$($after.before.patch)', $($after.before.augments.Count) augments, $($after.before.comps[0].Count) comps"
+    "Compared with patch: '$($after.before.patch)', $($after.before.augments.Count) augments, $($after.before.comps.Count) comps"
     Set-Content $cache $original
 }
 
@@ -212,13 +217,13 @@ $process.WaitForExit()
 
 foreach ($shot in @(
         @{ Name = "board"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0}' },
-        @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl","mode":"double_up"}' },
+        @{ Name = "board-pl"; Tab = "board"; Settings = '{"lang":"pl"}' },
         # A comp with a 7-cost champion: as a favourite it is first on the list.
         @{ Name = "board-prism"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0,"favourites":["https://tftacademy.com/tierlist/comps/set-19-xayah-flex#Xayah Flex"]}' },
         # A comp with two guides.
         @{ Name = "variants"; Tab = "board"; Settings = '{"lang":"en","opacity":1.0,"favourites":["https://tftacademy.com/tierlist/comps/set-19-draven-kaisa#Draven Kai''Sa"]}' },
         @{ Name = "extras"; Tab = "extras"; Settings = '{"lang":"en","opacity":1.0}' },
-        @{ Name = "extras-pl"; Tab = "extras"; Settings = '{"lang":"pl","opacity":1.0,"mode":"double_up"}' },
+        @{ Name = "extras-pl"; Tab = "extras"; Settings = '{"lang":"pl","opacity":1.0}' },
         @{ Name = "tempo-pl"; Tab = "tempo"; Settings = '{"lang":"pl"}' })) {
     Set-Content $settings $shot.Settings
     $process = Start-Overlay $shot.Tab

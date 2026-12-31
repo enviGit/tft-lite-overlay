@@ -1,7 +1,7 @@
 //! Loading and validating data, user settings, and fuzzy name lookup.
 
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -9,9 +9,9 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    lang::{Text, is_english, tr},
+    lang::{is_english, tr},
     model::{
-        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier, UserSettings,
+        BOARD_COLS, BOARD_ROWS, Comp, DataSet, Encounter, Item, Tier, UserSettings,
         grade,
     },
     sources::{Before, FORMAT, Scores, SyncResult, Synced, now},
@@ -21,8 +21,6 @@ const EMBEDDED: &str = include_str!("../data/set19.json");
 /// Downloaded copy of the data file, next to the settings.
 const DOWNLOADED: &str = "set19.json";
 const SCHEMA: u32 = 3;
-/// Share of common units above which a comp is matched with MetaTFT statistics.
-const MIN_OVERLAP: f32 = 0.45;
 /// Minimum similarity for an OCR line to count as a name.
 const MIN_SCORE: f64 = 0.80;
 
@@ -33,15 +31,11 @@ pub struct Rating {
 }
 
 impl Rating {
-    /// With a plus or minus when the sources disagree.
+    /// With a plus or minus when it is better or worse at some stages.
     pub fn grade(&self) -> &'static str {
         grade(self.score)
     }
 }
-
-/// Share of the pro tier list in the overall rating; the rest is MetaTFT. More
-/// than a half also settles which way a split between two tiers goes.
-const PRO_SHARE: f32 = 0.6;
 
 fn ago(minutes: u64) -> String {
     let (count, pl, en) = match minutes {
@@ -107,8 +101,6 @@ pub struct Store {
     pub synced: Synced,
     /// Downloaded comps followed by the built-in ones.
     pub comps: Vec<Comp>,
-    /// Per comp: Ranked and Double Up results.
-    stats: Vec<[Option<CompStat>; 2]>,
     /// Per comp: the one it is a variant of, which is often the comp itself.
     leads: Vec<usize>,
     names: Names,
@@ -203,7 +195,6 @@ impl Store {
 
         let comps = all_comps(&data, &synced);
         Self {
-            stats: match_stats(&comps, &synced),
             leads: find_leads(&comps),
             names: Names::new(&data),
             comps,
@@ -239,40 +230,26 @@ impl Store {
             result.academy.map(|scores| synced.academy = scores),
         );
         keep(
-            tr("MetaTFT (augmenty)", "MetaTFT (augments)"),
-            result.metatft.map(|scores| synced.metatft = scores),
-        );
-        keep(
             tr("TFTAcademy (kompozycje)", "TFTAcademy (comps)"),
             result.comps.map(|comps| synced.comps = comps),
-        );
-        keep(
-            "MetaTFT (Ranked)",
-            result.ranked.map(|stats| synced.ranked = stats),
-        );
-        keep(
-            "MetaTFT (Double Up)",
-            result.double_up.map(|stats| synced.double_up = stats),
-        );
-        keep(
-            tr("MetaTFT (itemy)", "MetaTFT (items)"),
-            result.item_fits.map(|fits| synced.item_fits = fits),
-        );
-        keep(
-            "MetaTFT (patch)",
-            result.patch.map(|patch| synced.patch = patch),
-        );
-        keep(
-            tr("MetaTFT (porady)", "MetaTFT (guides)"),
-            result.pro.map(|pro| synced.pro = pro),
         );
         let path = self
             .synced_path
             .as_ref()
             .map(|path| path.with_file_name(DOWNLOADED));
         let mut newer = false;
+        let mut patch = match &self.synced.patch {
+            patch if patch.is_empty() => self.data.patch.clone(),
+            patch => patch.clone(),
+        };
         let game_data = result.game_data.and_then(|text| {
-            newer = parse(&text)?.updated > self.data.updated;
+            let fresh = parse(&text)?;
+            newer = fresh.updated > self.data.updated;
+            patch = if newer {
+                fresh.patch
+            } else {
+                self.data.patch.clone()
+            };
             match path {
                 Some(path) if newer => fs::write(path, text).map_err(|e| e.to_string()),
                 _ => Ok(()),
@@ -284,13 +261,15 @@ impl Store {
         }
         if updated {
             self.synced.set = self.data.set;
-            if !before.patch.is_empty() && before.patch != self.synced.patch {
+            self.synced.patch = patch;
+            // Ratings of another format do not compare.
+            let comparable = self.synced.format == FORMAT && !before.patch.is_empty();
+            if comparable && before.patch != self.synced.patch {
                 self.synced.before = Some(before);
             }
             self.synced.format = FORMAT;
             self.synced.fetched = now();
             self.comps = all_comps(&self.data, &self.synced);
-            self.stats = match_stats(&self.comps, &self.synced);
             self.leads = find_leads(&self.comps);
             if let Err(e) = write_json(self.synced_path.as_deref(), &self.synced) {
                 errors.push(format!("{}: {e}", tr("zapis", "saving")));
@@ -303,31 +282,18 @@ impl Store {
         }
     }
 
-    /// Weighted average of both tier lists, or the only one that has it.
     pub fn rating(&self, index: usize) -> Option<Rating> {
         let id = &self.data.augments.get(index)?.id;
-        let score = |scores: &Scores| scores.get(id).copied();
-        let score = match (score(&self.synced.academy), score(&self.synced.metatft)) {
-            (Some(pro), Some(other)) => pro * PRO_SHARE + other * (1.0 - PRO_SHARE),
-            (pro, other) => pro.or(other)?,
-        };
+        let score = self.synced.academy.get(id).copied()?;
         Some(Rating {
             tier: Tier::from_score(score),
             score,
         })
     }
 
-    /// Ratings and results as they are now, to compare the next patch with.
+    /// Ratings as they are now, to compare the next patch with.
     fn snapshot(&self) -> Before {
         let augments = self.data.augments.iter().enumerate();
-        let results = |mode: usize| {
-            let comps = self.comps.iter().zip(&self.stats);
-            comps
-                .filter_map(|(comp, stats)| {
-                    Some((favourite_key(comp), stats[mode].as_ref()?.average))
-                })
-                .collect()
-        };
         Before {
             patch: self.synced.patch.clone(),
             augments: augments
@@ -335,7 +301,11 @@ impl Store {
                     Some((augment.id.clone(), self.rating(index)?.score))
                 })
                 .collect(),
-            comps: [results(0), results(1)],
+            comps: self
+                .comps
+                .iter()
+                .filter_map(|comp| Some((favourite_key(comp), comp.tier?.score())))
+                .collect(),
         }
     }
 
@@ -351,15 +321,15 @@ impl Store {
         })
     }
 
-    /// The same for the average placement of a comp in the selected mode.
+    /// The same for the tier of a comp.
     pub fn comp_trend(&self, comp: usize) -> Option<(bool, String)> {
         let before = self.synced.before.as_ref()?;
-        let key = favourite_key(self.comps.get(comp)?);
-        let old = *before.comps[self.settings.mode as usize].get(&key)?;
-        let new = self.comp_stat(comp)?.average;
-        ((new - old).abs() >= 0.1).then(|| {
-            let text = format!("Patch {}: {old:.2}", before.patch);
-            (new < old, text)
+        let comp = self.comps.get(comp)?;
+        let old = *before.comps.get(&favourite_key(comp))?;
+        let new = comp.tier?.score();
+        ((new - old).abs() >= 0.5).then(|| {
+            let text = format!("Patch {}: {}", before.patch, Tier::from_score(old).label());
+            (new > old, text)
         })
     }
 
@@ -369,17 +339,13 @@ impl Store {
         else {
             return 0.0;
         };
-        let guide: f32 = if comp.augments.contains(&augment.id) {
+        if comp.augments.contains(&augment.id) {
             1.0
         } else if comp.good_augments.contains(&augment.id) {
             0.6
         } else {
             0.0
-        };
-        let pro = comp.pro_augments.get(&augment.id).copied().unwrap_or(0.0);
-        // Two guides that agree say more than one.
-        let agreed = if guide > 0.0 && pro > 0.0 { 0.2 } else { 0.0 };
-        guide.max(pro) + agreed
+        }
     }
 
     /// The strongest of the offered augments: the overall rating, raised for
@@ -504,27 +470,14 @@ impl Store {
         self.names.recipes.get(item)
     }
 
-    /// Results of a comp in the selected mode.
-    pub fn comp_stat(&self, comp: usize) -> Option<&CompStat> {
-        self.stats.get(comp)?[self.settings.mode as usize].as_ref()
-    }
-
-    /// 0.0 - 1.0. Double Up has no tier list, so results decide there.
+    /// 0.0 - 1.0, from the tier of the comp.
     pub fn strength(&self, comp: usize) -> f32 {
-        match self.settings.mode {
-            Mode::Ranked => self
-                .comps
-                .get(comp)
-                .and_then(|c| c.tier)
-                .map_or(0.3, |tier| tier.score() / 5.0),
-            Mode::DoubleUp => self
-                .comp_stat(comp)
-                .map_or(0.3, |stat| ((5.0 - stat.average) / 1.5).clamp(0.0, 1.0)),
-        }
+        let tier = self.comps.get(comp).and_then(|comp| comp.tier);
+        tier.map_or(0.3, |tier| tier.score() / 5.0)
     }
 
-    /// Comp indices, strongest first for the selected mode. Of the variants
-    /// of a comp only the best rated.
+    /// Comp indices, strongest first. Of the variants of a comp only the best
+    /// rated.
     pub fn comp_order(&self) -> Vec<usize> {
         let all = 0..self.comps.len();
         let mut order: Vec<usize> = all.filter(|comp| self.lead(*comp) == *comp).collect();
@@ -565,11 +518,7 @@ fn favourite_key(comp: &Comp) -> String {
 }
 
 fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
-    let mut comps: Vec<Comp> = synced.comps.iter().chain(&data.comps).cloned().collect();
-    for comp in &mut comps {
-        add_pro_guide(comp, synced);
-    }
-    comps
+    synced.comps.iter().chain(&data.comps).cloned().collect()
 }
 
 /// Two guides to the same comp: played the same way with at most one champion
@@ -603,68 +552,6 @@ fn find_leads(comps: &[Comp]) -> Vec<usize> {
         }
     }
     leads
-}
-
-/// Adds the tips and augments of the second guide, if it covers the comp.
-fn add_pro_guide(comp: &mut Comp, synced: &Synced) {
-    const ALIKE: f32 = 0.5;
-    let Some(carry) = &comp.carry else {
-        return;
-    };
-    let units: BTreeSet<String> = comp.board.iter().map(|unit| unit.name.clone()).collect();
-    let Some((_, guide)) = synced
-        .pro
-        .iter()
-        .map(|guide| (guide.likeness(carry, &units), guide))
-        .filter(|(likeness, _)| *likeness >= ALIKE)
-        .max_by(|a, b| a.0.total_cmp(&b.0))
-    else {
-        return;
-    };
-    comp.notes
-        .extend(guide.notes.iter().cloned().map(Text::english));
-    comp.pro_augments = guide
-        .augments
-        .iter()
-        .filter_map(|(id, tier)| {
-            let weight = match tier {
-                Tier::S => 1.0,
-                Tier::A => 0.6,
-                Tier::B => 0.3,
-                _ => return None,
-            };
-            Some((id.clone(), weight))
-        })
-        .collect();
-}
-
-/// Pairs each comp with the statistics of the most similar final board.
-fn match_stats(comps: &[Comp], synced: &Synced) -> Vec<[Option<CompStat>; 2]> {
-    let closest = |comp: &Comp, stats: &[CompStat]| -> Option<CompStat> {
-        let units: HashSet<&str> = comp.board.iter().map(|u| u.name.as_str()).collect();
-        let similarity = |stat: &CompStat| {
-            let common = stat
-                .units
-                .iter()
-                .filter(|name| units.contains(name.as_str()))
-                .count();
-            common as f32 / (units.len() + stat.units.len() - common).max(1) as f32
-        };
-        let (score, stat) = stats
-            .iter()
-            .map(|stat| (similarity(stat), stat))
-            .max_by(|a, b| a.0.total_cmp(&b.0))?;
-        (score >= MIN_OVERLAP).then(|| stat.clone())
-    };
-    comps
-        .iter()
-        .map(|comp| {
-            [
-                closest(comp, &synced.ranked),
-                closest(comp, &synced.double_up),
-            ]
-        })
-        .collect()
 }
 
 fn write_json(path: Option<&Path>, value: &impl Serialize) -> Result<(), String> {
@@ -883,7 +770,6 @@ pub fn embedded() -> DataSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::{ProBoard, ProComp};
 
     fn data() -> DataSet {
         embedded()
@@ -978,13 +864,7 @@ mod tests {
         let today = store.data.updated.clone();
         let sync = |text: String| SyncResult {
             academy: Ok(Default::default()),
-            metatft: Ok(Default::default()),
             comps: Ok(Vec::new()),
-            ranked: Ok(Vec::new()),
-            double_up: Ok(Vec::new()),
-            item_fits: Ok(Default::default()),
-            patch: Ok("19.3".into()),
-            pro: Ok(Vec::new()),
             game_data: Ok(text),
         };
         assert!(store.apply_sync(sync("{}".into())).is_err());
@@ -1043,7 +923,6 @@ mod tests {
         let mut other = twin.clone();
         other.tempo = None;
         store.comps.extend([twin, special, other]);
-        store.stats.resize(count + 3, [None, None]);
         store.leads = find_leads(&store.comps);
 
         assert_eq!(store.comp_order().len(), count + 2);
@@ -1105,97 +984,65 @@ mod tests {
     }
 
     #[test]
-    fn ratings_and_statistics_survive_a_restart() {
+    fn ratings_survive_a_restart() {
         let dir = std::env::temp_dir().join(format!("tft-lite-test-{}", std::process::id()));
         let path = dir.join("user.json");
         let mut store = Store::load_from(None, Some(path.clone()));
         let id = store.data.augments[0].id.clone();
         let tier = |store: &Store| store.rating(0).map(|r| r.tier);
         assert_eq!(tier(&store), None);
+        assert_eq!(store.patch(), None);
 
-        let stat = CompStat {
-            units: store.data.comps[0]
-                .board
-                .iter()
-                .map(|unit| unit.name.clone())
-                .collect(),
-            games: 100,
-            average: 4.0,
+        let patch = format!("\"patch\": \"{}\"", store.data.patch);
+        assert!(EMBEDDED.contains(&patch));
+        let updated = format!("\"updated\": \"{}\"", store.data.updated);
+        // The data file of a later day, or the one the app came with.
+        let file = |patch_now: Option<&str>| match patch_now {
+            Some(now) => EMBEDDED
+                .replace(&patch, &format!("\"patch\": \"{now}\""))
+                .replace(&updated, "\"updated\": \"2999-01-01\""),
+            None => EMBEDDED.to_owned(),
         };
-        let scores = |score: f32| Ok([(id.clone(), score)].into());
-        let guide = ProComp {
-            boards: vec![ProBoard {
-                units: stat.units.iter().cloned().collect(),
-                carries: store.data.comps[0].carry.iter().cloned().collect(),
-            }],
-            notes: vec!["Roll at 6".into()],
-            augments: [(id.clone(), Tier::A)].into(),
+        let mut comp = store.data.comps[0].clone();
+        comp.tier = Some(Tier::A);
+        let mut better = comp.clone();
+        better.tier = Some(Tier::S);
+        let sync = |score: f32, comp: &Comp, patch: Option<&str>| SyncResult {
+            academy: Ok([(id.clone(), score)].into()),
+            comps: Ok(vec![comp.clone()]),
+            game_data: Ok(file(patch)),
         };
-        store
-            .apply_sync(SyncResult {
-                academy: scores(5.0),
-                metatft: scores(3.0),
-                comps: Ok(vec![store.data.comps[0].clone()]),
-                ranked: Ok(Vec::new()),
-                double_up: Ok(vec![stat.clone()]),
-                item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
-                patch: Ok("19.2b".into()),
-                pro: Ok(vec![guide]),
-                game_data: Ok(EMBEDDED.into()),
-            })
-            .map(|newer| assert!(!newer, "the same data is not an update"))
-            .unwrap();
+        let newer = store.apply_sync(sync(4.4, &comp, None));
+        assert_eq!(newer, Ok(false), "the same data is not an update");
         assert_eq!(tier(&store), Some(Tier::A));
         assert_eq!(store.rating(0).unwrap().grade(), "A+");
         assert_eq!(store.comps.len(), store.data.comps.len() + 1);
-        assert_eq!(store.comps[0].notes.last().unwrap().get(), "Roll at 6");
-        assert!(store.augment_fit(0, 0) > 0.5);
+        let old = store.data.patch.clone();
+        assert_eq!(store.patch(), Some(format!("Patch {old}")));
 
         // The first download has nothing to compare with.
         assert_eq!(store.augment_trend(0), None);
+        assert_eq!(store.comp_trend(0), None);
 
         // A failed refresh keeps the old copy and is reported.
         let failed = store.apply_sync(SyncResult {
             academy: Err("offline".into()),
-            metatft: Err("offline".into()),
             comps: Err("offline".into()),
-            ranked: Err("offline".into()),
-            double_up: Err("offline".into()),
-            item_fits: Err("offline".into()),
-            patch: Err("offline".into()),
-            pro: Err("offline".into()),
             game_data: Err("offline".into()),
         });
         assert!(failed.is_err());
-        assert_eq!(store.synced.patch, "19.2b");
+        assert_eq!(store.synced.patch, old);
         assert_eq!(tier(&store), Some(Tier::A));
         assert!(store.synced.before.is_none());
 
         // The next patch is worse for the augment and better for the comp.
-        let better = CompStat {
-            average: 3.7,
-            ..stat.clone()
-        };
-        store
-            .apply_sync(SyncResult {
-                academy: scores(4.0),
-                metatft: scores(3.0),
-                comps: Ok(vec![store.data.comps[0].clone()]),
-                ranked: Ok(Vec::new()),
-                double_up: Ok(vec![better]),
-                item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
-                patch: Ok("19.3".into()),
-                pro: Ok(Vec::new()),
-                game_data: Ok(EMBEDDED.into()),
-            })
-            .unwrap();
+        let newer = store.apply_sync(sync(3.6, &better, Some("19.9")));
+        assert_eq!(newer, Ok(true));
+        assert_eq!(store.patch(), Some("Patch 19.9".into()));
         let trend = store.augment_trend(0);
-        assert_eq!(trend, Some((false, "Patch 19.2b: A+".into())));
-        assert_eq!(store.comp_trend(0), None, "no Ranked results");
-        store.settings.mode = Mode::DoubleUp;
+        assert_eq!(trend, Some((false, format!("Patch {old}: A+"))));
         let trend = store.comp_trend(0);
-        assert_eq!(trend, Some((true, "Patch 19.2b: 4.00".into())));
-        store.settings.mode = Mode::default();
+        assert_eq!(trend, Some((true, format!("Patch {old}: A"))));
 
         store.save_settings().unwrap();
         store.save_settings().unwrap();
@@ -1203,10 +1050,6 @@ mod tests {
         let mut store = Store::load_from(None, Some(path.clone()));
         assert!(!store.synced.is_stale(19));
         assert_eq!(tier(&store), Some(Tier::A));
-        store.settings.mode = Mode::DoubleUp;
-        assert_eq!(store.comp_stat(0).map(|stat| stat.games), Some(100));
-        store.settings.mode = Mode::default();
-        assert!(store.comp_stat(0).is_none());
 
         fs::write(&path, "{broken").unwrap();
         let store = Store::load_from(None, Some(path.clone()));

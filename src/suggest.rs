@@ -14,6 +14,9 @@ const OTHER_ITEM: f32 = 1.5;
 const SHOP_UNIT: f32 = 0.2;
 /// An artifact or radiant item in a build of the guide itself.
 const GUIDE_ITEM: f32 = 3.5;
+/// One that no build in the guide has, but that suits a champion of the comp.
+const SUITS_CARRY: f32 = 2.5;
+const SUITS_OTHER: f32 = 1.5;
 const EMBLEM: f32 = 2.5;
 /// The first duplicator that works on a champion the comp takes to 3 stars.
 const DUPLICATOR: f32 = 2.5;
@@ -133,8 +136,8 @@ pub fn is_new_game(before: Option<Round>, now: Option<Round>) -> bool {
 pub enum Why {
     /// The guide gives the item to this champion.
     Guide { unit: String },
-    /// The champion does better than usual with it; average placement.
-    Stats { unit: String, average: f32 },
+    /// The item suits this champion, though the guide builds another.
+    Suits { unit: String },
     /// An emblem of a trait the comp plays.
     Trait { name: String },
     /// A duplicator for a champion the comp takes to 3 stars.
@@ -517,7 +520,7 @@ fn reroll_cost(comp: &Comp) -> Option<u8> {
 }
 
 /// A finished item cannot be taken apart, so it speaks for comps that use it:
-/// those whose guide does, then those with a champion that does well with it.
+/// those whose guide does, then those with a champion that it suits.
 fn finished_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
     if let Some(unit) = guide_holder(comp, item) {
         let early = comp
@@ -534,43 +537,30 @@ fn finished_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
         return Some((Why::Guide { unit }, worth));
     }
     // Good enough, but not what the guide would build.
-    let (why, worth) = measured_holder(store, comp, item)?;
+    let (why, worth) = suited_holder(store, comp, item)?;
     Some((why, worth / 2.0))
 }
 
-/// The champion of the comp with the best results with this item.
-fn measured_holder(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
-    store
-        .synced
-        .item_fits
-        .get(item)
-        .into_iter()
-        .flatten()
-        .filter(|fit| comp.board.iter().any(|unit| unit.name == fit.unit))
-        .map(|fit| {
-            // An item is worth more on the champion the comp is built around.
-            let carry = comp.carry.as_deref() == Some(fit.unit.as_str());
-            let share = if carry { 1.0 } else { 0.6 };
-            (fit, (1.0 + 3.0 * fit.gain).min(3.5) * share)
-        })
-        .max_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(fit, worth)| {
-            let why = Why::Stats {
-                unit: fit.unit.clone(),
-                average: fit.average,
-            };
-            (why, worth)
-        })
+/// The champion of the comp that the item suits, the carry before others.
+fn suited_holder(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
+    let suits = |name: &str| {
+        let mut forms = store.data.champions.iter().filter(|c| c.name == name);
+        forms.any(|champion| champion.good_items.iter().any(|good| good == item))
+    };
+    let carry = comp.carry.iter().map(|name| (name, SUITS_CARRY));
+    let others = comp.board.iter().map(|unit| (&unit.name, SUITS_OTHER));
+    let (unit, worth) = carry.chain(others).find(|(name, _)| suits(name))?;
+    Some((Why::Suits { unit: unit.clone() }, worth))
 }
 
 /// Who in the comp wants an artifact or radiant item: the guide decides, then
-/// the results of the champions, then the plain version of a radiant item.
+/// what suits the champions, then the plain version of a radiant item.
 fn special_item(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
     let carry = |unit: &str| comp.carry.as_deref() == Some(unit);
     if let Some(unit) = guide_holder(comp, item) {
         return Some((Why::Guide { unit }, GUIDE_ITEM));
     }
-    if let Some(found) = measured_holder(store, comp, item) {
+    if let Some(found) = suited_holder(store, comp, item) {
         return Some(found);
     }
     let unit = guide_holder(comp, item.strip_prefix("Radiant ")?)?;
@@ -762,7 +752,6 @@ fn wanted_items(comp: &Comp) -> Vec<(&str, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::ItemFit;
 
     fn opener(items: &[(&str, u8)], units: &[&str]) -> Opener {
         Opener {
@@ -834,27 +823,23 @@ mod tests {
     fn an_artifact_points_to_the_comp_of_its_best_champion() {
         let mut store = Store::for_tests();
         let carry = store.comps[0].carry.clone().unwrap();
-        store.synced.item_fits.insert(
-            "Dawncore".into(),
-            vec![ItemFit {
-                unit: carry.clone(),
-                games: 3000,
-                average: 3.8,
-                gain: 0.7,
-            }],
-        );
+        for champion in &mut store.data.champions {
+            champion.good_items.clear();
+            if champion.name == carry {
+                champion.good_items.push("Dawncore".into());
+            }
+        }
         let artifact = opener(&[("Dawncore", 1)], &[]);
         let found = suggest(&store, &artifact);
-        let why = Why::Stats {
+        let why = Why::Suits {
             unit: carry.clone(),
-            average: 3.8,
         };
         assert_eq!(reason(&found, 0).unwrap().why, why);
         for suggestion in &found {
             let comp = &store.comps[suggestion.comp];
             assert!(comp.board.iter().any(|unit| unit.name == carry));
         }
-        // A build in the guide outweighs the statistics.
+        // A build in the guide says more.
         store.comps[0].alt_builds.push(UnitItems {
             name: carry.clone(),
             items: vec!["Dawncore".into()],
