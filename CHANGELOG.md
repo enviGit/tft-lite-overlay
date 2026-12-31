@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.8
+
+**Keep the overlay on your second monitor.**
+
+- Scans now read the monitor the game is on. Until now they read the one with the active window, so after a click on the overlay on another monitor nothing was found.
+- The same goes for **Show on screen** in Options: the regions appear over the game.
+
 ## 0.3.7
 
 **The roll calculator no longer sells you short.**

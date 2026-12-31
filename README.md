@@ -47,7 +47,7 @@ Later versions are one click away in Options (the gear). Needs 64-bit Windows 10
 
 The keys can be changed in Options. The overlay always stays above the game; drag it by its top edge.
 
-It can lie over anything: scans read the game behind it. That needs Windows 10 version 2004 or newer; on older ones keep it off the augment names and the item bench. If a scan still misses, adjust its region in Options: **Show on screen** draws the regions over the game and **Adjust** changes them. Reading items can be switched off there too.
+It can lie over anything, or on another monitor: scans read the monitor the game is on, and the game behind the overlay. Reading behind it needs Windows 10 version 2004 or newer; on older ones keep it off the augment names and the item bench. If a scan still misses, adjust its region in Options: **Show on screen** draws the regions over the game and **Adjust** changes them. Reading items can be switched off there too.
 
 ## Building
 

@@ -14,11 +14,13 @@ use windows::Win32::Graphics::Gdi::{
 use windows::{
     Win32::{
         Foundation::{HWND, POINT, RECT},
-        Graphics::Dwm::DwmFlush,
+        Graphics::Dwm::{DWMWA_CLOAKED, DwmFlush, DwmGetWindowAttribute},
         UI::WindowsAndMessaging::{
-            FindWindowW, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, SWP_NOACTIVATE,
-            SWP_NOMOVE, SWP_NOSIZE, SetWindowDisplayAffinity, SetWindowPos, WDA_EXCLUDEFROMCAPTURE,
-            WDA_NONE,
+            FindWindowExW, FindWindowW, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow,
+            GetWindowLongPtrW, GetWindowRect, GetWindowTextW, HWND_TOPMOST, IsIconic,
+            IsWindowVisible, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowDisplayAffinity,
+            SetWindowPos, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WS_CAPTION, WS_EX_NOACTIVATE,
+            WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
         },
     },
     core::{HSTRING, PCWSTR},
@@ -78,21 +80,143 @@ pub struct Image {
     pub pixels: Vec<u8>,
 }
 
-/// The monitor that shows the foreground window, normally the game.
+/// The monitor the game is on, wherever the overlay and the focus are.
 pub fn monitor_area() -> Result<RECT, String> {
+    // SAFETY: a plain query.
+    let window = pick(&windows()).unwrap_or_else(|| unsafe { GetForegroundWindow() });
+    monitor_of(window).ok_or_else(|| tr("nie znaleziono monitora", "no monitor found").into())
+}
+
+fn monitor_of(window: HWND) -> Option<RECT> {
     let mut info = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
         ..Default::default()
     };
     // SAFETY: plain queries; `info` outlives the call and has cbSize set.
     let found = unsafe {
-        let monitor = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY);
+        let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY);
         GetMonitorInfoW(monitor, &mut info).as_bool()
     };
-    if !found {
-        return Err(tr("nie znaleziono monitora", "no monitor found").into());
+    found.then_some(info.rcMonitor)
+}
+
+/// A window that could be the game.
+struct Candidate {
+    window: HWND,
+    /// Has the game's name.
+    named: bool,
+    /// Fills a whole monitor without a frame, as a game in Borderless does.
+    fills: bool,
+    /// Has the focus.
+    active: bool,
+}
+
+/// The game by its name, or else a window that fills a monitor: the one in use
+/// before others, then the topmost.
+fn pick(windows: &[Candidate]) -> Option<HWND> {
+    let first = |wanted: fn(&Candidate) -> bool| windows.iter().find(|window| wanted(window));
+    first(|window| window.named)
+        .or_else(|| first(|window| window.fills && window.active))
+        .or_else(|| first(|window| window.fills))
+        .map(|candidate| candidate.window)
+}
+
+/// Windows come and go during the walk, so it has an end of its own.
+const MOST_WINDOWS: usize = 5000;
+
+/// What is open right now except the overlay, topmost first. Asks only Windows
+/// about the windows, never the programs they belong to.
+fn windows() -> Vec<Candidate> {
+    let own = overlay();
+    // SAFETY: a plain query.
+    let active = unsafe { GetForegroundWindow() };
+    let mut last = None;
+    let mut found = Vec::new();
+    for _ in 0..MOST_WINDOWS {
+        // SAFETY: a plain query; it fails after the last window.
+        let next = unsafe { FindWindowExW(None, last, PCWSTR::null(), PCWSTR::null()) };
+        let Ok(window) = next else {
+            break;
+        };
+        last = Some(window);
+        if Some(window) == own || !is_shown(window) {
+            continue;
+        }
+        let candidate = Candidate {
+            window,
+            named: has_game_name(window),
+            fills: fills_monitor(window),
+            active: window == active,
+        };
+        if candidate.named || candidate.fills {
+            found.push(candidate);
+        }
     }
-    Ok(info.rcMonitor)
+    found
+}
+
+fn is_shown(window: HWND) -> bool {
+    let mut cloaked = 0u32;
+    // SAFETY: plain queries; `cloaked` outlives the call and has the size given.
+    unsafe {
+        if !IsWindowVisible(window).as_bool() || IsIconic(window).as_bool() {
+            return false;
+        }
+        // Store apps that are not in use stay "visible" but cloaked.
+        let _ = DwmGetWindowAttribute(
+            window,
+            DWMWA_CLOAKED,
+            (&raw mut cloaked).cast(),
+            size_of::<u32>() as u32,
+        );
+    }
+    cloaked == 0
+}
+
+fn has_game_name(window: HWND) -> bool {
+    let (mut class, mut title) = ([0u16; 64], [0u16; 64]);
+    // SAFETY: plain queries into buffers whose length is passed along.
+    let (class_length, title_length) = unsafe {
+        (
+            GetClassNameW(window, &mut class),
+            GetWindowTextW(window, &mut title),
+        )
+    };
+    let text = |buffer: &[u16], length: i32| {
+        String::from_utf16_lossy(&buffer[..(length.max(0) as usize).min(buffer.len())])
+    };
+    is_game(&text(&class, class_length), &text(&title, title_length))
+}
+
+/// The class keeps out browser tabs about the game.
+fn is_game(class: &str, title: &str) -> bool {
+    class == "UnrealWindow"
+        && (title.trim().starts_with("TFT") || title.contains("Teamfight Tactics"))
+}
+
+fn fills_monitor(window: HWND) -> bool {
+    let mut rect = RECT::default();
+    // SAFETY: plain queries; `rect` outlives the call.
+    let (style, extended) = unsafe {
+        if GetWindowRect(window, &mut rect).is_err() {
+            return false;
+        }
+        (
+            GetWindowLongPtrW(window, GWL_STYLE) as u32,
+            GetWindowLongPtrW(window, GWL_EXSTYLE) as u32,
+        )
+    };
+    // A maximised program has a title bar. The desktop and overlays of other
+    // programs also fill the screen, but they are tools or let clicks through.
+    let other = WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+    style & WS_CAPTION.0 != WS_CAPTION.0
+        && extended & other.0 == 0
+        && monitor_of(window).is_some_and(|area| {
+            rect.left <= area.left
+                && rect.top <= area.top
+                && rect.right >= area.right
+                && rect.bottom >= area.bottom
+        })
 }
 
 /// Whether the top left part of a window there could be seen and dragged. The
@@ -106,11 +230,9 @@ pub fn on_a_screen([x, y]: [f32; 2]) -> bool {
     !unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONULL) }.is_invalid()
 }
 
-/// Captures `roi` of the monitor showing the foreground window (the game),
-/// enlarged `scale` times because OCR struggles with small text.
-/// The result is kept within `max_side` pixels.
-pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
-    let area = monitor_area()?;
+/// Captures `roi` of a monitor, enlarged `scale` times because OCR struggles
+/// with small text. The result is kept within `max_side` pixels.
+pub fn capture(area: RECT, roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
     let (screen_w, screen_h) = (
         (area.right - area.left) as f32,
         (area.bottom - area.top) as f32,
@@ -322,6 +444,87 @@ mod tests {
     }
 
     #[test]
+    fn the_game_is_found_wherever_the_focus_is() {
+        let candidate = |id: isize, named, fills, active| Candidate {
+            window: HWND(id as *mut c_void),
+            named,
+            fills,
+            active,
+        };
+        let picked = |windows: &[Candidate]| pick(windows).map(|window| window.0 as isize);
+        // A film over the second monitor has the focus, the game keeps its name.
+        let film = candidate(1, false, true, true);
+        let game = candidate(2, true, true, false);
+        assert_eq!(picked(&[film, game]), Some(2));
+        // In a window it is still the game.
+        let film = candidate(1, false, true, false);
+        let game = candidate(2, true, false, false);
+        assert_eq!(picked(&[film, game]), Some(2));
+        // Without the name: the one in use, then the topmost.
+        let film = candidate(1, false, true, false);
+        let game = candidate(2, false, true, true);
+        assert_eq!(picked(&[film, game]), Some(2));
+        let game = candidate(1, false, true, false);
+        let other = candidate(2, false, true, false);
+        assert_eq!(picked(&[game, other]), Some(1));
+        assert_eq!(picked(&[]), None);
+    }
+
+    #[test]
+    fn only_the_game_has_its_name() {
+        assert!(is_game("UnrealWindow", "TFT  "));
+        assert!(is_game("UnrealWindow", "Teamfight Tactics"));
+        assert!(!is_game("Chrome_WidgetWin_1", "TFT comps - Google Chrome"));
+        assert!(!is_game("UnrealWindow", "Epic Games Launcher"));
+        assert!(!is_game("Window Class", WINDOW_TITLE));
+    }
+
+    #[test]
+    fn tells_real_windows_apart() {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_OVERLAPPEDWINDOW, WS_POPUP,
+            WS_VISIBLE,
+        };
+        use windows::core::w;
+        let screen = monitor_of(HWND::default()).unwrap();
+        let open = |extended, style, less: i32| {
+            // SAFETY: the system's own window class; destroyed below.
+            unsafe {
+                CreateWindowExW(
+                    extended,
+                    w!("STATIC"),
+                    w!("test"),
+                    style | WS_VISIBLE,
+                    screen.left,
+                    screen.top,
+                    screen.right - screen.left - less,
+                    screen.bottom - screen.top - less,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+            }
+            .unwrap()
+        };
+        let plain = WINDOW_EX_STYLE(0);
+        let borderless = open(plain, WS_POPUP, 0);
+        let small = open(plain, WS_POPUP, 9);
+        let framed = open(plain, WS_OVERLAPPEDWINDOW, 0);
+        let drawing = open(WS_EX_TRANSPARENT, WS_POPUP, 0);
+        assert!(is_shown(borderless) && fills_monitor(borderless));
+        assert!(!fills_monitor(small));
+        assert!(!fills_monitor(framed));
+        assert!(!fills_monitor(drawing));
+        assert!(windows().iter().any(|found| found.window == borderless));
+        for window in [borderless, small, framed, drawing] {
+            // SAFETY: created above by this thread.
+            unsafe { DestroyWindow(window) }.unwrap();
+        }
+        assert!(!is_shown(borderless));
+    }
+
+    #[test]
     fn a_place_far_away_is_on_no_screen() {
         assert!(on_a_screen([0.0, 0.0]));
         assert!(!on_a_screen([90_000.0, 90_000.0]));
@@ -347,7 +550,7 @@ mod tests {
     #[test]
     fn captures_and_respects_the_size_limit() {
         let roi = Roi::new(0.25, 0.25, 0.5, 0.25);
-        let image = capture(roi, 2, 300).unwrap();
+        let image = capture(monitor_area().unwrap(), roi, 2, 300).unwrap();
         assert!(image.width <= 300 && image.width > image.height);
         assert_eq!(
             image.pixels.len(),

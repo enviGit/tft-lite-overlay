@@ -31,7 +31,7 @@ use windows::Win32::{
 use crate::{
     bench::{self, ARENA, ARENA_MAX_SIDE, Component},
     board::{SeenTrait, read_panel},
-    capture::{SeeThrough, capture, keep_on_top},
+    capture::{SeeThrough, capture, keep_on_top, monitor_area},
     hud::{self, ROUND, TRAIT_ROWS},
     icons::Pack,
     lang::tr,
@@ -332,8 +332,9 @@ impl Worker {
     fn scan_augments(&mut self) -> Result<Cards, String> {
         let roi = self.config().augments;
         let ocr = self.ocr()?;
+        let area = monitor_area()?;
         let see_through = SeeThrough::new();
-        let image = capture(roi, 2, ocr.max_side)?;
+        let image = capture(area, roi, 2, ocr.max_side)?;
         drop(see_through);
         let lines = ocr.read(&image)?;
         Ok(find_augments(&lines, &self.augments))
@@ -346,23 +347,24 @@ impl Worker {
         let Some(ocr) = &self.ocr else {
             return Err(tr("brak OCR", "no OCR").into());
         };
+        let area = monitor_area()?;
         let see_through = SeeThrough::new();
-        let panel = capture(config.traits, 2, ocr.max_side)?;
-        let shop = capture(config.shop, 2, ocr.max_side)?;
-        let round = capture(ROUND, 1, hud::ROUND_SIDE)?;
-        let rows = capture(TRAIT_ROWS, 1, hud::ROWS_SIDE)?;
-        let level = capture(hud::LEVEL, 1, hud::LEVEL_SIDE)?;
-        let gold = capture(hud::GOLD, 1, hud::GOLD_SIDE)?;
+        let panel = capture(area, config.traits, 2, ocr.max_side)?;
+        let shop = capture(area, config.shop, 2, ocr.max_side)?;
+        let round = capture(area, ROUND, 1, hud::ROUND_SIDE)?;
+        let rows = capture(area, TRAIT_ROWS, 1, hud::ROWS_SIDE)?;
+        let level = capture(area, hud::LEVEL, 1, hud::LEVEL_SIDE)?;
+        let gold = capture(area, hud::GOLD, 1, hud::GOLD_SIDE)?;
         let bench = config
             .items
             .filter(|_| !config.components.is_empty())
-            .map(|roi| capture(roi, 1, ITEMS_MAX_SIDE))
+            .map(|roi| capture(area, roi, 1, ITEMS_MAX_SIDE))
             .transpose()?;
         let arena = bench
             .as_ref()
-            .map(|_| capture(ARENA, 1, ARENA_MAX_SIDE))
+            .map(|_| capture(area, ARENA, 1, ARENA_MAX_SIDE))
             .transpose()?;
-        let small_shop = capture(config.shop, 1, ocr.max_side)?;
+        let small_shop = capture(area, config.shop, 1, ocr.max_side)?;
         // All pictures are taken, so the overlay hides for the shortest time.
         drop(see_through);
         let mut shop = ocr.read(&shop)?;
