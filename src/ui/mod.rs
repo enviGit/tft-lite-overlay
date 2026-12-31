@@ -1221,11 +1221,15 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
     header
 }
 
-fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {
-    if comp.notes.is_empty() {
+/// Tips of the guide. Those for the start are left out where they are shown
+/// with the early board.
+fn comp_notes(ui: &mut egui::Ui, comp: &Comp, with_opening: bool) {
+    let opening = comp.opening.iter().filter(|_| with_opening);
+    let notes: Vec<&str> = opening.chain(&comp.notes).map(|note| note.get()).collect();
+    if notes.is_empty() {
         return;
     }
     section(ui, tr("Porady", "Tips"), |ui| {
-        paragraphs(ui, comp.notes.iter().map(|note| note.get()));
+        paragraphs(ui, notes.into_iter());
     });
 }

@@ -19,7 +19,7 @@ A small, fast overlay for Teamfight Tactics. One native `.exe` written in Rust: 
 
 - **Start** - click what the first rounds dropped and see which comps fit and why: items to craft, artifacts, radiants, emblems, duplicators
 - **Augments** - press one key to see one overall grade (S to D, with plus and minus) for the three offered augments and the best pick for your comp; rerolls update on their own
-- **Board** - positioning, who to play on stage 2, carousel priority, first items, best in slot, 3-star targets and late game swaps
+- **Board** - positioning, the plan for stage 2: who to play, collect and swap in, carousel priority, first items, best in slot, good emblems, 3-star targets and late game swaps
 - **Encounters** - pick the one your game opened with and comps that suit it move up
 - **Hints** - after a scan: a paying Twisted Fate hand in your shop, or one champion missing to unlock another
 - **Patch arrows** - what got better or worse since the last patch

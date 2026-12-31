@@ -358,6 +358,15 @@ pub struct Comp {
     /// Name of the main carry.
     #[serde(default)]
     pub carry: Option<String>,
+    /// What to do on stage 2, in the words of the guide.
+    #[serde(default)]
+    pub opening: Option<Text>,
+    /// Kinds of augments to look for, best first: items, econ, combat...
+    #[serde(default)]
+    pub augment_kinds: Vec<String>,
+    /// The item that the guide is built around, mostly an emblem.
+    #[serde(default)]
+    pub main_item: Option<String>,
     /// Stage 2 board. Its items are the ones worth building first.
     #[serde(default)]
     pub early: Vec<UnitItems>,

@@ -38,7 +38,7 @@ pub fn show(
             ))
             .color(MUTED),
         );
-        comp_notes(ui, comp);
+        comp_notes(ui, comp, true);
         return header;
     };
 
@@ -62,7 +62,7 @@ pub fn show(
             ui.add_space(4.0);
         }
     });
-    comp_notes(ui, comp);
+    comp_notes(ui, comp, true);
     for (title, entries) in [
         (tr("Kiedy rollować", "When to roll"), &plan.roll),
         (tr("Zmiana planu", "Change of plan"), &plan.reset),

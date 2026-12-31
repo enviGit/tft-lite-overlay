@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1
+
+**What to play before the comp is there.**
+
+- **Early game** on the Board tab opens with the guide's plan for stage 2: win or lose streak, what to slam, whom to unlock. It used to be at the very bottom.
+- **Collect from the start** lists cheap champions and 3-star targets of the final comp that the early board does not show. The bar asks for them too on stages 1 and 2.
+- **If someone is missing** names cheap champions with the same traits.
+- **Good emblems** for every comp: the ones of the guide first, then those that take a trait of the final board to its next step. An emblem you hold is marked, and it now counts more when it completes a step.
+- **Augments to look for** gives the order: items, econ, combat, hero or emblem.
+- Tips start with the general advice of the guide, which was not shown before.
+- A guide without an early board takes it from another variant of the same comp.
+
 ## 0.4.0
 
 **Your comp in the game's Team Planner.**

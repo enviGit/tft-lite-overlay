@@ -190,9 +190,9 @@ impl Store {
             .filter(|synced| synced.set == data.set)
             .unwrap_or_default();
 
-        let comps = all_comps(&data, &synced);
+        let (comps, leads) = all_comps(&data, &synced);
         Self {
-            leads: find_leads(&comps),
+            leads,
             names: Names::new(&data),
             comps,
             synced,
@@ -266,8 +266,7 @@ impl Store {
             }
             self.synced.format = FORMAT;
             self.synced.fetched = now();
-            self.comps = all_comps(&self.data, &self.synced);
-            self.leads = find_leads(&self.comps);
+            (self.comps, self.leads) = all_comps(&self.data, &self.synced);
             if let Err(e) = write_json(self.synced_path.as_deref(), &self.synced) {
                 errors.push(format!("{}: {e}", tr("zapis", "saving")));
             }
@@ -514,8 +513,28 @@ fn favourite_key(comp: &Comp) -> String {
     format!("{}#{}", comp.source, comp.name)
 }
 
-fn all_comps(data: &DataSet, synced: &Synced) -> Vec<Comp> {
-    synced.comps.iter().chain(&data.comps).cloned().collect()
+/// Every guide, and for each the one it is a variant of.
+fn all_comps(data: &DataSet, synced: &Synced) -> (Vec<Comp>, Vec<usize>) {
+    let mut comps: Vec<Comp> = synced.comps.iter().chain(&data.comps).cloned().collect();
+    let leads = find_leads(&comps);
+    share_openings(&mut comps, &leads);
+    (comps, leads)
+}
+
+/// The same champions are played on the way to all variants of a comp, so a
+/// guide that says nothing about the start borrows from another one.
+fn share_openings(comps: &mut [Comp], leads: &[usize]) {
+    for at in 0..comps.len() {
+        if !comps[at].early.is_empty() {
+            continue;
+        }
+        let twin = (0..comps.len()).find(|i| leads[*i] == leads[at] && !comps[*i].early.is_empty());
+        if let Some(twin) = twin {
+            let (early, opening) = (comps[twin].early.clone(), comps[twin].opening.clone());
+            comps[at].early = early;
+            comps[at].opening = opening;
+        }
+    }
 }
 
 /// Two guides to the same comp: played the same way with at most one champion
@@ -928,6 +947,16 @@ mod tests {
         assert_eq!(store.variants(count + 1), [count + 1]);
         assert_eq!(store.comp_name(count), "Twin");
         assert!(store.comp_name(first).starts_with("Twin, "));
+
+        // A guide without an early board takes the one of its variant only.
+        let early = vec![crate::model::UnitItems {
+            name: "Jax".into(),
+            items: Vec::new(),
+        }];
+        store.comps[count].early = early;
+        share_openings(&mut store.comps, &store.leads);
+        assert_eq!(store.comps[first].early[0].name, "Jax");
+        assert!(store.comps[count + 1].early.is_empty());
 
         // The star stays with the comp whichever variant is open.
         store.toggle_favourite(first);

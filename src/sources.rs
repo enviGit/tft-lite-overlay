@@ -30,7 +30,7 @@ const ACADEMY_COMPS: &str = "https://tftacademy.com/api/tierlist/comps";
 const GAME_DATA: &str =
     "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
 /// Raised when more is kept, so that older copies are downloaded again.
-pub const FORMAT: u32 = 4;
+pub const FORMAT: u32 = 5;
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -259,6 +259,7 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
         #[serde(default)]
         tips: Vec<Tip>,
         main_champion: Option<Id>,
+        main_item: Option<Id>,
         #[serde(default)]
         early_comp: Vec<Unit>,
         #[serde(default)]
@@ -269,6 +270,10 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
         augments: Vec<Id>,
         #[serde(default)]
         overlay_augments: Vec<Id>,
+        #[serde(default)]
+        augment_types: Vec<String>,
+        #[serde(default)]
+        augments_tip: String,
     }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -356,6 +361,16 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
         if board.is_empty() {
             continue;
         }
+        // Advice for the start is shown with the early board, not with the rest.
+        let advice = guide.tips.iter().filter(|tip| !tip.tip.trim().is_empty());
+        let (opening, later): (Vec<&Tip>, Vec<&Tip>) =
+            advice.partition(|tip| matches!(tip.stage.as_str(), "Stage 1" | "Stage 2"));
+        let text = |tip: &Tip| format!("{}: {}", tip.stage, tip.tip.trim());
+        let opening: Vec<String> = opening.into_iter().map(text).collect();
+        let general = guide.augments_tip.trim();
+        let general = (!general.is_empty()).then(|| format!("General: {general}"));
+        let notes = general.into_iter().chain(later.into_iter().map(text));
+        let notes = notes.map(Text::english).collect();
         let mut traits: Vec<_> = counts.into_iter().filter(|(_, n)| *n >= 2).collect();
         traits.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
         comps.push(Comp {
@@ -367,12 +382,13 @@ fn academy_comps(raw: &[u8], lookup: &Lookup) -> Result<Vec<Comp>, String> {
             style: guide.style,
             traits: traits.into_iter().map(|(name, _)| name.clone()).collect(),
             board,
-            notes: guide
-                .tips
-                .into_iter()
-                .map(|tip| Text::english(format!("{}: {}", tip.stage, tip.tip)))
-                .collect(),
+            notes,
+            opening: (!opening.is_empty()).then(|| Text::english(opening.join("\n"))),
+            augment_kinds: guide.augment_types,
             carry: guide.main_champion.and_then(|id| champion(&id.api_name)),
+            main_item: guide
+                .main_item
+                .and_then(|id| lookup.items.get(&id.api_name).cloned()),
             early: with_items(&guide.early_comp),
             alt_builds: with_items(&guide.alt_builds),
             augments: augments(&guide.augments),
@@ -435,7 +451,8 @@ mod tests {
              "carousel":[{"apiName":"DA_Component_BFSword"}],
              "augments":[{"apiName":"DA_SoloPlate","disabled":false},{"apiName":"DA_Nope"}],
              "overlayAugments":[{"apiName":"DA_TradeSector"}],
-             "tips":[{"stage":"Stage 2","tip":"Win"}]},
+             "mainItem":{"apiName":"DA_KDA19_Emblem"},"augmentTypes":["ECON","ITEMS"],"augmentsTip":"Slam items.",
+             "tips":[{"stage":"Stage 2","tip":"Win"},{"stage":"Stage 3","tip":"Roll"},{"stage":"Stage 4","tip":""}]},
             {"title":"Draft","set":19,"tier":"S","isPublic":false,"compSlug":"d","finalComp":[]}]}"#;
         let comps = academy_comps(raw, &Lookup::new(&embedded())).unwrap();
         assert_eq!(comps.len(), 1);
@@ -445,7 +462,11 @@ mod tests {
         assert_eq!(comp.board[0].items, ["Deathblade"]);
         assert_eq!((comp.board[1].row, comp.board[1].col), (3, 6));
         assert_eq!(comp.board[1].alternatives, ["K'Sante"]);
-        assert_eq!(comp.notes[0].get(), "Stage 2: Win");
+        assert_eq!(comp.opening.as_ref().unwrap().get(), "Stage 2: Win");
+        let notes: Vec<&str> = comp.notes.iter().map(Text::get).collect();
+        assert_eq!(notes, ["General: Slam items.", "Stage 3: Roll"]);
+        assert_eq!(comp.augment_kinds, ["ECON", "ITEMS"]);
+        assert_eq!(comp.main_item.as_deref(), Some("K/DA Emblem"));
         assert_eq!(comp.carry.as_deref(), Some("Qiyana"));
         assert_eq!(comp.early[0].items, ["Hand Of Justice"]);
         assert_eq!(comp.carousel, ["B.F. Sword"]);

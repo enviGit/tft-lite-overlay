@@ -138,8 +138,12 @@ pub enum Why {
     Guide { unit: String },
     /// The item suits this champion, though the guide builds another.
     Suits { unit: String },
+    /// The guide is built around the item.
+    Core,
     /// An emblem of a trait the comp plays.
     Trait { name: String },
+    /// An emblem that takes a trait of the final board to its next step.
+    Step { name: String, to: usize },
     /// A duplicator for a champion the comp takes to 3 stars.
     Reroll { unit: String },
     /// A full duplicator for the expensive champion the comp is built around.
@@ -358,6 +362,50 @@ pub fn early_units(comp: &Comp) -> (Vec<&str>, Vec<&str>) {
     names.partition(|name| comp.board.iter().any(|unit| unit.name == *name))
 }
 
+/// Champions of the final comp, besides the early board, that are worth
+/// collecting from the first rounds on: cheap ones and 3-star targets.
+pub fn collect_early<'a>(store: &Store, comp: &'a Comp) -> Vec<&'a str> {
+    let wanted = comp.board.iter().filter(|unit| {
+        let mut champions = store.data.champions.iter();
+        let champion = champions.find(|champion| champion.name == unit.name);
+        champion.is_some_and(|champion| {
+            let target = unit.stars.is_some_and(|stars| stars >= 3);
+            champion.unlock.is_none()
+                && (champion.cost <= 2 || champion.cost == 3 && target)
+                && comp.early.iter().all(|early| early.name != unit.name)
+        })
+    });
+    wanted.map(|unit| unit.name.as_str()).collect()
+}
+
+/// Cheap champions that keep the traits of the early board going when one of
+/// it does not show up, the best first. Worked out from the traits.
+pub fn early_substitutes<'a>(store: &'a Store, comp: &Comp) -> Vec<&'a str> {
+    let on_board = |name: &str| comp.early.iter().any(|unit| unit.name == name);
+    let champions = &store.data.champions;
+    let board: Vec<_> = champions.iter().filter(|c| on_board(&c.name)).collect();
+    // How much a trait gains: 2 when it is active, 1 when one is missing.
+    let gain = |name: &String| {
+        let count = board.iter().filter(|c| c.traits.contains(name)).count();
+        let known = store.data.traits.iter().find(|known| known.name == *name);
+        let first = known.and_then(|known| known.thresholds.first());
+        first.map_or(0, |needed| {
+            let needed = usize::from(*needed).max(2);
+            usize::from(count >= needed) * 2 + usize::from(count > 0 && count + 1 == needed)
+        })
+    };
+    let collected = collect_early(store, comp);
+    let mut found: Vec<(usize, u8, &str)> = champions
+        .iter()
+        .filter(|c| c.cost <= 2 && c.unlock.is_none())
+        .filter(|c| !on_board(&c.name) && !collected.contains(&c.name.as_str()))
+        .map(|c| (c.traits.iter().map(gain).sum(), c.cost, c.name.as_str()))
+        .filter(|(gain, _, _)| *gain >= 2)
+        .collect();
+    found.sort_by_key(|(gain, cost, name)| (std::cmp::Reverse(*gain), *cost, *name));
+    found.into_iter().take(4).map(|(_, _, name)| name).collect()
+}
+
 /// Traits that these champions switch on, the biggest first.
 pub fn active_traits<'a>(store: &'a Store, units: &[UnitItems]) -> Vec<(&'a str, usize)> {
     let names: BTreeSet<&str> = units.iter().map(|unit| unit.name.as_str()).collect();
@@ -384,7 +432,8 @@ pub fn active_traits<'a>(store: &'a Store, units: &[UnitItems]) -> Vec<(&'a str,
 }
 
 /// Champions still to find, those on sale first, then the cheapest. On stages
-/// 1 and 2 it is the early board, if the guide has one.
+/// 1 and 2 it is the early board, if the guide has one, and then whoever is
+/// worth collecting for later.
 pub fn buy_list(store: &Store, comp: &Comp, opener: &Opener, round: Option<Round>) -> Vec<String> {
     let early = round.is_some_and(|round| round.stage <= 2) && !comp.early.is_empty();
     let names: BTreeSet<&String> = if early {
@@ -392,12 +441,22 @@ pub fn buy_list(store: &Store, comp: &Comp, opener: &Opener, round: Option<Round
     } else {
         comp.board.iter().map(|unit| &unit.name).collect()
     };
+    let later = early.then(|| collect_early(store, comp));
+    let later = later.into_iter().flatten().map(str::to_owned);
     let mut missing: Vec<String> = names
         .into_iter()
-        .filter(|name| !opener.has(name))
         .cloned()
+        .chain(later)
+        .filter(|name| !opener.has(name))
         .collect();
-    missing.sort_by_key(|name| (!opener.shop.contains(name), store.champion_cost(name)));
+    let on_early_board = |name: &String| comp.early.iter().any(|unit| unit.name == *name);
+    missing.sort_by_key(|name| {
+        (
+            !opener.shop.contains(name),
+            early && !on_early_board(name),
+            store.champion_cost(name),
+        )
+    });
     missing
 }
 
@@ -424,7 +483,7 @@ fn reasons(store: &Store, comp: &Comp, opener: &Opener) -> Vec<Reason> {
                 ItemKind::Component => return None,
                 ItemKind::Finished => finished_item(store, comp, name)?,
                 ItemKind::Artifact | ItemKind::Radiant => special_item(store, comp, name)?,
-                ItemKind::Emblem => emblem(comp, name)?,
+                ItemKind::Emblem => emblem(store, comp, name)?,
                 ItemKind::Duplicator => duplicator(store, comp, name, *held)?,
             };
             Some(Reason {
@@ -452,7 +511,7 @@ fn reasons(store: &Store, comp: &Comp, opener: &Opener) -> Vec<Reason> {
 /// this, so it follows from what the encounter gives and what the comp needs.
 fn encounter_fit(store: &Store, comp: &Comp, encounter: &Encounter) -> Option<(Why, f32)> {
     let named = |note: &crate::lang::Text| note.get().contains(&encounter.name);
-    if comp.notes.iter().any(named) {
+    if comp.opening.iter().chain(&comp.notes).any(named) {
         let why = Why::Encounter {
             favour: None,
             augments: 0,
@@ -493,7 +552,10 @@ fn encounter_fit(store: &Store, comp: &Comp, encounter: &Encounter) -> Option<(W
                 .iter()
                 .flat_map(|unit| &unit.items)
                 .chain(builds.flat_map(|unit| &unit.items));
-            f32::from(u8::from(items.any(|item| item.ends_with(" Emblem"))))
+            let core = comp.main_item.iter().any(|item| item.ends_with(" Emblem"));
+            f32::from(u8::from(
+                core || items.any(|item| item.ends_with(" Emblem")),
+            ))
         }
         Favour::Items => {
             let holders = comp.board.iter().filter(|unit| unit.items.len() >= 3);
@@ -595,9 +657,56 @@ fn guide_holder(comp: &Comp, item: &str) -> Option<String> {
         .map(|unit| (*unit).clone())
 }
 
-fn emblem(comp: &Comp, item: &str) -> Option<(Why, f32)> {
+/// Emblems worth having in a comp: those of the guide first, then those that
+/// the final board is one champion short of.
+pub fn good_emblems(store: &Store, comp: &Comp) -> Vec<Reason> {
+    let rank = |reason: &Reason| match &reason.why {
+        Why::Core => usize::MAX,
+        Why::Guide { .. } => usize::MAX - 1,
+        Why::Step { to, .. } => *to,
+        _ => 0,
+    };
+    let items = store.data.items.iter();
+    let mut found: Vec<Reason> = items
+        .filter(|item| item.kind() == Some(ItemKind::Emblem))
+        .filter_map(|item| {
+            let (why, worth) = emblem(store, comp, &item.name)?;
+            let item = item.name.clone();
+            Some(Reason { item, why, worth })
+        })
+        .filter(|reason| rank(reason) > 0)
+        .collect();
+    found.sort_by_key(|reason| std::cmp::Reverse(rank(reason)));
+    found.truncate(4);
+    found
+}
+
+/// The trait of an emblem and the step that one more of it reaches.
+fn next_step(store: &Store, comp: &Comp, item: &str) -> Option<(String, usize)> {
+    let wanted = item.strip_suffix(" Emblem")?;
+    let mut traits = store.data.traits.iter();
+    let known = traits.find(|known| known.name.eq_ignore_ascii_case(wanted))?;
+    let on_board = |name: &String| comp.board.iter().any(|unit| unit.name == *name);
+    let champions = store.data.champions.iter();
+    let champions = champions.filter(|c| c.traits.contains(&known.name) && on_board(&c.name));
+    let worn = comp.board.iter().flat_map(|unit| &unit.items);
+    let count = champions.count() + worn.filter(|worn| *worn == item).count();
+    let next = count + 1;
+    let step = known.thresholds.iter().any(|step| usize::from(*step) == next);
+    (count > 0 && step && !known.varies).then(|| (known.name.clone(), next))
+}
+
+fn emblem(store: &Store, comp: &Comp, item: &str) -> Option<(Why, f32)> {
+    if comp.main_item.as_deref() == Some(item) {
+        return Some((Why::Core, GUIDE_ITEM));
+    }
     if let Some(unit) = guide_holder(comp, item) {
         return Some((Why::Guide { unit }, GUIDE_ITEM));
+    }
+    if let Some((name, to)) = next_step(store, comp, item) {
+        // Two champions with a trait of their own are no plan yet.
+        let worth = if to > 2 { EMBLEM } else { EMBLEM / 2.0 };
+        return Some((Why::Step { name, to }, worth));
     }
     let wanted = item.strip_suffix(" Emblem")?;
     let position = comp
@@ -885,6 +994,7 @@ mod tests {
         let name = "K/DA".to_owned();
         assert_eq!(reason(&found, 0).unwrap().why, Why::Trait { name });
 
+
         for comp in &mut store.comps {
             for unit in &mut comp.board {
                 unit.stars = None;
@@ -985,10 +1095,11 @@ mod tests {
             items: Vec::new(),
         }];
         let round = |stage| Some(Round { stage, round: 5 });
-        assert_eq!(
-            buy_list(&store, &store.comps[0], &opener, round(2)),
-            ["Jax"]
-        );
+        let first = buy_list(&store, &store.comps[0], &opener, round(2));
+        assert!(first.contains(&"Jax".to_owned()));
+        // Then those that stay until the end; nobody expensive.
+        assert!(first.len() > 1);
+        assert!(first.iter().all(|name| store.champion_cost(name) <= Some(3)));
         assert_ne!(
             buy_list(&store, &store.comps[0], &opener, round(3)),
             ["Jax"]
@@ -1020,8 +1131,57 @@ mod tests {
         let active = active_traits(&store, &store.comps[0].early);
         assert!(active.iter().all(|(_, count)| *count == 2));
         assert!(active.contains(&("Heartsteel", 2)), "{active:?}");
+        // Someone else with the trait can take the place of either.
+        let others = early_substitutes(&store, &store.comps[0]);
+        assert!(!others.is_empty());
+        for name in others {
+            assert!(!names.iter().any(|known| known == name));
+            assert!(store.champion_cost(name) <= Some(2));
+        }
         // One champion alone switches on nothing worth telling.
         assert!(active_traits(&store, &store.comps[0].early[..1]).is_empty());
+    }
+
+    #[test]
+    fn good_emblems_come_from_the_guide_and_from_missing_traits() {
+        let mut store = Store::for_tests();
+        let names = |store: &Store| -> Vec<String> {
+            let found = good_emblems(store, &store.comps[0]);
+            found.into_iter().map(|reason| reason.item).collect()
+        };
+        // Four Renegades on the board, the next step is five.
+        let found = good_emblems(&store, &store.comps[0]);
+        assert_eq!(found[0].item, "Renegade Emblem");
+        let name = "Renegade".to_owned();
+        assert_eq!(found[0].why, Why::Step { name, to: 5 });
+        // Three of True Damage need two more, so an emblem changes nothing.
+        assert!(!names(&store).contains(&"True Damage Emblem".to_owned()));
+
+        // The guide has the last word.
+        store.comps[0].main_item = Some("True Damage Emblem".into());
+        store.comps[0].alt_builds = vec![UnitItems {
+            name: "Qiyana".into(),
+            items: vec!["K/DA Emblem".into()],
+        }];
+        let first = ["True Damage Emblem", "K/DA Emblem", "Renegade Emblem"];
+        assert_eq!(names(&store)[..3], first);
+        let held = opener(&[("True Damage Emblem", 1)], &[]);
+        let found = suggest(&store, &held);
+        assert_eq!(reason(&found, 0).unwrap().why, Why::Core);
+    }
+
+    #[test]
+    fn cheap_champions_of_the_comp_are_collected_from_the_start() {
+        let mut store = Store::for_tests();
+        let comp = store.comps.iter().position(|c| c.name.starts_with("Qiyana"));
+        let comp = comp.unwrap();
+        // Evelynn is a 3-star target too, but has to be unlocked first.
+        assert_eq!(collect_early(&store, &store.comps[comp]), ["Qiyana", "Gragas"]);
+        store.comps[comp].early = vec![UnitItems {
+            name: "Qiyana".into(),
+            items: Vec::new(),
+        }];
+        assert_eq!(collect_early(&store, &store.comps[comp]), ["Gragas"]);
     }
 
     #[test]

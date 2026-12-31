@@ -490,6 +490,17 @@ pub fn list(ui: &mut egui::Ui, title: &str, rows: impl FnOnce(&mut egui::Ui)) {
     rows_card(ui, card_width(ui), rows);
 }
 
+/// A line of text among the rows of a `list`, as tall as it needs to be.
+pub fn note_row(ui: &mut egui::Ui, first: bool, text: &str) {
+    let left = ui.cursor().left() + 12.0;
+    let frame = egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 8));
+    let rect = frame.show(ui, |ui| ui.label(text)).response.rect;
+    if !first {
+        let line = [pos2(left, rect.top()), pos2(rect.right(), rect.top())];
+        ui.painter().line_segment(line, Stroke::new(1.0, LINE));
+    }
+}
+
 /// Leaves room for the scroll bar.
 fn card_width(ui: &egui::Ui) -> f32 {
     let right = ui.max_rect().right().min(ui.clip_rect().right()) - 10.0;

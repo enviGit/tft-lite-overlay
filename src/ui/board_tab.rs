@@ -16,7 +16,7 @@ use crate::{
     lang::tr,
     model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin},
     store::Store,
-    suggest::{self, Opener, plan_b},
+    suggest::{self, Opener, Why, plan_b},
 };
 
 const STAR: Color32 = Color32::from_rgb(255, 214, 110);
@@ -72,6 +72,8 @@ pub fn show(
         );
     }
 
+    emblems(ui, &view, comp, opener);
+
     let three_stars: Vec<&BoardUnit> = comp
         .board
         .iter()
@@ -110,7 +112,7 @@ pub fn show(
 
     augments(ui, &view, *selected);
     let next = alternatives(ui, &view, opener, *selected);
-    comp_notes(ui, comp);
+    comp_notes(ui, comp, false);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
     if let Some(next) = next {
         *selected = next;
@@ -146,14 +148,15 @@ fn unit_items(ui: &mut egui::Ui, view: &View<'_>, unit: &str, items: &[String]) 
     }
 }
 
-/// Who to play on stage 2, what to take from the carousel and who holds the
-/// first items. Without a
-/// published priority, the components of the carry's items are shown.
+/// What to do in the first rounds: the plan of the guide, who to play and
+/// collect, what to take from the carousel and who holds the first items.
+/// Without a published priority, the components of the carry's items are shown.
 fn early_game(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
-    let (title, names) = if comp.carousel.is_empty() {
+    let store = view.store;
+    let (carousel, components) = if comp.carousel.is_empty() {
         (
             tr("Karuzela (komponenty carry)", "Carousel (carry components)"),
-            carry_components(view.store, comp),
+            carry_components(store, comp),
         )
     } else {
         (
@@ -161,60 +164,127 @@ fn early_game(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp) {
             comp.carousel.iter().map(String::as_str).collect(),
         )
     };
-    let holders = comp.early.iter().filter(|unit| !unit.items.is_empty());
-    let holders: Vec<_> = holders.collect();
-    if names.is_empty() && comp.early.is_empty() {
+    let (keep, replace) = suggest::early_units(comp);
+    // The traits belong to the whole board, so only one line names them.
+    let traits: Vec<String> = suggest::active_traits(store, &comp.early)
+        .into_iter()
+        .map(|(name, count)| format!("{} {count}", store.local(name)))
+        .collect();
+    let traits = traits.join(", ");
+    let (first_note, second_note) = if keep.is_empty() {
+        ("", traits.as_str())
+    } else {
+        (traits.as_str(), "")
+    };
+    let rows = [
+        (
+            tr("Etap 2, zostają do końca", "Stage 2, stay in the comp"),
+            first_note,
+            keep,
+        ),
+        (
+            tr("Etap 2, później do wymiany", "Stage 2, replaced later"),
+            second_note,
+            replace,
+        ),
+        (
+            tr("Zbieraj od początku", "Collect from the start"),
+            tr("Są w końcowym składzie", "They are in the final comp"),
+            suggest::collect_early(store, comp),
+        ),
+        (
+            tr("Gdy kogoś brakuje", "If someone is missing"),
+            tr("Mają te same traity", "They share the traits"),
+            suggest::early_substitutes(store, comp),
+        ),
+        (carousel, "", components),
+    ];
+    if comp.opening.is_none() && rows.iter().all(|(_, _, names)| names.is_empty()) {
         return;
     }
-    let (keep, replace) = suggest::early_units(comp);
-    let traits: Vec<String> = suggest::active_traits(view.store, &comp.early)
-        .into_iter()
-        .map(|(name, count)| format!("{} {count}", view.store.local(name)))
-        .collect();
     theme::list(ui, tr("Początek gry", "Early game"), |ui| {
         let mut first = true;
-        // The traits belong to the whole board, so only one line names them.
-        let mut traits = traits.join(", ");
-        for (title, units) in [
-            (
-                tr("Etap 2, zostają do końca", "Stage 2, stay in the comp"),
-                keep,
-            ),
-            (
-                tr("Etap 2, później do wymiany", "Stage 2, replaced later"),
-                replace,
-            ),
-        ] {
-            if units.is_empty() {
-                continue;
-            }
-            theme::row(ui, first, title, &std::mem::take(&mut traits), |ui| {
-                for name in units.into_iter().rev() {
-                    view.icon(ui, name, 26.0, false);
-                }
-            });
+        if let Some(opening) = &comp.opening {
+            theme::note_row(ui, true, opening.get());
             first = false;
         }
-        if !names.is_empty() {
-            theme::row(ui, first, title, "", |ui| {
+        for (title, note, names) in rows {
+            if names.is_empty() {
+                continue;
+            }
+            theme::row(ui, std::mem::take(&mut first), title, note, |ui| {
                 // Rows are filled from the right edge.
                 for name in names.into_iter().rev() {
                     view.icon(ui, name, 26.0, false);
                 }
             });
-            first = false;
         }
-        for unit in holders {
+        for unit in comp.early.iter().filter(|unit| !unit.items.is_empty()) {
             let title = format!("{} {}", tr("Pierwsze itemy:", "First items:"), unit.name);
-            theme::row(ui, first, &title, "", |ui| {
+            theme::row(ui, std::mem::take(&mut first), &title, "", |ui| {
                 for item in unit.items.iter().rev() {
                     view.icon(ui, item, 26.0, false);
                 }
                 view.icon(ui, &unit.name, 26.0, false);
             });
-            first = false;
+        }
+        if !comp.augment_kinds.is_empty() {
+            let kinds: Vec<&str> = comp.augment_kinds.iter().map(|k| augment_kind(k)).collect();
+            let title = tr("Jakich augmentów szukać", "Augments to look for");
+            theme::row(ui, std::mem::take(&mut first), title, "", |ui| {
+                ui.label(kinds.join(" > "));
+            });
         }
     });
+}
+
+/// Emblems to craft or pick, with the reason. Those in hand are marked.
+fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
+    let store = view.store;
+    let found = suggest::good_emblems(store, comp);
+    if found.is_empty() {
+        return;
+    }
+    theme::list(ui, tr("Dobre emblematy", "Good emblems"), |ui| {
+        for (index, reason) in found.iter().enumerate() {
+            let mut holder = None;
+            let note = match &reason.why {
+                Why::Guide { unit } => {
+                    holder = Some(unit);
+                    tr("Z poradnika", "From the guide").to_owned()
+                }
+                Why::Step { name, to } => format!(
+                    "{} {} {} > {to}",
+                    tr("Z traitów:", "From the traits:"),
+                    store.local(name),
+                    to - 1
+                ),
+                _ => tr("Kompozycja jest na nim oparta", "The comp is built around it").to_owned(),
+            };
+            let title = store.local(&reason.item);
+            theme::row(ui, index == 0, title, &note, |ui| {
+                // Rows are filled from the right edge.
+                view.icon(ui, &reason.item, 26.0, false);
+                if let Some(unit) = holder {
+                    view.icon(ui, unit, 26.0, false);
+                }
+                if opener.items.contains_key(&reason.item) {
+                    ui.label(RichText::new(tr("masz", "you have it")).color(ACCENT));
+                }
+            });
+        }
+    });
+}
+
+fn augment_kind(kind: &str) -> &str {
+    match kind {
+        "ITEMS" => tr("itemy", "items"),
+        "ECON" => tr("ekonomia", "econ"),
+        "COMBAT" => tr("walka", "combat"),
+        "HERO" => tr("bohater", "hero"),
+        "EMBLEM" => tr("emblemat", "emblem"),
+        other => other,
+    }
 }
 
 fn carry_components<'a>(store: &'a Store, comp: &Comp) -> Vec<&'a str> {

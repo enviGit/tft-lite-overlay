@@ -75,6 +75,19 @@ function Send-Click([int]$X, [int]$Y) {
     Start-Sleep -Milliseconds 300
 }
 
+# Turns the mouse wheel down over the middle of the overlay.
+function Send-Scroll([int]$Steps) {
+    $rect = New-Object Native+Rect
+    [void][Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($rect.Left + 200), ($rect.Top + 400)
+    Start-Sleep -Milliseconds 200
+    for ($i = 0; $i -lt $Steps; $i++) {
+        [Native]::mouse_event(0x800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 80
+    }
+    Start-Sleep -Milliseconds 700
+}
+
 [Drawing.Icon]::ExtractAssociatedIcon($Exe).ToBitmap().Save((Join-Path $Out "exe-icon.png"))
 
 function Start-Overlay([string]$Tab) {
@@ -230,6 +243,10 @@ foreach ($shot in @(
     Save-Screen $shot.Name
     if ($shot.Name -eq "board-prism") {
         Send-Click 200 62; Save-Screen "board-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "board-prism"
+    }
+    if ($shot.Name -in "board", "board-pl") {
+        Send-Scroll 4; Save-Screen "$($shot.Name)-early"
+        Send-Scroll 5; Save-Screen "$($shot.Name)-emblems"
     }
     if ($shot.Name -eq "variants") {
         Send-Click 200 62; Save-Screen "variants-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "variants-1"
