@@ -254,7 +254,10 @@ mod tests {
     fn locked_champions_do_not_dilute_the_shop() {
         let store = Store::for_tests();
         let all = store.data.shop.as_ref().unwrap().champions;
+        let dear = store.data.champions.iter().filter(|c| c.cost > 5).count() as u32;
         for (cost, all) in (1_u8..).zip(all) {
+            // The table counts exact costs, but the shop has no slot above 5.
+            let all = all + if cost == 5 { dear } else { 0 };
             assert_eq!(store.on_sale(cost, |_| true), all, "cost {cost}");
             assert!(store.on_sale(cost, |_| false) < all, "cost {cost}");
         }

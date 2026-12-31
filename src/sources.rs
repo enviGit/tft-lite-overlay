@@ -21,9 +21,7 @@ use windows::{
 
 use crate::{
     lang::{Text, tr},
-    model::{
-        BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin, DataSet, Tier, UnitItems,
-    },
+    model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin, DataSet, Tier, UnitItems},
 };
 
 const ACADEMY_AUGMENTS: &str = "https://tftacademy.com/api/tierlist/augments";

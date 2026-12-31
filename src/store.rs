@@ -10,11 +10,8 @@ use serde::Serialize;
 
 use crate::{
     lang::{is_english, tr},
-    model::{
-        BOARD_COLS, BOARD_ROWS, Comp, DataSet, Encounter, Item, Tier, UserSettings,
-        grade,
-    },
-    sources::{Before, FORMAT, Scores, SyncResult, Synced, now},
+    model::{BOARD_COLS, BOARD_ROWS, Comp, DataSet, Encounter, Item, Tier, UserSettings, grade},
+    sources::{Before, FORMAT, SyncResult, Synced, now},
 };
 
 const EMBEDDED: &str = include_str!("../data/set19.json");
@@ -1004,6 +1001,7 @@ mod tests {
             None => EMBEDDED.to_owned(),
         };
         let mut comp = store.data.comps[0].clone();
+        comp.name = "Downloaded".into();
         comp.tier = Some(Tier::A);
         let mut better = comp.clone();
         better.tier = Some(Tier::S);
@@ -1047,7 +1045,7 @@ mod tests {
         store.save_settings().unwrap();
         store.save_settings().unwrap();
 
-        let mut store = Store::load_from(None, Some(path.clone()));
+        let store = Store::load_from(None, Some(path.clone()));
         assert!(!store.synced.is_stale(19));
         assert_eq!(tier(&store), Some(Tier::A));
 
