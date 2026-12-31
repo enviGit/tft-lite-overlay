@@ -140,9 +140,9 @@ impl Drill {
         // The carry, or else the most expensive champion still missing.
         let cost = |goal: &&Goal| store.data.champions[goal.champion].cost;
         let open = goals.iter().filter(|goal| goal.start < goal.wanted);
-        let carry = open.clone().find(|goal| {
-            comp.carry.as_ref() == Some(&store.data.champions[goal.champion].name)
-        });
+        let carry = open
+            .clone()
+            .find(|goal| comp.carry.as_ref() == Some(&store.data.champions[goal.champion].name));
         let target = carry.or_else(|| open.max_by_key(cost))?;
         let champion = &store.data.champions[target.champion];
         let target = Question {

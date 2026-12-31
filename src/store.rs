@@ -1003,7 +1003,12 @@ mod tests {
         // Without the second source its leftovers go, and Riot's patch counts.
         assert!(store.synced.pro.is_empty());
         let patch = store.patch().unwrap();
-        assert!(store.data.data_version.starts_with(&patch["Patch ".len()..]));
+        assert!(
+            store
+                .data
+                .data_version
+                .starts_with(&patch["Patch ".len()..])
+        );
         let next = Store::load_from(None, settings);
         assert_eq!(next.data.updated, "2999-01-01");
         fs::remove_dir_all(dir).unwrap();

@@ -22,7 +22,7 @@ use crate::{
     trainer::{Drill, REROLL, Random, SECONDS, SLOTS, Setup, stars, usual_setup},
 };
 
-const TICK: Duration = Duration::from_millis(100);
+const TICK: Duration = Duration::from_millis(200);
 const LEVELS: std::ops::RangeInclusive<u8> = 4..=10;
 
 #[derive(Default)]
@@ -215,8 +215,8 @@ fn shop(ui: &mut egui::Ui, view: &View, drill: &mut Drill, width: f32) {
                 painter.rect_filled(rect, 8.0, egui::Color32::from_black_alpha(140));
             }
             // On the press, like in the game: a release may come too late.
-            let pressed = response.is_pointer_button_down_on()
-                && ui.input(|i| i.pointer.primary_pressed());
+            let pressed =
+                response.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_pressed());
             if pressed {
                 bought = Some(slot);
             }
@@ -322,10 +322,15 @@ fn result(ui: &mut egui::Ui, view: &View, drill: &Drill) -> bool {
             stars(owned) > stars(goal.start) && stars(owned) >= 2
         });
         let title = tr("Ulepszone postacie", "Upgraded champions");
+        let upgraded: Vec<_> = upgraded
+            .filter_map(|goal| store.data.champions.get(goal.champion))
+            .collect();
         theme::row(ui, false, title, "", |ui| {
-            let names = upgraded.filter_map(|goal| store.data.champions.get(goal.champion));
-            for champion in names {
+            for champion in &upgraded {
                 view.icon(ui, &champion.name, 26.0, false);
+            }
+            if upgraded.is_empty() {
+                value(ui, tr("brak", "none").to_owned());
             }
         });
     });

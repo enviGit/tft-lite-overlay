@@ -24,7 +24,8 @@ use std::{
 
 use eframe::egui::{
     self, Align, Align2, Button, CornerRadius, FontId, Frame, Layout, Margin, Panel, Pos2,
-    ResizeDirection, RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, Vec2, ViewportCommand, pos2, vec2,
+    ResizeDirection, RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, Vec2, ViewportCommand,
+    pos2, vec2,
 };
 
 use crate::{
@@ -995,7 +996,10 @@ impl App {
                 let slider = Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false);
                 self.settings_dirty |= ui.add(slider).changed();
             });
-            let name = tr("Oceny augmentów na kartach w grze", "Augment grades on the cards in the game");
+            let name = tr(
+                "Oceny augmentów na kartach w grze",
+                "Augment grades on the cards in the game",
+            );
             theme::row(ui, false, name, "", |ui| {
                 self.settings_dirty |= theme::toggle(ui, &mut settings.draw_grades);
             });
@@ -1293,9 +1297,10 @@ fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
             &mut keys.augments
         }),
         (tr("Odczytaj grę", "Read the game"), |keys| &mut keys.state),
-        (tr("Plan na planszy w grze", "Plan on the board of the game"), |keys| {
-            &mut keys.board
-        }),
+        (
+            tr("Plan na planszy w grze", "Plan on the board of the game"),
+            |keys| &mut keys.board,
+        ),
     ];
     let mut changed = false;
     for (index, (name, action)) in actions.into_iter().enumerate() {
@@ -1441,7 +1446,9 @@ fn comp_header(
     let line = UiBuilder::new()
         .max_rect(line)
         .layout(Layout::left_to_right(Align::Center));
-    ui.scope_builder(line, |ui| {
+    // A scope would move the cursor back into the card.
+    {
+        let ui = &mut ui.new_child(line);
         header.back = ui.button(tr("Lista", "List")).clicked();
         badge(ui, 22.0, current.tier);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1461,7 +1468,7 @@ fn comp_header(
                 ui.add(egui::Label::new(name).truncate());
             });
         });
-    });
+    }
     let mode = mode_label(store.settings.mode);
     let text = match store.comp_stat(*selected) {
         Some(stat) => format!(

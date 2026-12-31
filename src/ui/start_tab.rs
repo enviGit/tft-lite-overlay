@@ -18,12 +18,7 @@ use crate::{
 };
 
 /// Returns true when the player is done here.
-pub fn show(
-    ui: &mut egui::Ui,
-    view: &View,
-    opener: &mut Opener,
-    hints: &mut Vec<Hint>,
-) -> bool {
+pub fn show(ui: &mut egui::Ui, view: &View, opener: &mut Opener, hints: &mut Vec<Hint>) -> bool {
     let mut done = false;
     let store = view.store;
     ui.horizontal(|ui| {

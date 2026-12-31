@@ -7,8 +7,7 @@ use eframe::egui::{
 };
 
 use super::{
-    ACCENT, GOLD, MUTED, Tab, View, augments_tab, badge, hints,
-    board_button,
+    ACCENT, GOLD, MUTED, Tab, View, augments_tab, badge, board_button, hints,
     odds_panel::percent,
     splash::Side,
     start_tab::{self, check_mark, explain, item_row},
@@ -404,7 +403,9 @@ fn playing(
         let line = UiBuilder::new()
             .max_rect(line)
             .layout(Layout::left_to_right(Align::Center));
-        ui.scope_builder(line, |ui| {
+        // A scope would move the cursor back into the card.
+        {
+            let ui = &mut ui.new_child(line);
             badge(ui, 20.0, comp.tier);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
@@ -418,7 +419,7 @@ fn playing(
                     ui.add(Label::new(name).truncate());
                 });
             });
-        });
+        }
     }
     headline(ui, view, first, rect.with_min_y(rect.top() + bar));
     for line in rest.iter().take(MORE) {

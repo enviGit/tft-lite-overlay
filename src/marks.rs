@@ -363,7 +363,9 @@ fn compose(drawing: &Drawing, size: [i32; 2]) -> Option<Canvas> {
             units,
             icons,
         } => {
-            let ids = units.iter().flat_map(|unit| unit.id.iter().chain(&unit.items));
+            let ids = units
+                .iter()
+                .flat_map(|unit| unit.id.iter().chain(&unit.items));
             let ids: HashSet<&str> = ids.map(String::as_str).collect();
             let icons = icons.as_ref().map(|dir| Pack::pick(dir, &ids));
             let icons = icons.unwrap_or_default();
@@ -375,7 +377,13 @@ fn compose(drawing: &Drawing, size: [i32; 2]) -> Option<Canvas> {
             }
             let middle = screen.board(3_f32.sqrt() * 3.25, -1.5);
             let scale = screen.height / 1080.0;
-            canvas.label(middle, 34.0 * scale, None, Some((caption.as_str(), WHITE)), false);
+            canvas.label(
+                middle,
+                34.0 * scale,
+                None,
+                Some((caption.as_str(), WHITE)),
+                false,
+            );
             Some(canvas)
         }
         Drawing::Grades(grades) => {
@@ -491,8 +499,8 @@ impl Canvas {
         let clip = |value: f32, start: i32, size: usize| {
             (value as i32 - start).clamp(0, size as i32) as usize
         };
-        let columns = clip(left - 1.0, self.left, self.width)
-            ..clip(right + 2.0, self.left, self.width);
+        let columns =
+            clip(left - 1.0, self.left, self.width)..clip(right + 2.0, self.left, self.width);
         for row in clip(top - 1.0, self.top, self.height)..clip(bottom + 2.0, self.top, self.height)
         {
             let y = self.top as f32 + row as f32 + 0.5;
@@ -517,7 +525,9 @@ impl Canvas {
         };
         let ends = |axis: usize| {
             let values = points.iter().map(|point| point[axis]);
-            values.fold((f32::MAX, f32::MIN), |(low, high), v| (low.min(v), high.max(v)))
+            values.fold((f32::MAX, f32::MIN), |(low, high), v| {
+                (low.min(v), high.max(v))
+            })
         };
         let ((left, right), (top, bottom)) = (ends(0), ends(1));
         self.paint([left, top, right, bottom], |x, y| {
@@ -540,7 +550,14 @@ impl Canvas {
         });
     }
 
-    fn rounded(&mut self, rect: [f32; 4], radius: f32, color: Color, alpha: f32, line: Option<f32>) {
+    fn rounded(
+        &mut self,
+        rect: [f32; 4],
+        radius: f32,
+        color: Color,
+        alpha: f32,
+        line: Option<f32>,
+    ) {
         self.paint(rect, |x, y| {
             let away = rounded_distance(rect, radius, x, y);
             Some((color, cover(outline(away, line)) * alpha))
@@ -621,7 +638,13 @@ impl Canvas {
             self.text(middle, 0.5, height * 0.74, grade, DARK);
         }
         if let Some((text, color)) = text {
-            self.text([left + grade_width + gap, center[1]], 0.0, size, text, color);
+            self.text(
+                [left + grade_width + gap, center[1]],
+                0.0,
+                size,
+                text,
+                color,
+            );
         }
         if framed {
             self.rounded(rect, radius, GOLD, 1.0, Some(height * 0.07));
@@ -636,7 +659,9 @@ fn cover(distance: f32) -> f32 {
 
 /// Keeps only a line of this width inside the edge.
 fn outline(distance: f32, line: Option<f32>) -> f32 {
-    line.map_or(distance, |width| (distance + width / 2.0).abs() - width / 2.0)
+    line.map_or(distance, |width| {
+        (distance + width / 2.0).abs() - width / 2.0
+    })
 }
 
 fn square([x, y]: [f32; 2], half: f32) -> [f32; 4] {

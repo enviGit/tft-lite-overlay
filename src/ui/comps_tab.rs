@@ -60,9 +60,8 @@ fn row(ui: &mut egui::Ui, view: &View, opener: &Opener, index: usize, current: b
     let mut rect = row.rect.shrink2(vec2(10.0, 0.0));
     let strip = row.rect.with_max_x(row.rect.left() + ART);
     let carry = comp.carry.as_ref();
-    let painted = carry.is_some_and(|carry| {
-        view.splash(ui.painter(), strip, carry, Side::Left, 0.95)
-    });
+    let painted =
+        carry.is_some_and(|carry| view.splash(ui.painter(), strip, carry, Side::Left, 0.95));
     if let Some(carry) = carry.filter(|_| !painted) {
         let icon = Rect::from_center_size(strip.center(), vec2(28.0, 28.0));
         view.paint(ui.painter(), carry, icon);

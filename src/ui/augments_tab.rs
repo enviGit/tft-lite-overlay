@@ -217,13 +217,7 @@ pub fn show(
 }
 
 /// Returns where the row is.
-fn row(
-    ui: &mut egui::Ui,
-    view: &View,
-    index: usize,
-    comp: Option<usize>,
-    best: bool,
-) -> Rect {
+fn row(ui: &mut egui::Ui, view: &View, index: usize, comp: Option<usize>, best: bool) -> Rect {
     let store = view.store;
     let Some(augment) = store.data.augments.get(index) else {
         return Rect::NOTHING;

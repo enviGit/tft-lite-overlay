@@ -20,12 +20,7 @@ use crate::{
 
 const STAR: Color32 = Color32::from_rgb(255, 214, 110);
 
-pub fn show(
-    ui: &mut egui::Ui,
-    view: &View<'_>,
-    selected: &mut usize,
-    opener: &Opener,
-) {
+pub fn show(ui: &mut egui::Ui, view: &View<'_>, selected: &mut usize, opener: &Opener) {
     let store = view.store;
     let Some(comp) = store.comps.get(*selected) else {
         return;

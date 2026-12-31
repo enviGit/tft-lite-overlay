@@ -2,7 +2,7 @@
 
 Native Windows overlay, meant to stay light on older PCs with Windows 10 x64.
 
-- Repaint only on input, capture only on a hotkey. Effects (`theme::progress`) last about a second and stop repainting. The one exception for capturing is following augment rerolls after an augment scan, which ends by itself. The region preview (`src/preview.rs`) lives for 6 seconds. The roll-down trainer redraws ten times a second, but only while its clock runs. No other timers, no keyboard hooks or game memory access.
+- Repaint only on input, capture only on a hotkey. Effects (`theme::progress`) last about a second and stop repainting. The one exception for capturing is following augment rerolls after an augment scan, which ends by itself. The region preview (`src/preview.rs`) lives for 6 seconds. The roll-down trainer redraws five times a second, but only while its clock runs. No other timers, no keyboard hooks or game memory access.
 - `src/marks.rs` draws on the game: a layered window that lets clicks through, painted once in software and destroyed when it is not needed. The board goes away after 30 seconds. Only things known before the game belong there (positions, items, grades), never anything that reacts to the fight. It is removed before every scan.
 - Splash art (`src/art.rs`) is downloaded when a champion is first shown, cached per patch, and only the last 40 pictures stay in memory.
 - Target is always `x86_64-pc-windows-msvc`. Prefer pure Rust or `windows` crate APIs over C/C++ dependencies.
