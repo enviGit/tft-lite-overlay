@@ -113,18 +113,32 @@ fn level_up(
     })
 }
 
+/// How a comp rolls: from which level, what stays in the bank, and the least
+/// gold worth spending.
+pub struct RollPlan {
+    pub from: u8,
+    pub keep: u32,
+    pub least: u32,
+}
+
 /// Rerolls spend what is above the highest interest from their level on; the
 /// others save until level 8 and spend it all there.
+pub fn roll_plan(store: &Store, comp: &Comp) -> RollPlan {
+    let (from, keep, least) = match tempo(store, comp).map(|plan| plan.id.as_str()) {
+        Some("reroll1") => (5, BANK, 2),
+        Some("reroll2") => (6, BANK, 2),
+        Some("reroll3") => (7, BANK, 2),
+        _ => (8, 0, 20),
+    };
+    RollPlan { from, keep, least }
+}
+
 fn roll(store: &Store, comp: &Comp, opener: &Opener, calculator: &Calculator) -> Option<Advice> {
     if !calculator.knows_gold() {
         return None;
     }
-    let (from, keep, least) = match tempo(store, comp)?.id.as_str() {
-        "reroll1" => (5, BANK, 2),
-        "reroll2" => (6, BANK, 2),
-        "reroll3" => (7, BANK, 2),
-        _ => (8, 0, 20),
-    };
+    tempo(store, comp)?;
+    let RollPlan { from, keep, least } = roll_plan(store, comp);
     let question = calculator.question(store, comp, |unit| opener.has(unit))?;
     let spend = question.gold.saturating_sub(keep);
     if question.level < from || question.missing() == 0 || spend < least {

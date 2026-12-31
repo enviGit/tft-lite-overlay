@@ -7,6 +7,9 @@ mod extras_tab;
 mod hints;
 mod now_tab;
 mod odds_panel;
+mod on_game;
+mod practice_tab;
+mod splash;
 mod start_tab;
 mod tempo_tab;
 mod theme;
@@ -20,11 +23,12 @@ use std::{
 };
 
 use eframe::egui::{
-    self, Align, Button, CornerRadius, Frame, Layout, Margin, Panel, Pos2, ResizeDirection,
-    RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, Vec2, ViewportCommand, pos2, vec2,
+    self, Align, Align2, Button, CornerRadius, FontId, Frame, Layout, Margin, Panel, Pos2,
+    ResizeDirection, RichText, ScrollArea, Sense, Slider, Stroke, UiBuilder, Vec2, ViewportCommand, pos2, vec2,
 };
 
 use crate::{
+    art::Gallery,
     bench::Component,
     board,
     capture::keep_on_top,
@@ -42,6 +46,7 @@ use crate::{
     update::{self, Release},
 };
 
+use splash::Side;
 use theme::{
     ACCENT, GOLD, LINE, MUTED, WARN, badge, bold, card, cost_color, heading, paragraphs, section,
     tier_color,
@@ -66,9 +71,10 @@ pub enum Tab {
     /// Corrects what the player holds.
     Held,
     Comps,
-    /// One comp: its board and items, or its levels and rolls.
+    /// One comp: its board and items, its levels and rolls, or a drill.
     Board,
     Tempo,
+    Practice,
     Augments,
     Extras,
     Settings,
@@ -83,6 +89,7 @@ impl Tab {
                 "--tab=comps" => return Tab::Comps,
                 "--tab=board" => return Tab::Board,
                 "--tab=tempo" => return Tab::Tempo,
+                "--tab=practice" => return Tab::Practice,
                 "--tab=augments" => return Tab::Augments,
                 "--tab=extras" => return Tab::Extras,
                 "--tab=settings" => return Tab::Settings,
@@ -101,7 +108,7 @@ impl Tab {
     fn entry(self) -> Self {
         match self {
             Tab::Held => Tab::Now,
-            Tab::Board | Tab::Tempo => Tab::Comps,
+            Tab::Board | Tab::Tempo | Tab::Practice => Tab::Comps,
             Tab::Extras => Tab::Augments,
             other => other,
         }
@@ -131,6 +138,7 @@ struct Moved {
 struct View<'a> {
     store: &'a Store,
     icons: Option<&'a Icons>,
+    art: &'a Gallery,
 }
 
 pub struct App {
@@ -172,6 +180,8 @@ pub struct App {
     /// The numbers of the scan regions are on show in Options.
     regions_open: bool,
     extras: extras_tab::State,
+    practice: practice_tab::State,
+    art: Gallery,
     /// Place of the window in the last frame, for saving it at the end.
     place: Option<egui::Rect>,
     preview: Preview,
@@ -258,6 +268,8 @@ impl App {
             hints: Vec::new(),
             regions_open: false,
             extras: extras_tab::State::default(),
+            practice: practice_tab::State::default(),
+            art: Gallery::default(),
             place: None,
             preview: Preview::default(),
             unfolded: now_tab::Unfolded::default(),
@@ -426,6 +438,7 @@ impl App {
                 self.fresh &= !self.augments.live;
                 self.augments.scanned = None;
                 self.augments.update(&self.store, found);
+                self.draw_grades();
                 self.open_tab(Tab::Now);
                 self.set_visible(true, ctx);
             }
@@ -435,7 +448,26 @@ impl App {
                 if self.augments.scanned.is_some() {
                     self.augments.update(&self.store, cards);
                 }
+                if live {
+                    self.draw_grades();
+                }
             }
+            Event::Board => {
+                // The open guide counts only while it can be seen.
+                let guide = matches!(self.tab, Tab::Board | Tab::Tempo | Tab::Practice);
+                let comp = if self.visible && guide {
+                    Some(self.viewed)
+                } else {
+                    self.chosen.then_some(self.comp)
+                };
+                let view = View {
+                    store: &self.store,
+                    icons: self.icons.as_ref(),
+                    art: &self.art,
+                };
+                self.hotkeys.draw(Some(on_game::board(&view, comp)));
+            }
+            Event::Art { id, pixels, last } => self.art.receive(ctx, id, pixels, last),
             Event::State(Ok(scan)) => {
                 let nothing =
                     scan.traits.is_empty() && scan.shop.is_empty() && scan.items.is_empty();
@@ -567,6 +599,9 @@ impl App {
         self.visible = visible;
         if visible {
             self.play_opening();
+        } else {
+            // Hidden means out of the way altogether.
+            self.hotkeys.draw(None);
         }
         let position = if visible {
             self.position
@@ -577,6 +612,22 @@ impl App {
             PARKED
         };
         ctx.send_viewport_cmd(ViewportCommand::OuterPosition(position));
+    }
+
+    /// Puts the grades on the cards of the game.
+    fn draw_grades(&self) {
+        let cards = self.augments.scanned.filter(|_| self.augments.live);
+        if !self.store.settings.draw_grades {
+            return;
+        }
+        let view = View {
+            store: &self.store,
+            icons: self.icons.as_ref(),
+            art: &self.art,
+        };
+        let comp = self.chosen.then_some(self.comp);
+        self.hotkeys
+            .draw(cards.map(|cards| on_game::grades(&view, cards, comp)));
     }
 
     /// Back to the size of the first start, in the middle of the screen.
@@ -672,6 +723,7 @@ impl App {
         let view = View {
             store: &self.store,
             icons: self.icons.as_ref(),
+            art: &self.art,
         };
         let game = now_tab::Game {
             opener: &mut self.opener,
@@ -686,6 +738,9 @@ impl App {
         let output = now_tab::show(ui, &view, game, plan, self.folded);
         if let Some(comp) = output.pick {
             self.choose(comp);
+        }
+        if output.draw {
+            self.hotkeys.toggle_board();
         }
         if output.forget {
             self.chosen = false;
@@ -722,8 +777,12 @@ impl App {
     fn page(&mut self, ui: &mut egui::Ui) {
         match self.tab {
             Tab::Held => {
-                let icons = self.icons.as_ref();
-                if start_tab::show(ui, &self.store, icons, &mut self.opener, &mut self.hints) {
+                let view = View {
+                    store: &self.store,
+                    icons: self.icons.as_ref(),
+                    art: &self.art,
+                };
+                if start_tab::show(ui, &view, &mut self.opener, &mut self.hints) {
                     self.open_tab(Tab::Now);
                 }
             }
@@ -731,6 +790,7 @@ impl App {
                 let view = View {
                     store: &self.store,
                     icons: self.icons.as_ref(),
+                    art: &self.art,
                 };
                 let plan = self.chosen.then_some(self.comp);
                 if let Some(comp) = comps_tab::show(ui, &view, &self.opener, plan) {
@@ -738,11 +798,12 @@ impl App {
                     self.open_tab(Tab::Board);
                 }
             }
-            Tab::Board | Tab::Tempo => self.guide(ui),
+            Tab::Board | Tab::Tempo | Tab::Practice => self.guide(ui),
             Tab::Extras => {
                 let view = View {
                     store: &self.store,
                     icons: self.icons.as_ref(),
+                    art: &self.art,
                 };
                 let comp = self.chosen.then_some(self.comp);
                 extras_tab::show(ui, &view, &mut self.extras, comp);
@@ -754,25 +815,37 @@ impl App {
     /// Everything about one comp.
     fn guide(&mut self, ui: &mut egui::Ui) {
         let plan = self.chosen.then_some(self.comp);
-        let header = comp_header(ui, &self.store, &mut self.viewed, plan);
+        let view = View {
+            store: &self.store,
+            icons: self.icons.as_ref(),
+            art: &self.art,
+        };
+        let header = comp_header(ui, &view, &mut self.viewed, plan);
+        let pages = [Tab::Board, Tab::Tempo, Tab::Practice];
         let names = [
             tr("Plansza i itemy", "Board and items"),
             tr("Poziomy i rolowanie", "Levels and rolls"),
+            tr("Trening", "Practice"),
         ];
-        let current = usize::from(self.tab == Tab::Tempo);
-        if let Some(index) = theme::segments(ui, 150.0, &names, current) {
-            self.open_tab([Tab::Board, Tab::Tempo][index]);
-        }
+        let current = pages.iter().position(|page| *page == self.tab);
+        let clicked = theme::segments(ui, 140.0, &names, current.unwrap_or(0));
         ui.add_space(4.0);
-        let icons = self.icons.as_ref();
-        if current == 0 {
-            board_tab::show(ui, &self.store, icons, &mut self.viewed, &self.opener);
-        } else {
-            let view = View {
-                store: &self.store,
-                icons,
-            };
-            tempo_tab::show(ui, &view, self.viewed, &self.opener, &mut self.calculator);
+        match self.tab {
+            Tab::Tempo => {
+                tempo_tab::show(ui, &view, self.viewed, &self.opener, &mut self.calculator);
+            }
+            Tab::Practice => {
+                if let Some(comp) = self.store.comps.get(self.viewed) {
+                    practice_tab::show(ui, &view, comp, &mut self.practice);
+                }
+            }
+            _ => board_tab::show(ui, &view, &mut self.viewed, &self.opener),
+        }
+        if let Some(index) = clicked {
+            self.open_tab(pages[index]);
+        }
+        if header.draw {
+            self.hotkeys.toggle_board();
         }
         if header.star {
             self.store.toggle_favourite(self.viewed);
@@ -921,6 +994,10 @@ impl App {
                 ui.visuals_mut().selection.bg_fill = GOLD; // the filled part
                 let slider = Slider::new(&mut settings.opacity, 0.3..=1.0).show_value(false);
                 self.settings_dirty |= ui.add(slider).changed();
+            });
+            let name = tr("Oceny augmentów na kartach w grze", "Augment grades on the cards in the game");
+            theme::row(ui, false, name, "", |ui| {
+                self.settings_dirty |= theme::toggle(ui, &mut settings.draw_grades);
             });
             theme::row(ui, false, tr("Efekty", "Effects"), "", |ui| {
                 if theme::toggle(ui, &mut settings.effects) {
@@ -1134,10 +1211,14 @@ impl eframe::App for App {
                         }
                         // Owns its scroll area, because its list is virtualised.
                         if self.tab == Tab::Augments {
+                            let view = View {
+                                store: &self.store,
+                                icons: self.icons.as_ref(),
+                                art: &self.art,
+                            };
                             augments_tab::show(
                                 ui,
-                                &self.store,
-                                self.icons.as_ref(),
+                                &view,
                                 &mut self.augments,
                                 self.chosen.then_some(self.comp),
                                 rarity,
@@ -1152,7 +1233,12 @@ impl eframe::App for App {
         if large {
             resize_grip(ui);
         }
-        self.fit_window(&ui.ctx().clone());
+        let ctx = ui.ctx().clone();
+        self.fit_window(&ctx);
+        // The same patch as the icons.
+        let version = &self.store.data.data_version;
+        self.art
+            .load(&ctx, self.store.cache_dir(), version, &self.sender);
 
         // Wait for the mouse button, so dragging a slider is one write.
         if self.settings_dirty && !ui.ctx().input(|i| i.pointer.any_down()) {
@@ -1201,12 +1287,15 @@ impl eframe::App for App {
 }
 
 fn key_picker(ui: &mut egui::Ui, keys: &mut Keys) -> bool {
-    let actions: [(&str, KeyOf); 3] = [
+    let actions: [(&str, KeyOf); 4] = [
         (tr("Pokaż / ukryj", "Show / hide"), |keys| &mut keys.show),
         (tr("Tylko augmenty", "Augments only"), |keys| {
             &mut keys.augments
         }),
         (tr("Odczytaj grę", "Read the game"), |keys| &mut keys.state),
+        (tr("Plan na planszy w grze", "Plan on the board of the game"), |keys| {
+            &mut keys.board
+        }),
     ];
     let mut changed = false;
     for (index, (name, action)) in actions.into_iter().enumerate() {
@@ -1297,6 +1386,8 @@ struct Header {
     play: bool,
     /// Mark the comp as a favourite, or no longer.
     star: bool,
+    /// Show it on the board of the game, or no longer.
+    draw: bool,
 }
 
 /// Chooses between guides to the same comp, if there is more than one.
@@ -1330,20 +1421,30 @@ fn variant_switch(ui: &mut egui::Ui, store: &Store, selected: &mut usize) {
 /// Name and results of a comp, with what can be done with it.
 fn comp_header(
     ui: &mut egui::Ui,
-    store: &Store,
+    view: &View,
     selected: &mut usize,
     plan: Option<usize>,
 ) -> Header {
     let mut header = Header::default();
+    let store = view.store;
     let Some(current) = store.comps.get(*selected) else {
         return header;
     };
-    ui.horizontal(|ui| {
-        ui.set_min_height(28.0);
+    let width = (ui.available_width() - 10.0).max(300.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 72.0), Sense::hover());
+    ui.painter().rect_filled(rect, 8.0, theme::CARD);
+    if let Some(carry) = &current.carry {
+        let art = rect.with_min_x(rect.left() + width * 0.42);
+        view.splash(ui.painter(), art, carry, Side::Right, 0.8);
+    }
+    let line = rect.shrink2(vec2(9.0, 7.0)).with_max_y(rect.top() + 37.0);
+    let line = UiBuilder::new()
+        .max_rect(line)
+        .layout(Layout::left_to_right(Align::Center));
+    ui.scope_builder(line, |ui| {
         header.back = ui.button(tr("Lista", "List")).clicked();
-        badge(ui, 20.0, current.tier);
+        badge(ui, 22.0, current.tier);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.add_space(10.0); // clear of the scroll bar, like the cards
             if plan == Some(*selected) {
                 let text = RichText::new(tr("Twój plan", "Your plan"));
                 ui.label(text.font(bold(13.5)).color(ACCENT));
@@ -1354,13 +1455,13 @@ fn comp_header(
             let hint = tr("Ulubiona: na górze listy", "Favourite: first on the list");
             let star = theme::star_button(ui, store.is_favourite(*selected));
             header.star = star.on_hover_text(hint).clicked();
+            header.draw = board_button(ui, store).clicked();
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                let name = RichText::new(store.comp_name(*selected)).font(bold(15.0));
+                let name = RichText::new(store.comp_name(*selected)).font(bold(17.0));
                 ui.add(egui::Label::new(name).truncate());
             });
         });
     });
-    variant_switch(ui, store, selected);
     let mode = mode_label(store.settings.mode);
     let text = match store.comp_stat(*selected) {
         Some(stat) => format!(
@@ -1370,20 +1471,31 @@ fn comp_header(
             stat.games,
             tr("gier, najbliższa plansza", "games, closest board"),
         ),
-        None => format!(
-            "{mode}: {}",
-            tr(
-                "brak statystyk dla tej kompozycji",
-                "no stats for this comp"
-            )
-        ),
+        None => current.style.clone(),
     };
     let trend = store.comp_trend(*selected);
     let text = trend.map_or(text.clone(), |(_, before)| format!("{text} | {before}"));
-    let age = store.patch().map(|age| format!(" | {age}"));
-    let text = text + &age.unwrap_or_default();
-    ui.label(RichText::new(text).small().color(MUTED));
+    let parts = [Some(text).filter(|text| !text.is_empty()), store.patch()];
+    let text: Vec<String> = parts.into_iter().flatten().collect();
+    ui.painter().with_clip_rect(rect).text(
+        pos2(rect.left() + 11.0, rect.bottom() - 17.0),
+        Align2::LEFT_CENTER,
+        text.join(" | "),
+        FontId::proportional(12.0),
+        MUTED,
+    );
+    variant_switch(ui, store, selected);
     header
+}
+
+/// Puts a comp on the board of the game.
+fn board_button(ui: &mut egui::Ui, store: &Store) -> egui::Response {
+    let hint = format!(
+        "{} ({})",
+        tr("Pokaż na planszy w grze", "Show on the board of the game"),
+        store.settings.keys.board.label()
+    );
+    theme::board_button(ui).on_hover_text(hint)
 }
 
 fn comp_notes(ui: &mut egui::Ui, comp: &Comp) {

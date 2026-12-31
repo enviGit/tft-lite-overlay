@@ -1,7 +1,12 @@
 //! Small icons packed into one texture. They are downloaded once per game
 //! patch and kept on disk as raw pixels, so starting up decodes nothing.
 
-use std::{collections::HashMap, fs, path::Path};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    io::{Read, Seek, SeekFrom},
+    path::Path,
+};
 
 use eframe::egui::{
     Color32, ColorImage, Context, Mesh, Painter, Pos2, Rect, TextureHandle, TextureOptions, Vec2,
@@ -13,12 +18,12 @@ use windows::{
         BitmapAlphaMode, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat,
         BitmapTransform, ColorManagementMode, ExifOrientationMode,
     },
-    Storage::Streams::InMemoryRandomAccessStream,
+    Storage::Streams::{IBuffer, InMemoryRandomAccessStream},
 };
 
 use crate::{bench::Component, model::DataSet, sources::Http};
 
-const CELL: usize = 40;
+pub const CELL: usize = 40;
 const COLUMNS: usize = 32;
 const CELL_BYTES: usize = CELL * CELL * 4;
 
@@ -52,6 +57,29 @@ impl Pack {
         )
     }
 
+    /// Some icons from disk as RGBA pixels, for drawing outside the window.
+    /// The pack is not kept in memory.
+    pub fn pick(dir: &Path, ids: &HashSet<&str>) -> HashMap<String, Vec<u8>> {
+        let read = || -> Option<HashMap<String, Vec<u8>>> {
+            let index = fs::read_to_string(dir.join("icons.json")).ok()?;
+            let index: Index = serde_json::from_str(&index).ok()?;
+            let mut file = fs::File::open(dir.join("icons.bin")).ok()?;
+            let mut found = HashMap::new();
+            for (cell, id) in index.ids.into_iter().enumerate() {
+                if !ids.contains(id.as_str()) {
+                    continue;
+                }
+                let mut pixels = vec![0; CELL_BYTES];
+                let start = SeekFrom::Start((cell * CELL_BYTES) as u64);
+                file.seek(start).ok()?;
+                file.read_exact(&mut pixels).ok()?;
+                found.insert(id, pixels);
+            }
+            Some(found)
+        };
+        read().unwrap_or_default()
+    }
+
     /// Templates for reading the item bench.
     pub fn components(&self, data: &DataSet) -> Vec<Component> {
         data.items
@@ -77,7 +105,8 @@ impl Pack {
         };
         let mut missing = 0;
         for (id, url) in &jobs.icons {
-            match decode(&http, url) {
+            let picture = http.buffer(url);
+            match picture.and_then(|picture| decode(&picture, CELL, CELL)) {
                 Ok(pixels) if pixels.len() == CELL_BYTES => {
                     pack.index.ids.push(id.clone());
                     pack.pixels.extend_from_slice(&pixels);
@@ -136,13 +165,14 @@ impl Jobs {
     }
 }
 
-fn decode(http: &Http, url: &str) -> windows::core::Result<Vec<u8>> {
+/// RGBA pixels of a picture file, scaled to the given size.
+pub fn decode(picture: &IBuffer, width: usize, height: usize) -> windows::core::Result<Vec<u8>> {
     let stream = InMemoryRandomAccessStream::new()?;
-    stream.WriteAsync(&http.buffer(url)?)?.join()?;
+    stream.WriteAsync(picture)?.join()?;
     stream.Seek(0)?;
     let transform = BitmapTransform::new()?;
-    transform.SetScaledWidth(CELL as u32)?;
-    transform.SetScaledHeight(CELL as u32)?;
+    transform.SetScaledWidth(width as u32)?;
+    transform.SetScaledHeight(height as u32)?;
     transform.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
     let pixels = BitmapDecoder::CreateAsync(&stream)?
         .join()?
@@ -265,9 +295,12 @@ mod tests {
                 version: "1".into(),
                 ids: vec!["a".into(), "b".into()],
             },
-            pixels: vec![7; 2 * CELL_BYTES],
+            pixels: [vec![7; CELL_BYTES], vec![8; CELL_BYTES]].concat(),
         };
         pack.save(&dir).unwrap();
+        let picked = Pack::pick(&dir, &HashSet::from(["b", "other"]));
+        assert_eq!(picked.len(), 1);
+        assert_eq!(picked["b"], vec![8; CELL_BYTES]);
         assert_eq!(Pack::load(&dir, "1").unwrap().index.ids, ["a", "b"]);
         assert!(Pack::load(&dir, "2").is_none());
         fs::write(dir.join("icons.bin"), [0; 10]).unwrap();

@@ -142,6 +142,15 @@ pub struct DataSet {
     pub rewards: Vec<Payout>,
 }
 
+impl DataSet {
+    /// Riot's number of the patch: 16.24 of 16.24.1.
+    pub fn riot_patch(&self) -> String {
+        let mut parts = self.data_version.split('.');
+        let (major, minor) = (parts.next(), parts.next());
+        [major, minor].map(Option::unwrap_or_default).join(".")
+    }
+}
+
 /// Rewards of a trait or champion that collects something.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Payout {
@@ -540,6 +549,8 @@ pub struct Keys {
     pub show: Key,
     pub augments: Key,
     pub state: Key,
+    /// Draws the plan on the board of the game.
+    pub board: Key,
 }
 
 impl Default for Keys {
@@ -548,6 +559,7 @@ impl Default for Keys {
             show: Key::F8,
             augments: Key::F9,
             state: Key::F10,
+            board: Key::F11,
         }
     }
 }
@@ -560,10 +572,27 @@ impl Keys {
     pub fn rebind(&mut self, action: KeyOf, key: Key) {
         let old = std::mem::replace(action(self), key);
         let changed: *const Key = action(self);
-        for other in [&mut self.show, &mut self.augments, &mut self.state] {
+        for other in [
+            &mut self.show,
+            &mut self.augments,
+            &mut self.state,
+            &mut self.board,
+        ] {
             if !std::ptr::eq(changed, other) && *other == key {
                 *other = old;
             }
+        }
+    }
+
+    /// Settings of older versions know nothing about the last key, and one of
+    /// the others may be on its default.
+    pub fn settle(&mut self) {
+        let taken = [self.show, self.augments, self.state];
+        let mut free = Key::ALL.into_iter().map(|(key, ..)| key);
+        if taken.contains(&self.board)
+            && let Some(key) = free.find(|key| !taken.contains(key))
+        {
+            self.board = key;
         }
     }
 }
@@ -598,6 +627,8 @@ pub struct UserSettings {
     pub window: Placement,
     /// Short animations when something opens or changes.
     pub effects: bool,
+    /// Grades of the offered augments, drawn on the cards of the game.
+    pub draw_grades: bool,
 }
 
 impl Default for UserSettings {
@@ -616,6 +647,7 @@ impl Default for UserSettings {
             favourites: BTreeSet::new(),
             window: Placement::default(),
             effects: true,
+            draw_grades: true,
         }
     }
 }
@@ -637,6 +669,16 @@ mod tests {
         );
         keys.rebind(|keys| &mut keys.state, Key::Home);
         assert_eq!(keys.state, Key::Home);
+        // The last key steps aside when an older version used it.
+        let mut old = Keys {
+            show: Key::F11,
+            ..Keys::default()
+        };
+        old.settle();
+        assert_eq!((old.show, old.board), (Key::F11, Key::F1));
+        let mut fine = Keys::default();
+        fine.settle();
+        assert_eq!(fine, Keys::default());
         // Files from older versions have no keys.
         let old: UserSettings = serde_json::from_str(r#"{"lang":"en"}"#).unwrap();
         assert_eq!(old.keys, Keys::default());

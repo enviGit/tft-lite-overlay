@@ -30,6 +30,10 @@ use crate::{
 
 const ACADEMY_AUGMENTS: &str = "https://tftacademy.com/api/tierlist/augments";
 const ACADEMY_COMPS: &str = "https://tftacademy.com/api/tierlist/comps";
+/// The second source of ratings, and the only one of statistics. Its terms ask
+/// for written permission before anything outside its own site uses the data,
+/// so nothing is requested from there until that is settled.
+const SECOND_SOURCE: bool = false;
 const METATFT_AUGMENTS: &str = "https://api-hc.metatft.com/tft-stat-api/augments_tiers";
 /// Queue 1100 is Ranked, 1160 is Double Up.
 const METATFT_COMPS: &str = "https://api-hc.metatft.com/tft-comps-api/comps_data?queue=";
@@ -44,7 +48,7 @@ const METATFT_PATCH: &str = "https://api-hc.metatft.com/tft-stat-api/patch";
 const GAME_DATA: &str =
     "https://raw.githubusercontent.com/enviGit/tft-lite-overlay/main/data/set19.json";
 /// Raised when more is kept, so that older copies are downloaded again.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 const MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 /// Augment id to its score, see [`Tier::score`].
@@ -130,15 +134,20 @@ pub fn now() -> u64 {
 
 pub struct SyncResult {
     pub academy: Result<Scores, String>,
-    pub metatft: Result<Scores, String>,
     pub comps: Result<Vec<Comp>, String>,
+    /// Text of the data file, not checked yet.
+    pub game_data: Result<String, String>,
+    /// None while the second source is switched off.
+    pub second: Option<Second>,
+}
+
+pub struct Second {
+    pub scores: Result<Scores, String>,
     pub ranked: Result<Vec<CompStat>, String>,
     pub double_up: Result<Vec<CompStat>, String>,
     pub item_fits: Result<ItemFits, String>,
     pub patch: Result<String, String>,
     pub pro: Result<Vec<ProComp>, String>,
-    /// Text of the data file, not checked yet.
-    pub game_data: Result<String, String>,
 }
 
 /// Translates the ids used by the sites into the names used here.
@@ -207,14 +216,16 @@ pub fn download(lookup: &Lookup) -> SyncResult {
     };
     SyncResult {
         academy: get(ACADEMY_AUGMENTS).and_then(|raw| academy_augments(&raw, lookup)),
-        pro: get(METATFT_PRO).and_then(|raw| metatft_pro(&raw, lookup)),
-        patch: get(METATFT_PATCH).and_then(|raw| metatft_patch(&raw)),
-        game_data: get(GAME_DATA).and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
-        metatft: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, lookup)),
         comps: get(ACADEMY_COMPS).and_then(|raw| academy_comps(&raw, lookup)),
-        ranked: stats(1100),
-        double_up: stats(1160),
-        item_fits: get(METATFT_ITEMS).and_then(|raw| metatft_items(&raw, lookup)),
+        game_data: get(GAME_DATA).and_then(|raw| String::from_utf8(raw).map_err(|e| e.to_string())),
+        second: SECOND_SOURCE.then(|| Second {
+            scores: get(METATFT_AUGMENTS).and_then(|raw| metatft_augments(&raw, lookup)),
+            ranked: stats(1100),
+            double_up: stats(1160),
+            item_fits: get(METATFT_ITEMS).and_then(|raw| metatft_items(&raw, lookup)),
+            patch: get(METATFT_PATCH).and_then(|raw| metatft_patch(&raw)),
+            pro: get(METATFT_PRO).and_then(|raw| metatft_pro(&raw, lookup)),
+        }),
     }
 }
 

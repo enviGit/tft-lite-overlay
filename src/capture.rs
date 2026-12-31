@@ -106,6 +106,22 @@ pub fn on_a_screen([x, y]: [f32; 2]) -> bool {
     !unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONULL) }.is_invalid()
 }
 
+/// Describes 32-bit pixels, row by row from the top.
+pub fn bitmap_header(width: i32, height: i32) -> BITMAPINFO {
+    BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height, // negative = top-down
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
 /// Captures `roi` of the monitor showing the foreground window (the game),
 /// enlarged `scale` times because OCR struggles with small text.
 /// The result is kept within `max_side` pixels.
@@ -125,18 +141,7 @@ pub fn capture(roi: Roi, scale: u32, max_side: u32) -> Result<Image, String> {
     let out_h = ((h as f32 * fit) as i32).max(1);
 
     let mut pixels = vec![0u8; out_w as usize * out_h as usize * 4];
-    let mut header = BITMAPINFO {
-        bmiHeader: BITMAPINFOHEADER {
-            biSize: size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: out_w,
-            biHeight: -out_h, // negative = top-down
-            biPlanes: 1,
-            biBitCount: 32,
-            biCompression: BI_RGB.0,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
+    let mut header = bitmap_header(out_w, out_h);
 
     // SAFETY: every handle is released below on all paths, and `pixels` holds
     // exactly out_w * out_h 32-bit pixels, as described by `header`.

@@ -119,7 +119,8 @@ else { Write-Warning "Icons were not downloaded" }
 
 # Pick the first key on the list for show / hide; it has to work right away.
 $settings = Join-Path $env:APPDATA "tft-lite-overlay/user.json"
-Set-Content $settings '{"lang":"en","opacity":1.0}'
+# Tall enough for all of Options.
+Set-Content $settings '{"lang":"en","opacity":1.0,"window":{"full":[20,10],"size":[530,730]}}'
 $process = Start-Overlay "settings"
 [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 5, 760
 $rect = New-Object Native+Rect
@@ -140,13 +141,13 @@ Save-Screen "effect-1"; Save-Screen "effect-2"
 Start-Sleep 1
 Send-Click 478 28 # the gear: back to Options
 Start-Sleep 1
-Send-Click 450 567 # the scan regions, drawn on the screen
+Send-Click 450 639 # the scan regions, drawn on the screen
 Start-Sleep 1
 Save-Screen "regions"
-Send-Click 465 386
+Send-Click 465 422
 Start-Sleep -Milliseconds 500
 Save-Screen "keys"
-Send-Click 465 414
+Send-Click 465 450
 Start-Sleep 1
 $keys = (Get-Content $settings -Raw | ConvertFrom-Json).keys
 "Keys after the change: $($keys | ConvertTo-Json -Compress)"
@@ -250,7 +251,7 @@ foreach ($shot in @(
     $process = Start-Overlay $shot.Tab
     Save-Screen $shot.Name
     if ($shot.Name -eq "variants") {
-        Send-Click 146 92; Send-Click 5 200; Save-Screen "variants-2"
+        Send-Click 146 133; Send-Click 5 200; Save-Screen "variants-2"
     }
     if ($shot.Name -eq "extras") {
         Send-Click 258 60; Send-Click 5 200; Save-Screen "extras-payouts"
@@ -261,7 +262,33 @@ foreach ($shot in @(
     Stop-Process $process
     $process.WaitForExit()
 }
+
+# A roll-down outside the game: D starts it and rolls, a press buys.
+Set-Content $settings '{"lang":"en","opacity":1.0}'
+$process = Start-Overlay "practice"
+Save-Screen "practice-start"
+Send-Click 500 600
+Send-Key 0x44
+for ($i = 0; $i -lt 2; $i++) { Send-Key 0x44 }
+$process.Refresh()
+$before = $process.TotalProcessorTime.TotalMilliseconds
+Start-Sleep 5
+$process.Refresh()
+"The clock of a practice: {0:N1}% of one core" -f (($process.TotalProcessorTime.TotalMilliseconds - $before) / 50)
+Save-Screen "practice"
+Send-Click 60 250
+Save-Screen "practice-bought"
+for ($i = 0; $i -lt 26; $i++) {
+    [Native]::keybd_event(0x44, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30
+    [Native]::keybd_event(0x44, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 70
+}
+Start-Sleep 25 # the clock runs out, if the gold did not
+Save-Screen "practice-result"
+Stop-Process $process
+$process.WaitForExit()
 Remove-Item $settings
+
+function Get-Marks { [Native]::FindWindowW([NullString]::Value, "TFT Lite Overlay marks") }
 
 $process = Start-Overlay "augments"
 # By title: MainWindowHandle may pick a helper window of the same process.
@@ -304,6 +331,12 @@ try {
     Send-Key 0x78 # F9
     Wait-Pumping 2000
     Save-Screen "f9"
+    # The same over another colour, which tells how see-through the grades are.
+    $form.BackColor = [System.Drawing.Color]::FromArgb(24, 160, 48)
+    Wait-Pumping 200
+    Save-Screen "f9-other"
+    if ((Get-Marks) -eq [IntPtr]::Zero) { throw "No grades on the cards" }
+    $form.BackColor = [System.Drawing.Color]::FromArgb(24, 32, 48)
     # A reroll: the middle card changes, no key is pressed.
     $process.Refresh()
     $before = $process.TotalProcessorTime.TotalMilliseconds
@@ -405,6 +438,31 @@ try {
     Send-Key 0x79
     Wait-Pumping 1500
     Save-Screen "plan-roll"
+    # The plan on the board of the game: once more over another colour.
+    if ((Get-Marks) -ne [IntPtr]::Zero) { throw "Something is drawn on the game already" }
+    $process.Refresh()
+    $before = $process.TotalProcessorTime.TotalMilliseconds
+    Send-Key 0x7A # F11
+    $process.Refresh()
+    "Drawing the plan: {0:N0} ms of CPU time" -f ($process.TotalProcessorTime.TotalMilliseconds - $before)
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 620, 540, 0, 0, 0x15)
+    Wait-Pumping 300
+    Save-Screen "marks"
+    $form.BackColor = [System.Drawing.Color]::FromArgb(24, 160, 48)
+    Wait-Pumping 300
+    Save-Screen "marks-other"
+    $form.BackColor = [System.Drawing.Color]::FromArgb(24, 32, 48)
+    $marks = Get-Marks
+    if ($marks -eq [IntPtr]::Zero) { throw "F11 did not draw the plan" }
+    $style = [int64][Native]::GetWindowLongPtr($marks, -20)
+    if (-not ($style -band 0x20)) { throw "The drawing catches clicks: style $style" }
+    Send-Key 0x7A
+    if ((Get-Marks) -ne [IntPtr]::Zero) { throw "F11 did not remove the plan" }
+    Send-Key 0x7A
+    Send-Key 0x79 # a scan must not see the drawing
+    if ((Get-Marks) -ne [IntPtr]::Zero) { throw "The plan is still drawn during a scan" }
+    [void][Native]::SetWindowPos($window, [IntPtr]::Zero, 300, 50, 0, 0, 0x15)
+    Wait-Pumping 500
     Send-Click 280 28 # only the advice
     Wait-Pumping 900
     Save-Screen "folded"
@@ -440,6 +498,8 @@ try {
     Wait-Pumping 900
     Save-Screen "hint-plan"
     $form.Close()
+    Send-Key 0x7A # the plan stays on show while the cost is measured
+    if ((Get-Marks) -eq [IntPtr]::Zero) { throw "F11 did not draw the plan again" }
 
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Width - 1), ($area.Height - 1)
     Start-Sleep 2
@@ -451,6 +511,10 @@ try {
     "Idle CPU: {0:N0} ms over 20 s ({1:N2}% of one core)" -f $busy, ($busy / 200)
     "Private memory: {0:N0} MB, working set: {1:N0} MB (includes Mesa's software renderer)" -f ($process.PrivateMemorySize64 / 1MB), ($process.WorkingSet64 / 1MB)
     if ($busy -gt 400) { throw "Overlay is not idle" }
+    for ($i = 0; $i -lt 15 -and (Get-Marks) -ne [IntPtr]::Zero; $i++) { Start-Sleep 1 }
+    if ((Get-Marks) -ne [IntPtr]::Zero) { throw "The plan does not go away by itself" }
+    $art = @(Get-ChildItem (Join-Path $env:APPDATA "tft-lite-overlay/art") -Recurse -File)
+    "Splash art on disk: $($art.Count) pictures, {0:N1} MB" -f (($art | Measure-Object Length -Sum).Sum / 1MB)
 }
 finally {
     if (-not $process.HasExited) { Stop-Process $process }

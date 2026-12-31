@@ -20,13 +20,12 @@ use crate::{
 /// Returns true when the player is done here.
 pub fn show(
     ui: &mut egui::Ui,
-    store: &Store,
-    icons: Option<&crate::icons::Icons>,
+    view: &View,
     opener: &mut Opener,
     hints: &mut Vec<Hint>,
 ) -> bool {
     let mut done = false;
-    let view = View { store, icons };
+    let store = view.store;
     ui.horizontal(|ui| {
         // As tall as the picker, so that all of it is centred on one line.
         ui.set_min_height(24.0);
@@ -52,11 +51,11 @@ pub fn show(
         });
     });
     // Components are always there to click, anything else once it is held.
-    item_row(ui, &view, opener, 34.0, |item, held| {
+    item_row(ui, view, opener, 34.0, |item, held| {
         item.is_component() || (held && item.kind().is_some())
     });
-    special_items(ui, &view, opener);
-    champions(ui, &view, opener);
+    special_items(ui, view, opener);
+    champions(ui, view, opener);
     ui.add_space(4.0);
     if !opener.traits.is_empty() {
         let mut names: Vec<&str> = opener.traits.iter().map(|name| store.local(name)).collect();

@@ -8,7 +8,9 @@ use eframe::egui::{
 
 use super::{
     ACCENT, GOLD, MUTED, Tab, View, augments_tab, badge, hints,
+    board_button,
     odds_panel::percent,
+    splash::Side,
     start_tab::{self, check_mark, explain, item_row},
     theme::{self, CARD, EMPTY, TEXT, bold, card_with_gap, glow, grade_badge},
 };
@@ -28,6 +30,8 @@ const ALL_CHOICES: usize = 10;
 /// The longer list scrolls, so that the window stays off the board.
 const LIST_HEIGHT: f32 = 330.0;
 const REASON: f32 = 17.0;
+/// Width of the picture of the carry.
+const ART: f32 = 92.0;
 /// Lines of advice under the first one.
 const MORE: usize = 3;
 const LABEL: f32 = 54.0;
@@ -64,6 +68,8 @@ pub struct Output {
     pub forget: bool,
     /// Another page was asked for.
     pub open: Option<Tab>,
+    /// Show the plan on the board of the game, or no longer.
+    pub draw: bool,
 }
 
 /// `folded` leaves only the advice.
@@ -293,8 +299,17 @@ fn choice(ui: &mut egui::Ui, view: &View, option: &Choice, all: bool) -> bool {
     let row = card_with_gap(ui, height, false, gap);
     let mut clicked = row.clicked();
     let mut rect = row.rect.shrink2(vec2(9.0, 7.0));
+    let strip = Rect::from_min_size(row.rect.min, vec2(ART, 54.0));
+    let carry = comp.carry.as_ref();
+    let painted =
+        carry.is_some_and(|carry| view.splash(ui.painter(), strip, carry, Side::Left, 0.95));
+    if let Some(carry) = carry.filter(|_| !painted) {
+        let icon = Rect::from_center_size(strip.center(), vec2(38.0, 38.0));
+        view.paint(ui.painter(), carry, icon);
+    }
+    rect.set_left(strip.right() - 6.0);
     for (line, reason) in below.iter().enumerate() {
-        let at = pos2(rect.left() + 74.0, rect.top() + 45.0 + line as f32 * REASON);
+        let at = pos2(rect.left() + 28.0, rect.top() + 45.0 + line as f32 * REASON);
         let font = FontId::proportional(11.0);
         ui.painter()
             .with_clip_rect(rect.intersect(ui.clip_rect()))
@@ -319,9 +334,6 @@ fn choice(ui: &mut egui::Ui, view: &View, option: &Choice, all: bool) -> bool {
         ui.add_space(4.0);
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
-            if let Some(carry) = &comp.carry {
-                clicked |= view.icon(ui, carry, 38.0, false).clicked();
-            }
             badge(ui, 20.0, comp.tier);
             ui.vertical(|ui| {
                 ui.add_space(3.0);
@@ -358,25 +370,6 @@ fn playing(
 ) -> Output {
     let mut output = Output::default();
     let store = view.store;
-    if !folded {
-        ui.horizontal(|ui| {
-            ui.set_min_height(26.0);
-            badge(ui, 20.0, comp.tier);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.button(tr("Zmień", "Change")).clicked() {
-                    output.forget = true;
-                }
-                if ui.button(tr("Poradnik", "Guide")).clicked() {
-                    output.open = Some(Tab::Board);
-                }
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    let name = RichText::new(store.comp_name(index)).font(bold(15.0));
-                    ui.add(Label::new(name).truncate());
-                });
-            });
-        });
-    }
-
     let advice = if game.fresh {
         coach::advise(
             store,
@@ -393,14 +386,43 @@ fn playing(
         .iter()
         .map(|advice| say(view, advice, game.round))
         .collect();
-    match lines.split_first() {
-        Some((first, rest)) => {
-            headline(ui, view, first);
-            for line in rest.iter().take(MORE) {
-                advice_row(ui, view, line);
-            }
-        }
-        None => headline(ui, view, &quiet(view, game.fresh)),
+    let silence = quiet(view, game.fresh);
+    let (first, rest) = lines.split_first().unwrap_or((&silence, &[]));
+
+    // One card: the plan on top, what to do first under it.
+    let bar = if folded { 0.0 } else { 34.0 };
+    let size = vec2(ui.available_width(), 62.0 + bar);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter().rect_filled(rect, 8.0, CARD);
+    if let Some(carry) = &comp.carry {
+        let art = rect.with_min_x(rect.left() + size.x * 0.36);
+        view.splash(ui.painter(), art, carry, Side::Right, 0.62);
+    }
+    frame(ui, rect, GOLD.gamma_multiply(0.7));
+    if !folded {
+        let line = Rect::from_min_size(rect.min + vec2(10.0, 7.0), vec2(size.x - 18.0, 26.0));
+        let line = UiBuilder::new()
+            .max_rect(line)
+            .layout(Layout::left_to_right(Align::Center));
+        ui.scope_builder(line, |ui| {
+            badge(ui, 20.0, comp.tier);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 5.0;
+                output.forget = ui.button(tr("Zmień", "Change")).clicked();
+                if ui.button(tr("Poradnik", "Guide")).clicked() {
+                    output.open = Some(Tab::Board);
+                }
+                output.draw = board_button(ui, store).clicked();
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    let name = RichText::new(store.comp_name(index)).font(bold(15.0));
+                    ui.add(Label::new(name).truncate());
+                });
+            });
+        });
+    }
+    headline(ui, view, first, rect.with_min_y(rect.top() + bar));
+    for line in rest.iter().take(MORE) {
+        advice_row(ui, view, line);
     }
     if folded {
         return output;
@@ -695,11 +717,9 @@ fn paint_also(ui: &egui::Ui, view: &View, names: &[String], rect: Rect, size: f3
 }
 
 /// The one thing to do first, large enough to read at a glance.
-fn headline(ui: &mut egui::Ui, view: &View, line: &Line) {
-    let size = vec2(ui.available_width(), 62.0);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().rect_filled(rect, 8.0, CARD);
-    frame(ui, rect, GOLD.gamma_multiply(0.7));
+fn headline(ui: &mut egui::Ui, view: &View, line: &Line, rect: Rect) {
+    let id = ui.scope_id().with("headline");
+    let response = ui.interact(rect, id, Sense::hover());
     let icon = Rect::from_center_size(pos2(rect.left() + 32.0, rect.center().y), vec2(44.0, 44.0));
     paint_mark(ui, view, &line.mark, icon);
     let right = paint_also(ui, view, &line.also, rect, 34.0);

@@ -12,7 +12,6 @@ use super::{
     theme::{self, EMPTY, bold},
 };
 use crate::{
-    icons::Icons,
     lang::tr,
     model::{BOARD_COLS, BOARD_ROWS, BoardUnit, Comp, CompOrigin},
     store::Store,
@@ -23,12 +22,11 @@ const STAR: Color32 = Color32::from_rgb(255, 214, 110);
 
 pub fn show(
     ui: &mut egui::Ui,
-    store: &Store,
-    icons: Option<&Icons>,
+    view: &View<'_>,
     selected: &mut usize,
     opener: &Opener,
 ) {
-    let view = View { store, icons };
+    let store = view.store;
     let Some(comp) = store.comps.get(*selected) else {
         return;
     };
@@ -43,9 +41,9 @@ pub fn show(
             ui.label(RichText::new(store.local(name)).small().color(color));
         }
     });
-    hex_board(ui, &view, comp, opener);
+    hex_board(ui, view, comp, opener);
 
-    early_game(ui, &view, comp);
+    early_game(ui, view, comp);
 
     let mut carriers: Vec<&BoardUnit> = comp.board.iter().filter(|u| !u.items.is_empty()).collect();
     carriers.sort_by_key(|unit| {
@@ -57,7 +55,7 @@ pub fn show(
     let builds = carriers.iter().map(|unit| (&unit.name, &unit.items));
     build_rows(
         ui,
-        &view,
+        view,
         tr("Najlepsze itemy (BiS)", "Best in slot"),
         builds.collect(),
     );
@@ -65,7 +63,7 @@ pub fn show(
         let builds = comp.alt_builds.iter().map(|b| (&b.name, &b.items));
         build_rows(
             ui,
-            &view,
+            view,
             tr("Inne dobre buildy", "Other good builds"),
             builds.collect(),
         );
@@ -107,8 +105,8 @@ pub fn show(
         });
     }
 
-    augments(ui, &view, *selected);
-    let next = alternatives(ui, &view, opener, *selected);
+    augments(ui, view, *selected);
+    let next = alternatives(ui, view, opener, *selected);
     comp_notes(ui, comp);
     ui.label(RichText::new(&comp.source).small().color(MUTED));
     if let Some(next) = next {

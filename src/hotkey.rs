@@ -23,7 +23,8 @@ use windows::Win32::{
     UI::{
         Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey},
         WindowsAndMessaging::{
-            GetMessageW, KillTimer, MSG, PostThreadMessageW, SetTimer, WM_APP, WM_HOTKEY, WM_TIMER,
+            DispatchMessageW, GetMessageW, KillTimer, MSG, PostThreadMessageW, SetTimer, WM_APP,
+            WM_HOTKEY, WM_TIMER,
         },
     },
 };
@@ -35,6 +36,7 @@ use crate::{
     hud::{self, ROUND, TRAIT_ROWS},
     icons::Pack,
     lang::tr,
+    marks::{Drawing, Marks},
     model::{DataSet, Keys, Roi, Round},
     ocr::{Ocr, find_augments, find_cards, find_placed},
     odds::Purse,
@@ -46,8 +48,13 @@ use crate::{
 const SHOW_HIDE: i32 = 1;
 const AUGMENTS: i32 = 2;
 const STATE: i32 = 3;
+const BOARD: i32 = 4;
 /// Sent to the worker after the keys were changed in Options.
 const RELOAD_KEYS: u32 = WM_APP;
+/// There is something new to draw on the game, or nothing any more.
+const DRAW: u32 = WM_APP + 1;
+/// A click that does the same as the board key.
+const TOGGLE_BOARD: u32 = WM_APP + 2;
 
 /// After the augment key the choice is read again, so that rerolls show up on their own.
 const FOLLOW_EVERY_MS: u32 = 1200;
@@ -125,6 +132,14 @@ pub enum Event {
         live: bool,
     },
     State(Result<StateScan, String>),
+    /// The plan is wanted on the board of the game.
+    Board,
+    /// Splash art of a champion. None when there is no such picture.
+    Art {
+        id: String,
+        pixels: Option<Vec<u8>>,
+        last: bool,
+    },
     Synced(Box<SyncResult>),
     Icons(Result<Pack, String>),
     /// A newer release, if there is one.
@@ -155,22 +170,42 @@ struct Worker {
     traits: NameIndex,
     champions: NameIndex,
     follow: Option<Follow>,
+    marks: Marks,
+    drawing: Shared,
     /// XP that each level needs.
     xp: Vec<u32>,
 }
 
-/// Reaches the worker, which owns the hotkeys.
-pub struct Hotkeys(Arc<AtomicU32>);
+type Shared = Arc<Mutex<Option<Drawing>>>;
+
+/// Reaches the worker, which owns the hotkeys and what is drawn on the game.
+pub struct Hotkeys {
+    thread: Arc<AtomicU32>,
+    drawing: Shared,
+}
 
 impl Hotkeys {
     /// Call after putting new keys into the config.
     pub fn reload(&self) {
-        let thread = self.0.load(Ordering::SeqCst);
+        self.post(RELOAD_KEYS);
+    }
+
+    /// Replaces what is drawn on the game. None removes it.
+    pub fn draw(&self, drawing: Option<Drawing>) {
+        *self.drawing.lock().unwrap_or_else(|e| e.into_inner()) = drawing;
+        self.post(DRAW);
+    }
+
+    pub fn toggle_board(&self) {
+        self.post(TOGGLE_BOARD);
+    }
+
+    fn post(&self, message: u32) {
+        let thread = self.thread.load(Ordering::SeqCst);
         // SAFETY: carries no pointers. If the worker is still starting, this
-        // fails and the worker reads the new keys anyway.
-        let _ = unsafe {
-            PostThreadMessageW(thread, RELOAD_KEYS, Default::default(), Default::default())
-        };
+        // fails; it reads the newest keys anyway.
+        let _ =
+            unsafe { PostThreadMessageW(thread, message, Default::default(), Default::default()) };
     }
 }
 
@@ -182,25 +217,30 @@ pub fn spawn(
 ) -> Hotkeys {
     let thread_id = Arc::new(AtomicU32::new(0));
     let worker_id = Arc::clone(&thread_id);
-    let worker = Worker {
-        config,
-        ocr: None,
-        augments: NameIndex::augments(data),
-        traits: NameIndex::traits(data),
-        champions: NameIndex::champions(data),
-        follow: None,
-        xp: data
-            .shop
-            .as_ref()
-            .map(|shop| shop.xp.clone())
-            .unwrap_or_default(),
-    };
+    let drawing = Shared::default();
+    let worker_drawing = Arc::clone(&drawing);
+    let augments = NameIndex::augments(data);
+    let traits = NameIndex::traits(data);
+    let champions = NameIndex::champions(data);
+    let xp = data.shop.as_ref().map(|shop| shop.xp.clone());
     let thread_sender = sender.clone();
     let spawned = thread::Builder::new()
         .name("hotkeys".into())
         .spawn(move || {
             // SAFETY: a plain query. Stored before the config is first read.
             worker_id.store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
+            // Made here, because windows must stay on their thread.
+            let worker = Worker {
+                config,
+                ocr: None,
+                augments,
+                traits,
+                champions,
+                follow: None,
+                marks: Marks::default(),
+                drawing: worker_drawing,
+                xp: xp.unwrap_or_default(),
+            };
             worker.run(&ctx, &thread_sender);
         });
     if let Err(e) = spawned {
@@ -209,7 +249,10 @@ pub fn spawn(
             tr("skróty nie działają", "hotkeys do not work")
         )));
     }
-    Hotkeys(thread_id)
+    Hotkeys {
+        thread: thread_id,
+        drawing,
+    }
 }
 
 impl Worker {
@@ -225,20 +268,49 @@ impl Worker {
         let mut message = MSG::default();
         // SAFETY: `message` is a valid, writable MSG. -1 means error, 0 WM_QUIT.
         while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
-            if message.message == RELOAD_KEYS {
-                self.register_keys(ctx, sender);
+            if !message.hwnd.is_invalid() {
+                // For the window with the drawings.
+                // SAFETY: `message` came from GetMessageW.
+                unsafe { DispatchMessageW(&message) };
                 continue;
             }
-            if message.message == WM_HOTKEY {
-                keep_on_top();
+            match message.message {
+                RELOAD_KEYS => {
+                    self.register_keys(ctx, sender);
+                    continue;
+                }
+                DRAW => {
+                    let drawing = self.drawing.lock();
+                    let drawing = drawing.unwrap_or_else(|e| e.into_inner()).take();
+                    match drawing {
+                        Some(drawing) => self.marks.draw(&drawing),
+                        None => self.marks.clear(),
+                    }
+                    continue;
+                }
+                WM_HOTKEY => {
+                    keep_on_top();
+                    self.marks.aim();
+                }
+                _ => {}
             }
             let event = match (message.message, message.wParam.0 as i32) {
+                (WM_TIMER, _) if self.marks.time_is_up(message.wParam.0) => continue,
                 (WM_TIMER, _) => match self.follow_up() {
                     Some(event) => event,
                     None => continue,
                 },
                 (WM_HOTKEY, SHOW_HIDE) => Event::ToggleVisible,
+                (WM_HOTKEY, BOARD) | (TOGGLE_BOARD, _) => {
+                    if self.marks.has_board() {
+                        self.marks.clear();
+                        continue;
+                    }
+                    Event::Board
+                }
                 (WM_HOTKEY, AUGMENTS) => {
+                    // Own drawings must not end up in the picture.
+                    self.marks.clear();
                     let cards = self.scan_augments();
                     self.stop_following();
                     if let Ok(cards) = &cards
@@ -248,15 +320,18 @@ impl Worker {
                     }
                     Event::Augments(cards)
                 }
-                (WM_HOTKEY, STATE) => match self.open_choice() {
-                    // One key is enough: the choice covers the board anyway.
-                    Some(cards) => {
-                        self.stop_following();
-                        self.start_following(cards);
-                        Event::Augments(Ok(cards))
+                (WM_HOTKEY, STATE) => {
+                    self.marks.clear();
+                    match self.open_choice() {
+                        // One key is enough: the choice covers the board anyway.
+                        Some(cards) => {
+                            self.stop_following();
+                            self.start_following(cards);
+                            Event::Augments(Ok(cards))
+                        }
+                        None => Event::State(self.scan_state()),
                     }
-                    None => Event::State(self.scan_state()),
-                },
+                }
                 _ => continue,
             };
             if sender.send(event).is_err() {
@@ -272,6 +347,7 @@ impl Worker {
             (SHOW_HIDE, keys.show),
             (AUGMENTS, keys.augments),
             (STATE, keys.state),
+            (BOARD, keys.board),
         ];
         // All of them first, because two actions may have swapped keys.
         for (id, _) in wanted {
@@ -312,11 +388,13 @@ impl Worker {
     fn follow_up(&mut self) -> Option<Event> {
         self.follow.as_ref()?;
         let found = self.scan_augments().unwrap_or_default();
+        self.marks.show_grades(found.iter().any(Option::is_some));
         let follow = self.follow.as_mut()?;
         let changed = follow.update(found);
         let (cards, live) = (follow.shown, !follow.is_over());
         if !live {
             self.stop_following();
+            self.marks.clear_grades();
         }
         (changed || !live).then_some(Event::AugmentsUpdate { cards, live })
     }

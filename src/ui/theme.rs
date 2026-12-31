@@ -1,5 +1,5 @@
-//! Colours, fonts and small painted parts. Everything here is a flat shape:
-//! no blur and no gradients. Effects last under a second and then stop
+//! Colours, fonts and small painted parts. Everything here is a flat shape;
+//! the only pictures are icons and splash art. Effects last under a second and then stop
 //! repainting.
 
 use std::{
@@ -422,6 +422,24 @@ pub fn mode_button(ui: &mut egui::Ui, double: bool) -> Response {
         person(5.5, GOLD);
     } else {
         person(0.0, GOLD);
+    }
+    response
+}
+
+/// Three hexes: the board of the game.
+pub fn board_button(ui: &mut egui::Ui) -> Response {
+    let (response, color) = icon_button(ui, 26.0, false);
+    let center = response.rect.center();
+    for at in [vec2(-4.6, -4.0), vec2(4.6, -4.0), vec2(0.0, 4.0)] {
+        let corners = (0..6_u8).map(|corner| {
+            let angle = std::f32::consts::FRAC_PI_3 * (f32::from(corner) + 0.5);
+            center + at + vec2(angle.cos(), angle.sin()) * 4.3
+        });
+        ui.painter().add(Shape::convex_polygon(
+            corners.collect(),
+            color,
+            Stroke::NONE,
+        ));
     }
     response
 }

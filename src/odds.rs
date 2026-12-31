@@ -45,6 +45,8 @@ pub struct Question {
     pub others: u32,
     pub level: u8,
     pub gold: u32,
+    /// Champions of this cost that the shop can offer.
+    pub kinds: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -132,6 +134,9 @@ impl Calculator {
             others: self.others,
             level: self.level.or(self.screen.level)?,
             gold: self.gold.or(self.screen.gold).unwrap_or(0),
+            kinds: store.on_sale(cost, |name| {
+                held(name) || comp.board.iter().any(|unit| unit.name == name)
+            }),
         })
     }
 
@@ -164,14 +169,14 @@ pub fn chance(tables: &ShopTables, question: &Question) -> Option<f32> {
         .odds
         .get(usize::from(question.level).checked_sub(1)?)?
         .get(index)?;
-    let (copies, kinds) = (*tables.copies.get(index)?, *tables.champions.get(index)?);
+    let copies = *tables.copies.get(index)?;
     let need = question.missing() as usize;
     if need == 0 {
         return Some(1.0);
     }
     let gone = question.owned + question.others;
     let left = copies.saturating_sub(gone);
-    let pool = (copies * kinds).saturating_sub(gone);
+    let pool = (copies * question.kinds).saturating_sub(gone);
     if (left as usize) < need {
         return Some(0.0);
     }
@@ -240,7 +245,27 @@ mod tests {
             others,
             level,
             gold,
+            // As if every champion was unlocked.
+            kinds: [15, 18, 16, 22, 23][usize::from(cost.min(5)) - 1],
         }
+    }
+
+    #[test]
+    fn locked_champions_do_not_dilute_the_shop() {
+        let store = Store::for_tests();
+        let all = store.data.shop.as_ref().unwrap().champions;
+        for (cost, all) in (1_u8..).zip(all) {
+            assert_eq!(store.on_sale(cost, |_| true), all, "cost {cost}");
+            assert!(store.on_sale(cost, |_| false) < all, "cost {cost}");
+        }
+        let everything = ask(8, 4, 0, 0, 1, 30);
+        let real = Question {
+            kinds: store.on_sale(4, |_| false),
+            ..everything.clone()
+        };
+        let tables = tables();
+        let odds = |question| chance(&tables, question).unwrap();
+        assert!(odds(&real) > odds(&everything) + 0.1);
     }
 
     fn tables() -> ShopTables {

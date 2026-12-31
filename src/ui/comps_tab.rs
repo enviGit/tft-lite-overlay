@@ -1,9 +1,10 @@
 //! All comps in one list: those that fit what is held first, then by rating.
 
-use eframe::egui::{self, Align, Label, Layout, RichText, Sense, UiBuilder, vec2};
+use eframe::egui::{self, Align, Label, Layout, Rect, RichText, Sense, UiBuilder, vec2};
 
 use super::{
     ACCENT, GOLD, MUTED, View, badge, card,
+    splash::Side,
     theme::{bold, paint_star, paint_trend},
 };
 use crate::{
@@ -12,6 +13,8 @@ use crate::{
 };
 
 const ROW: f32 = 40.0;
+/// Width of the picture of the carry.
+const ART: f32 = 78.0;
 
 /// Returns the comp that was clicked.
 pub fn show(ui: &mut egui::Ui, view: &View, opener: &Opener, plan: Option<usize>) -> Option<usize> {
@@ -54,8 +57,19 @@ fn row(ui: &mut egui::Ui, view: &View, opener: &Opener, index: usize, current: b
     if !ui.is_rect_visible(row.rect) {
         return clicked;
     }
+    let mut rect = row.rect.shrink2(vec2(10.0, 0.0));
+    let strip = row.rect.with_max_x(row.rect.left() + ART);
+    let carry = comp.carry.as_ref();
+    let painted = carry.is_some_and(|carry| {
+        view.splash(ui.painter(), strip, carry, Side::Left, 0.95)
+    });
+    if let Some(carry) = carry.filter(|_| !painted) {
+        let icon = Rect::from_center_size(strip.center(), vec2(28.0, 28.0));
+        view.paint(ui.painter(), carry, icon);
+    }
+    rect.set_left(strip.right());
     let content = UiBuilder::new()
-        .max_rect(row.rect.shrink2(vec2(10.0, 0.0)))
+        .max_rect(rect)
         .layout(Layout::right_to_left(Align::Center));
     let ui = &mut ui.new_child(content);
     ui.spacing_mut().item_spacing.x = 3.0;

@@ -13,7 +13,6 @@ use super::{
     tier_text,
 };
 use crate::{
-    icons::Icons,
     lang::{is_english, tr},
     model::{Augment, Mode, Tier},
     store::{Store, normalize},
@@ -103,12 +102,12 @@ pub fn paint_mark(
 /// augments that the encounter of this game offers.
 pub fn show(
     ui: &mut egui::Ui,
-    store: &Store,
-    icons: Option<&Icons>,
+    view: &View,
     state: &mut State,
     comp: Option<usize>,
     rarity: Option<&str>,
 ) {
+    let store = view.store;
     if store.settings.mode == Mode::DoubleUp {
         let text = tr(
             "Tier listy pro są pod Ranked.",
@@ -159,7 +158,7 @@ pub fn show(
             for (slot, found) in scanned.into_iter().enumerate() {
                 match found {
                     Some(index) => {
-                        let rect = row(ui, store, icons, index, comp, best == Some(slot));
+                        let rect = row(ui, view, index, comp, best == Some(slot));
                         glow(ui, rect, state.glow(slot));
                     }
                     None => {
@@ -212,7 +211,7 @@ pub fn show(
         .auto_shrink(false)
         .show_rows(ui, ROW, rows.len(), |ui, range| {
             for (_, index) in &rows[range] {
-                row(ui, store, icons, *index, comp, false);
+                row(ui, view, *index, comp, false);
             }
         });
 }
@@ -220,12 +219,12 @@ pub fn show(
 /// Returns where the row is.
 fn row(
     ui: &mut egui::Ui,
-    store: &Store,
-    icons: Option<&Icons>,
+    view: &View,
     index: usize,
     comp: Option<usize>,
     best: bool,
 ) -> Rect {
+    let store = view.store;
     let Some(augment) = store.data.augments.get(index) else {
         return Rect::NOTHING;
     };
@@ -241,13 +240,12 @@ fn row(
         24.0,
         rating.map(|r| (r.tier, r.grade())),
     );
-    if let Some(icons) = icons {
+    if let Some(icons) = view.icons {
         let center = pos2(rect.left() + 48.0, middle);
         let icon = Rect::from_center_size(center, vec2(26.0, 26.0));
         icons.paint(painter, &augment.id, icon);
     }
-    let view = View { store, icons };
-    let mut mark = paint_mark(painter, &view, rect, comp, index, best);
+    let mut mark = paint_mark(painter, view, rect, comp, index, best);
     let trend = store.augment_trend(index);
     if let Some((better, _)) = &trend {
         paint_trend(painter, pos2(mark - 8.0, middle), *better);

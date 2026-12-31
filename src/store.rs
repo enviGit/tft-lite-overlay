@@ -11,8 +11,8 @@ use serde::Serialize;
 use crate::{
     lang::{Text, is_english, tr},
     model::{
-        BOARD_COLS, BOARD_ROWS, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier, UserSettings,
-        grade,
+        BOARD_COLS, BOARD_ROWS, Champion, Comp, CompStat, DataSet, Encounter, Item, Mode, Tier,
+        UserSettings, grade,
     },
     sources::{Before, FORMAT, Scores, SyncResult, Synced, now},
 };
@@ -192,6 +192,7 @@ impl Store {
         }
         settings.lang.activate();
         sanitize(&mut settings, &mut warnings);
+        settings.keys.settle();
 
         // A cache: when missing, damaged or from another set, it is downloaded again.
         let synced = synced_path
@@ -229,6 +230,7 @@ impl Store {
             self.synced = Synced::default();
         }
         let before = self.snapshot();
+        let riot_patch = self.data.riot_patch();
         let mut keep = |name: &str, outcome: Result<(), String>| match outcome {
             Ok(()) => updated = true,
             Err(e) => errors.push(format!("{name}: {e}")),
@@ -239,33 +241,43 @@ impl Store {
             result.academy.map(|scores| synced.academy = scores),
         );
         keep(
-            tr("MetaTFT (augmenty)", "MetaTFT (augments)"),
-            result.metatft.map(|scores| synced.metatft = scores),
-        );
-        keep(
             tr("TFTAcademy (kompozycje)", "TFTAcademy (comps)"),
             result.comps.map(|comps| synced.comps = comps),
         );
-        keep(
-            "MetaTFT (Ranked)",
-            result.ranked.map(|stats| synced.ranked = stats),
-        );
-        keep(
-            "MetaTFT (Double Up)",
-            result.double_up.map(|stats| synced.double_up = stats),
-        );
-        keep(
-            tr("MetaTFT (itemy)", "MetaTFT (items)"),
-            result.item_fits.map(|fits| synced.item_fits = fits),
-        );
-        keep(
-            "MetaTFT (patch)",
-            result.patch.map(|patch| synced.patch = patch),
-        );
-        keep(
-            tr("MetaTFT (porady)", "MetaTFT (guides)"),
-            result.pro.map(|pro| synced.pro = pro),
-        );
+        if let Some(second) = result.second {
+            keep(
+                tr("MetaTFT (augmenty)", "MetaTFT (augments)"),
+                second.scores.map(|scores| synced.metatft = scores),
+            );
+            keep(
+                "MetaTFT (Ranked)",
+                second.ranked.map(|stats| synced.ranked = stats),
+            );
+            keep(
+                "MetaTFT (Double Up)",
+                second.double_up.map(|stats| synced.double_up = stats),
+            );
+            keep(
+                tr("MetaTFT (itemy)", "MetaTFT (items)"),
+                second.item_fits.map(|fits| synced.item_fits = fits),
+            );
+            keep(
+                "MetaTFT (patch)",
+                second.patch.map(|patch| synced.patch = patch),
+            );
+            keep(
+                tr("MetaTFT (porady)", "MetaTFT (guides)"),
+                second.pro.map(|pro| synced.pro = pro),
+            );
+        } else {
+            // Nothing refreshes what an older version left, so it goes.
+            synced.metatft.clear();
+            synced.ranked.clear();
+            synced.double_up.clear();
+            synced.item_fits.clear();
+            synced.pro.clear();
+            synced.patch = riot_patch;
+        }
         let path = self
             .synced_path
             .as_ref()
@@ -539,12 +551,23 @@ impl Store {
         Self::load_from(None, None)
     }
 
+    pub fn champion(&self, name: &str) -> Option<&Champion> {
+        self.data.champions.iter().find(|c| c.name == name)
+    }
+
+    /// How many champions share the slots of a cost in the player's shop. The
+    /// locked ones are not on sale; those of the comp count as unlocked.
+    pub fn on_sale(&self, cost: u8, unlocked: impl Fn(&str) -> bool) -> u32 {
+        let champions = self.data.champions.iter();
+        champions
+            // The few above 5 gold take the slots of 5-costs.
+            .filter(|c| c.cost.min(5) == cost)
+            .filter(|c| c.unlock.is_none() || unlocked(&c.name))
+            .count() as u32
+    }
+
     pub fn champion_cost(&self, name: &str) -> Option<u8> {
-        self.data
-            .champions
-            .iter()
-            .find(|c| c.name == name)
-            .map(|c| c.cost)
+        self.champion(name).map(|c| c.cost)
     }
 }
 
@@ -872,7 +895,7 @@ pub fn embedded() -> DataSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::{ProBoard, ProComp};
+    use crate::sources::{ProBoard, ProComp, Second};
 
     fn data() -> DataSet {
         embedded()
@@ -967,20 +990,20 @@ mod tests {
         let today = store.data.updated.clone();
         let sync = |text: String| SyncResult {
             academy: Ok(Default::default()),
-            metatft: Ok(Default::default()),
             comps: Ok(Vec::new()),
-            ranked: Ok(Vec::new()),
-            double_up: Ok(Vec::new()),
-            item_fits: Ok(Default::default()),
-            patch: Ok("19.3".into()),
-            pro: Ok(Vec::new()),
             game_data: Ok(text),
+            second: None,
         };
         assert!(store.apply_sync(sync("{}".into())).is_err());
         let field = |day: &str| format!("\"updated\": \"{day}\"");
         assert!(EMBEDDED.contains(&field(&today)));
         let newer = EMBEDDED.replace(&field(&today), &field("2999-01-01"));
+        store.synced.pro = vec![ProComp::default()];
         assert_eq!(store.apply_sync(sync(newer)), Ok(true));
+        // Without the second source its leftovers go, and Riot's patch counts.
+        assert!(store.synced.pro.is_empty());
+        let patch = store.patch().unwrap();
+        assert!(store.data.data_version.starts_with(&patch["Patch ".len()..]));
         let next = Store::load_from(None, settings);
         assert_eq!(next.data.updated, "2999-01-01");
         fs::remove_dir_all(dir).unwrap();
@@ -1123,14 +1146,16 @@ mod tests {
         store
             .apply_sync(SyncResult {
                 academy: scores(5.0),
-                metatft: scores(3.0),
                 comps: Ok(vec![store.data.comps[0].clone()]),
-                ranked: Ok(Vec::new()),
-                double_up: Ok(vec![stat.clone()]),
-                item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
-                patch: Ok("19.2b".into()),
-                pro: Ok(vec![guide]),
                 game_data: Ok(EMBEDDED.into()),
+                second: Some(Second {
+                    scores: scores(3.0),
+                    ranked: Ok(Vec::new()),
+                    double_up: Ok(vec![stat.clone()]),
+                    item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
+                    patch: Ok("19.2b".into()),
+                    pro: Ok(vec![guide]),
+                }),
             })
             .map(|newer| assert!(!newer, "the same data is not an update"))
             .unwrap();
@@ -1146,14 +1171,16 @@ mod tests {
         // A failed refresh keeps the old copy and is reported.
         let failed = store.apply_sync(SyncResult {
             academy: Err("offline".into()),
-            metatft: Err("offline".into()),
             comps: Err("offline".into()),
-            ranked: Err("offline".into()),
-            double_up: Err("offline".into()),
-            item_fits: Err("offline".into()),
-            patch: Err("offline".into()),
-            pro: Err("offline".into()),
             game_data: Err("offline".into()),
+            second: Some(Second {
+                scores: Err("offline".into()),
+                ranked: Err("offline".into()),
+                double_up: Err("offline".into()),
+                item_fits: Err("offline".into()),
+                patch: Err("offline".into()),
+                pro: Err("offline".into()),
+            }),
         });
         assert!(failed.is_err());
         assert_eq!(store.synced.patch, "19.2b");
@@ -1168,14 +1195,16 @@ mod tests {
         store
             .apply_sync(SyncResult {
                 academy: scores(4.0),
-                metatft: scores(3.0),
                 comps: Ok(vec![store.data.comps[0].clone()]),
-                ranked: Ok(Vec::new()),
-                double_up: Ok(vec![better]),
-                item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
-                patch: Ok("19.3".into()),
-                pro: Ok(Vec::new()),
                 game_data: Ok(EMBEDDED.into()),
+                second: Some(Second {
+                    scores: scores(3.0),
+                    ranked: Ok(Vec::new()),
+                    double_up: Ok(vec![better]),
+                    item_fits: Ok([("Dawncore".to_owned(), Vec::new())].into()),
+                    patch: Ok("19.3".into()),
+                    pro: Ok(Vec::new()),
+                }),
             })
             .unwrap();
         let trend = store.augment_trend(0);
