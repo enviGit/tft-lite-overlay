@@ -565,6 +565,7 @@ impl App {
     }
 
     /// The game has no other way in for a comp than a code from the clipboard.
+    /// Pinning copies without a word, to leave the small bar its space.
     fn copy_for_planner(&mut self, confirm: bool) {
         let comp = self.store.comps.get(self.comp);
         let Some(code) = comp.and_then(|comp| planner::code(&self.store.data, comp)) else {
@@ -744,20 +745,6 @@ impl App {
                 self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.read_items);
             });
             self.region_rows(ui);
-        });
-
-        theme::group(ui, "Team Planner", |ui| {
-            let name = tr(
-                "Kopiuj kod przy przypinaniu paska",
-                "Copy the code when pinning to the bar",
-            );
-            let note = tr(
-                "Zastępuje to, co jest w schowku",
-                "Replaces what is in the clipboard",
-            );
-            theme::row(ui, true, name, note, |ui| {
-                self.settings_dirty |= theme::toggle(ui, &mut self.store.settings.planner_on_pin);
-            });
         });
         if reset_window {
             self.reset_window(&ui.ctx().clone());
@@ -1022,7 +1009,7 @@ impl eframe::App for App {
         } else if self.comp != before {
             self.calculator.forget_target();
         }
-        if planner || pin && self.store.settings.planner_on_pin {
+        if planner || pin {
             self.copy_for_planner(planner);
         }
         if pin {
@@ -1214,8 +1201,8 @@ fn comp_header(ui: &mut egui::Ui, store: &Store, selected: &mut usize) -> Header
                 }
             });
         let hint = tr(
-            "Mały pasek na czas gry: co kupić, złożyć i kiedy levelować",
-            "A small bar for the game: what to buy, build and when to level",
+            "Mały pasek na czas gry: co kupić, złożyć i kiedy levelować. Kopiuje też kod do Team Plannera.",
+            "A small bar for the game: what to buy, build and when to level. Also copies the code for Team Planner.",
         );
         header.pin = ui
             .button(tr("Przypnij pasek", "Pin to bar"))

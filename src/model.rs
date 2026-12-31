@@ -577,8 +577,6 @@ pub struct UserSettings {
     pub window: Placement,
     /// Short animations when something opens or changes.
     pub effects: bool,
-    /// Pinning a comp also copies its code for the game's Team Planner.
-    pub planner_on_pin: bool,
 }
 
 impl Default for UserSettings {
@@ -596,7 +594,6 @@ impl Default for UserSettings {
             favourites: BTreeSet::new(),
             window: Placement::default(),
             effects: true,
-            planner_on_pin: false,
         }
     }
 }

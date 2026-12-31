@@ -5,7 +5,7 @@
 **Your comp in the game's Team Planner.**
 
 - **Planner**, next to the comp's name, copies the comp as a code. In the game open Team Planner and choose **Paste Team**: the shop then marks the champions you are looking for.
-- The switch "Copy the code when pinning to the bar" in Options does it on its own. It is off at first, because it replaces what is in the clipboard.
+- Pinning a comp to the bar copies its code too, so it is ready to paste when the game starts.
 - A code holds the champions only. Places, items and stars stay in the overlay.
 
 ## 0.3.8

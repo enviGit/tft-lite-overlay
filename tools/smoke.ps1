@@ -374,8 +374,10 @@ try {
     Send-Click 250 28 # the calculator is on the tempo tab
     Wait-Pumping 900
     Save-Screen "odds"
-    Send-Click 430 64
+    Set-Clipboard "before"
+    Send-Click 350 64
     Wait-Pumping 1000
+    if ((Get-Clipboard) -notlike '02*TFTSet19') { throw "Pinning copied no code" }
     $rect = New-Object Native+Rect
     [void][Native]::GetWindowRect($window, [ref]$rect)
     "Bar: $($rect.Right - $rect.Left) x $($rect.Bottom - $rect.Top)"
