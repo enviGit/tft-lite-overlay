@@ -246,7 +246,7 @@ foreach ($shot in @(
     }
     if ($shot.Name -in "board", "board-pl") {
         Send-Scroll 4; Save-Screen "$($shot.Name)-early"
-        Send-Scroll 5; Save-Screen "$($shot.Name)-emblems"
+        Send-Scroll 10; Save-Screen "$($shot.Name)-emblems"
     }
     if ($shot.Name -eq "variants") {
         Send-Click 200 62; Save-Screen "variants-list"; Send-Click 200 92; Send-Click 5 200; Save-Screen "variants-1"

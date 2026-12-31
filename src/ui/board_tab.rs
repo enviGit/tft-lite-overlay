@@ -62,6 +62,7 @@ pub fn show(
         tr("Najlepsze itemy (BiS)", "Best in slot"),
         builds.collect(),
     );
+    emblems(ui, &view, comp, opener);
     if !comp.alt_builds.is_empty() {
         let builds = comp.alt_builds.iter().map(|b| (&b.name, &b.items));
         build_rows(
@@ -71,8 +72,6 @@ pub fn show(
             builds.collect(),
         );
     }
-
-    emblems(ui, &view, comp, opener);
 
     let three_stars: Vec<&BoardUnit> = comp
         .board
@@ -258,7 +257,10 @@ fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
                 _ => String::new(),
             };
             let note = match &emblem.why {
-                Why::Core => tr("Kompozycja jest na nim oparta", "The comp is built around it"),
+                Why::Core => tr(
+                    "Kompozycja jest na nim oparta",
+                    "The comp is built around it",
+                ),
                 Why::Guide { .. } => tr("Z poradnika", "From the guide"),
                 Why::Step { .. } => step.as_str(),
                 _ => tr("Kompozycja gra tym traitem", "The comp plays this trait"),
