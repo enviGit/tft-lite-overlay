@@ -267,13 +267,18 @@ fn emblems(ui: &mut egui::Ui, view: &View<'_>, comp: &Comp, opener: &Opener) {
             };
             theme::row(ui, index == 0, store.local(&emblem.item), note, |ui| {
                 // Rows are filled from the right edge.
+                let arrow = if let Some(holder) = &emblem.holder {
+                    view.icon(ui, holder, 26.0, false);
+                    MUTED
+                } else {
+                    // Keeps the emblems in one column.
+                    ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
+                    Color32::TRANSPARENT
+                };
+                ui.label(RichText::new(">").color(arrow));
                 view.icon(ui, &emblem.item, 26.0, false);
                 if let Some(tier) = store.emblem_tier(&emblem.item) {
                     badge(ui, 18.0, Some(tier));
-                }
-                if let Some(holder) = &emblem.holder {
-                    ui.label(RichText::new(tr("na", "on")).small().color(MUTED));
-                    view.icon(ui, holder, 26.0, false);
                 }
                 if opener.items.contains_key(&emblem.item) {
                     ui.label(RichText::new(tr("masz", "you have it")).color(ACCENT));
