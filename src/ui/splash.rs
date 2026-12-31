@@ -30,6 +30,11 @@ impl View<'_> {
         side: Side,
         strength: f32,
     ) -> bool {
+        // More pictures out of sight than fit in memory would push each other
+        // out and load for ever.
+        if !painter.clip_rect().intersects(rect) {
+            return false;
+        }
         let id = self.store.id_of(champion);
         let Some(picture) = id.and_then(|id| self.art.get(id)) else {
             return false;

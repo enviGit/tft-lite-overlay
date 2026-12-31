@@ -512,13 +512,9 @@ pub fn paint_trend(painter: &Painter, center: Pos2, better: bool) {
 }
 
 pub fn star_button(ui: &mut egui::Ui, on: bool) -> Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
-    let color = match (on, response.hovered()) {
-        (true, _) => GOLD,
-        (false, true) => MUTED,
-        (false, false) => LINE,
-    };
-    paint_star(ui.painter(), rect.center(), 9.0, color);
+    let (response, color) = icon_button(ui, 26.0, false);
+    let color = if on { GOLD } else { color };
+    paint_star(ui.painter(), response.rect.center(), 8.0, color);
     response
 }
 

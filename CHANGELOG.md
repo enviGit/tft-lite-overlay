@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0
+
+**The plan moves from the window onto the game.**
+
+- **The plan on the board.** F11 draws where every champion of your comp stands, with its items and stars, right on the hexes. Clicks go through it. F11 again or 30 seconds take it away.
+- **Grades on the augment cards.** The grade sits on each card, the best pick for your comp gets a gold frame, and rerolls update on their own.
+- **Roll-down trainer.** Every guide has a Practice page: 30 seconds, real odds and pool, D to roll and F for XP. The result shows what you rolled past and how likely the hit was.
+- **One screen instead of five tabs.** Now tells you the next thing to do in large print: buy, build, level, roll or save. Guides live under Comps, everything to look up under Library.
+- **One key.** F10 reads the board, or the augments when they are on offer.
+- **New look** with the splash art of each champion.
+- **Lighter.** A scan costs about a third of the processor time it used to.
+- **Fixed:** the roll calculator counted champions you have not unlocked, so the chances it showed were too low, mostly for 4- and 5-costs.
+
 ## 0.3.6
 
 **One comp, one place on the list.**

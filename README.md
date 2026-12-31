@@ -3,6 +3,9 @@
 A small, fast coach for Teamfight Tactics. One native `.exe` written in Rust: no Overwolf, no browser engine, and 0% CPU while it sits idle.
 
 <p align="center">
+  <img src="docs/on-board.png" width="98%" alt="The plan as it is drawn on the board of the game">
+</p>
+<p align="center">
   <img src="docs/plan.png" width="49%" alt="What to do right now, with the comp of the game">
   <img src="docs/choose.png" width="49%" alt="Comps that fit the first drops">
 </p>
